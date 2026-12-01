@@ -4,10 +4,10 @@
 
   const VERSION = 'V0.11.4';
   const PRESETS = Object.freeze({
-    low: Object.freeze({ pixelRatioCap: 0.9, reflectionSize: 192, shadows: false }),
-    medium: Object.freeze({ pixelRatioCap: 1.0, reflectionSize: 256, shadows: true }),
-    high: Object.freeze({ pixelRatioCap: 1.5, reflectionSize: 384, shadows: true }),
-    ultra: Object.freeze({ pixelRatioCap: 2.0, reflectionSize: 512, shadows: true })
+    low: Object.freeze({ pixelRatioCap: 0.8, reflectionSize: 192, reflectionFps: 20, shadows: false }),
+    medium: Object.freeze({ pixelRatioCap: 1.0, reflectionSize: 256, reflectionFps: 30, shadows: true }),
+    high: Object.freeze({ pixelRatioCap: 1.5, reflectionSize: 384, reflectionFps: 0, shadows: true }),
+    ultra: Object.freeze({ pixelRatioCap: 2.0, reflectionSize: 512, reflectionFps: 0, shadows: true })
   });
   const ORDER = Object.freeze(['low', 'medium', 'high', 'ultra']);
 
@@ -37,6 +37,7 @@
       level,
       effectivePixelRatio,
       reflectionSize: Math.min(preset.reflectionSize, hardSafariReflectionCap),
+      reflectionFps: safariDesktop ? Math.min(preset.reflectionFps || 30, 30) : preset.reflectionFps,
       shadows,
       resolutionScale: scale,
       safariHardCap: safariDesktop ? 1.15 : null,

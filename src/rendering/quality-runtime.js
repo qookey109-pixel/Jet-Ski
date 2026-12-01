@@ -11,13 +11,14 @@
   const safariDesktop = Boolean(safariBudget && safariBudget.budget && safariBudget.budget.safariDesktop);
   const state = {
     mode: 'auto',
-    autoLevel: safariDesktop ? 'medium' : 'high',
+    autoLevel: 'medium',
     resolutionScale: 1,
     shadowOverride: null,
     motionEffects: true,
     appliedLevel: null,
     effectivePixelRatio: 1,
     reflectionSize: null,
+    reflectionFps: null,
     shadows: true,
     autoChanges: 0,
     lastReason: 'initial',
@@ -81,6 +82,9 @@
     if (waterApi && waterApi.renderTarget && typeof waterApi.renderTarget.setSize === 'function') {
       waterApi.renderTarget.setSize(budget.reflectionSize, budget.reflectionSize);
     }
+    const perf = root.V09931_SAFARI_PERFORMANCE;
+    if (perf && typeof perf.setReflectionBudget === 'function') perf.setReflectionBudget(budget.reflectionFps);
+    state.reflectionFps = budget.reflectionFps;
     state.appliedLevel = budget.level;
     state.effectivePixelRatio = budget.effectivePixelRatio;
     state.reflectionSize = budget.reflectionSize;
@@ -92,7 +96,7 @@
 
   function setMode(mode) {
     state.mode = Core.normalizeMode(mode);
-    if (state.mode === 'auto' && !Core.PRESETS[state.autoLevel]) state.autoLevel = safariDesktop ? 'medium' : 'high';
+    if (state.mode === 'auto' && !Core.PRESETS[state.autoLevel]) state.autoLevel = 'medium';
     state.badSeconds = 0;
     state.goodSeconds = 0;
     persist();

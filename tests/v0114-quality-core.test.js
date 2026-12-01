@@ -21,6 +21,13 @@ budget = Quality.buildBudget('high', 'high', 2, 0.7, false, false);
 assert(Math.abs(budget.effectivePixelRatio - 1.05) < 1e-9);
 assert.equal(budget.shadows, false);
 
+assert.equal(Quality.buildBudget('low', 'medium', 2, 1, false, null).reflectionFps, 20);
+assert.equal(Quality.buildBudget('low', 'medium', 2, 1, false, null).effectivePixelRatio, 0.8);
+assert.equal(Quality.buildBudget('low', 'medium', 2, 1, true, null).reflectionFps, 20);
+assert.equal(Quality.buildBudget('medium', 'medium', 2, 1, false, null).reflectionFps, 30);
+assert.equal(Quality.buildBudget('ultra', 'medium', 2, 1, false, null).reflectionFps, 0);
+assert.equal(Quality.buildBudget('ultra', 'medium', 2, 1, true, null).reflectionFps, 30);
+
 let timers = { badSeconds: 0, goodSeconds: 0 };
 let level = 'high';
 for (let i = 0; i < 6; i++) {
