@@ -101,7 +101,7 @@
   const ENDPOINT_TIMEOUT_MS = 6000;
 
   function validatedCoastlines(json, origin) {
-    if (!json || json.remark || !Array.isArray(json.elements)) return [];
+    if (!json || json.remark || !Array.isArray(json.elements) || json.elements.some(item => !item || typeof item !== 'object')) return [];
     const ways = json.elements.filter(item => item && item.type === 'way' &&
       item.tags && item.tags.natural === 'coastline');
     if (!ways.length || ways.some(way => !Array.isArray(way.geometry) ||
