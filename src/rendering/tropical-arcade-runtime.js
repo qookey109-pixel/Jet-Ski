@@ -18,6 +18,8 @@
   const state = {
     gateCount: 0,
     buoyCount: 0,
+    coveredSegments: 0,
+    coursePaletteId: null,
     rebuilds: 0,
     lastPhase: Manager.state && Manager.state.phase || 'menu',
     lastCameraDistanceExtra: 0,
@@ -133,6 +135,14 @@
     const checkpoints = course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
     clearGateLayer();
     markers.length = 0;
+    const palette = Core.coursePalette(course && course.id);
+    redMaterial.color.setHex(palette.gateA);
+    redMaterial.emissive.setHex(palette.glowA);
+    yellowMaterial.color.setHex(palette.gateB);
+    yellowMaterial.emissive.setHex(palette.glowB);
+    buoyMaterial.color.setHex(palette.buoy);
+    buoyMaterial.emissive.setHex(palette.buoyGlow);
+    state.coursePaletteId = palette.id;
 
     if (checkpoints.length >= 2) {
       for (let i = 0; i < checkpoints.length; i++) {
@@ -144,6 +154,7 @@
     buoyMesh.count = Math.min(markers.length, maxBuoys);
     state.gateCount = gateEntries.length;
     state.buoyCount = buoyMesh.count;
+    state.coveredSegments = new Set(markers.map(marker => marker.segment)).size;
     state.rebuilds += 1;
     lastBuoyUpdateMs = -Infinity;
     updateVisualHeights(performance.now(), true);
@@ -167,6 +178,11 @@
       buoyMesh.setMatrixAt(i, matrix);
     }
     buoyMesh.instanceMatrix.needsUpdate = true;
+    if (force) {
+      buoyMesh.computeBoundingSphere();
+      // The existing wave animation moves buoy centers vertically after this rebuild.
+      if (buoyMesh.boundingSphere) buoyMesh.boundingSphere.radius += 12;
+    }
   }
 
   function updateGateFocus() {
