@@ -8,7 +8,7 @@
 </head>
 <body>
   <div id="game"></div>
-  <div id="boot-error" class="boot-error" hidden>3D 引擎沒有載入。請確認網路連線，或雙擊資料夾內的 start.command 啟動。</div>
+  <div id="boot-error" class="boot-error" hidden>3D 引擎沒有載入。請重新整理頁面；若仍無法啟動，請確認遊戲檔案完整。</div>
 
   <div class="hud">
     <div><strong>水上摩托競速</strong> <span id="version">V0.11.16</span></div>
@@ -52,7 +52,8 @@
   </div>
 
   <!-- Classic scripts intentionally used so Safari can run the game directly from file:// -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+  <!-- Pinned, unmodified Three.js 0.152.2 (r152); served with the game, not a CDN. -->
+  <script src="./assets/third-party/three-r152/three.min.js"></script>
   <script>
     if (!window.THREE) document.getElementById('boot-error').hidden = false;
   </script>
