@@ -41,15 +41,11 @@ const state={
 
 function clamp(v,min,max){return Math.max(min,Math.min(max,Number.isFinite(v)?v:min));}
 
-function createGeometry(paintHex){
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(Data.positions,3));
-  g.setAttribute('normal',new THREE.Float32BufferAttribute(Data.normals,3));
-  g.setIndex(Data.indices);
+function paletteColors(paintHex,accentHex){
   const primary=new THREE.Color(paintHex);
   const bottom=new THREE.Color(0x172e3b);
   const saddle=new THREE.Color(0x182029);
-  const accent=new THREE.Color(0xffe7a6);
+  const accent=new THREE.Color(accentHex);
   const colors=[];
   const mix=new THREE.Color();
   for(let i=0;i<Data.vertexCount;i++){
@@ -68,9 +64,33 @@ function createGeometry(paintHex){
       Math.round(mix.b*1e5)/1e5
     );
   }
-  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  return colors;
+}
+
+function createGeometry(paintHex,accentHex){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(Data.positions,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(Data.normals,3));
+  g.setIndex(Data.indices);
+  g.setAttribute('color',new THREE.Float32BufferAttribute(paletteColors(paintHex,accentHex),3));
   g.computeBoundingSphere();
   return g;
+}
+
+// Only recolor the player's existing visual shell; never recreate geometry or
+// touch AI palettes, movement parents or any gameplay authority.
+function applyPlayerLivery(livery){
+  if(!livery||!Number.isInteger(livery.primary)||!Number.isInteger(livery.accent))return false;
+  const craft=typeof ski!=='undefined'&&ski&&ski.getObjectByName?ski.getObjectByName('V01116PlayerCraftT11'):null;
+  const mesh=craft&&craft.getObjectByName('V01116KenneyPWCShellT16');
+  const color=mesh&&mesh.geometry&&mesh.geometry.getAttribute('color');
+  if(!color||color.count!==Data.vertexCount)return false;
+  if(mesh.userData.primaryPaint===livery.primary&&mesh.userData.accentPaint===livery.accent)return true;
+  color.array.set(paletteColors(livery.primary,livery.accent));
+  color.needsUpdate=true;
+  mesh.userData.primaryPaint=livery.primary;
+  mesh.userData.accentPaint=livery.accent;
+  return true;
 }
 
 function hideOldHull(group){
@@ -82,12 +102,12 @@ function hideOldHull(group){
   return n;
 }
 
-function attach(parent,craftName,paintHex,scale){
+function attach(parent,craftName,paintHex,scale,accentHex=0xffe7a6){
   if(!parent||!parent.getObjectByName)return false;
   const craft=parent.getObjectByName(craftName);
   if(!craft||craft.getObjectByName('V01116KenneyPWCShellT16'))return false;
 
-  const mesh=new THREE.Mesh(createGeometry(paintHex),new THREE.MeshStandardMaterial({
+  const mesh=new THREE.Mesh(createGeometry(paintHex,accentHex),new THREE.MeshStandardMaterial({
     vertexColors:true,
     roughness:0.38,
     metalness:0.035,
@@ -99,6 +119,8 @@ function attach(parent,craftName,paintHex,scale){
   mesh.userData.visualOnly=true;
   mesh.userData.source='kenney:watercraft-kit/boat-speed-f.glb';
   mesh.userData.sourceVersion=Data.version;
+  mesh.userData.primaryPaint=paintHex;
+  mesh.userData.accentPaint=accentHex;
   mesh.scale.set(0.84*scale,0.75*scale,1.28*scale);
   mesh.position.set(0,0.07*scale,0);
   craft.add(mesh);
@@ -120,7 +142,11 @@ function countHiddenOldHull(parent,craftName){
 
 function install(){
   const player=typeof ski!=='undefined'&&ski&&ski.getObjectByName?ski:null;
-  if(player)attach(player,'V01116PlayerCraftT11',0xff8a2b,1);
+  const livery=root.JETSKI_COSMETICS&&root.JETSKI_COSMETICS.livery;
+  if(player){
+    attach(player,'V01116PlayerCraftT11',livery?livery.primary:0xff8a2b,1,livery?livery.accent:0xffe7a6);
+    if(livery)applyPlayerLivery(livery);
+  }
   state.playerApplied=Boolean(player&&player.getObjectByName('V01116KenneyPWCShellT16'));
   let hidden=countHiddenOldHull(player,'V01116PlayerCraftT11');
 
@@ -162,7 +188,7 @@ if(typeof updateJetSki==='function'){
 }
 
 root.JETSKI_VENDOR_PWC={
-  version:Data.version,state,install,bounds,visualOnly:true,
+  version:Data.version,state,install,applyPlayerLivery,bounds,visualOnly:true,
   collisionAdded:false,physicsUntouched:true,gameplayUntouched:true,
   aiMovementUntouched:true,raceRulesUntouched:true,checkpointAuthorityUntouched:true,
   cameraUntouched:true,saveUntouched:true,runtimeLoaderAdded:false
