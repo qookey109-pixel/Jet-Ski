@@ -93,6 +93,83 @@ async function verifyIdentity(page, receipt) {
   receipt.identity = identity;
 }
 
+async function verifyPwcLivery(page, receipt) {
+  // Isolated QA browser profile: temporarily unlock the five existing rewards,
+  // inspect real render buffers, then restore the original profile and selection.
+  const evidence = await page.evaluate(() => {
+    const cosmetics = window.JETSKI_COSMETICS;
+    const core = window.JETSKI_COSMETICS_CORE;
+    const vendor = window.JETSKI_VENDOR_PWC;
+    const profile = window.JETSKI_PROGRESSION.profile;
+    const events = window.JETSKI_PROGRESSION_CORE.EVENTS;
+    const ai = window.JETSKI_RACE_AI;
+    const T = window.THREE;
+    const craft = ski.getObjectByName('V01116PlayerCraftT11');
+    const shell = craft && craft.getObjectByName('V01116KenneyPWCShellT16');
+    const rail = craft && craft.getObjectByName('T11LeftRail');
+    const badge = ski.getObjectByName('V01110PacificCrownBadge');
+    if (!shell || !rail || !badge || !vendor || !ai) throw new Error('PWC livery test prerequisites missing');
+    const geometry = shell.geometry;
+    const color = geometry.getAttribute('color');
+    const position = geometry.getAttribute('position');
+    const positions = Array.from(position.array);
+    const aiColors = () => ai.racers.map(entry => {
+      const model = entry.visual.getObjectByName('V01116KenneyPWCShellT16');
+      if (!model) throw new Error('AI PWC model missing during paint test');
+      return Array.from(model.geometry.getAttribute('color').array);
+    });
+    const aiBefore = JSON.stringify(aiColors());
+    const previousStars = profile.stars;
+    const previousId = cosmetics.selectedId;
+    const originalKey = cosmetics.storageKey;
+    const check = (ok, reason) => { if (!ok) throw new Error(reason); };
+    const seen = new Set();
+    const results = [];
+    try {
+      profile.stars = {};
+      check(cosmetics.applyLivery('pacific-crown').id === 'sunset-orange', 'Locked crown livery applied');
+      check(!badge.visible, 'Locked crown badge visible');
+      profile.stars = Object.fromEntries(events.map(event => [event.id, 3]));
+      for (const livery of core.LIVERIES) {
+        const applied = cosmetics.applyLivery(livery.id);
+        check(applied.id === livery.id, 'Wrong selected livery: ' + livery.id);
+        check(localStorage.getItem(originalKey) === livery.id, 'Livery not persisted: ' + livery.id);
+        check(shell.geometry === geometry && geometry.getAttribute('color') === color, 'Paint replaced geometry or buffer');
+        const primary = new T.Color(livery.primary);
+        const accent = new T.Color(livery.accent);
+        const bottom = new T.Color(0x172e3b);
+        const saddle = new T.Color(0x182029);
+        for (let i = 0; i < position.count; i++) {
+          const x = positions[i*3], y = positions[i*3+1], z = positions[i*3+2];
+          const expected = primary.clone();
+          if (y < 0.29) expected.lerp(bottom, 0.70);
+          else if (y > 0.77 && z < 0.42) expected.lerp(saddle, 0.87);
+          else if (z > 0.92 && y > 0.51) expected.lerp(accent, 0.18);
+          else if (Math.abs(x) > 0.77 && y < 0.64) expected.lerp(bottom, 0.18);
+          check(Math.abs(color.getX(i)-expected.r)<0.00003 &&
+            Math.abs(color.getY(i)-expected.g)<0.00003 &&
+            Math.abs(color.getZ(i)-expected.b)<0.00003, 'Incorrect rendered vertex color: ' + livery.id + '/' + i);
+        }
+        const signature = JSON.stringify(Array.from(color.array));
+        seen.add(signature);
+        check(rail.material.color.getHex() === livery.accent, 'T11 trim paint mismatch');
+        check(badge.visible === (livery.id === 'pacific-crown'), 'Crown badge mismatch');
+        vendor.install();
+        check(JSON.stringify(Array.from(color.array)) === signature, 'Reinstall reset selected paint');
+        check(JSON.stringify(aiColors()) === aiBefore, 'Player paint modified AI colors');
+        check(JSON.stringify(Array.from(position.array)) === JSON.stringify(positions), 'Paint changed geometry positions');
+        results.push(livery.id);
+      }
+      check(seen.size === 5, 'All five paint buffers must be distinct');
+      return { liveries: results, distinctPaintBuffers: seen.size, aiUnchanged: true, geometryUnchanged: true, lockedRewardGuard: true, reinstallPreserved: true };
+    } finally {
+      profile.stars = previousStars;
+      cosmetics.applyLivery(previousId);
+    }
+  });
+  receipt.pwcLivery = evidence;
+}
+
 async function verifyMenu(page, receipt, engine, profile) {
   const text = await panelText(page, '[data-jr-screen="menu"].show .jr-card');
   recordPanel(receipt, 'menu', text);
@@ -213,6 +290,7 @@ async function runDesktop(engine, browserType, fullPanels) {
     await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await ready(page);
     await verifyIdentity(page, receipt);
+    await verifyPwcLivery(page, receipt);
     await verifyMenu(page, receipt, engine, 'desktop');
     await verifyControls(page, receipt, engine, 'desktop');
     await verifyOnboarding(page, receipt, engine, 'desktop');
@@ -247,6 +325,7 @@ async function runMobile() {
     await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await ready(page);
     await verifyIdentity(page, receipt);
+    await verifyPwcLivery(page, receipt);
     await verifyMenu(page, receipt, 'webkit', 'mobile-landscape');
 
     await page.setViewportSize({ width: 390, height: 844 });
