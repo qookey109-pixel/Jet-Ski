@@ -4,6 +4,26 @@
 
   const VERSION = 'V0.11.1';
 
+  // Deterministic reduced-order driving personalities. No player-position or
+  // ranking inputs; base speed and checkpoint authority remain unchanged.
+  const STYLES = Object.freeze({
+    coral: Object.freeze({ id: 'coral', straightGain: 0.015, cornerLoss: 0.055, roughLoss: 0.04 }),
+    tide: Object.freeze({ id: 'tide', straightGain: 0.035, cornerLoss: 0.16, roughLoss: 0.07 }),
+    mango: Object.freeze({ id: 'mango', straightGain: 0.005, cornerLoss: 0.075, roughLoss: 0.015 })
+  });
+
+  function styleFor(id) {
+    return Object.prototype.hasOwnProperty.call(STYLES, id) ? STYLES[id] : null;
+  }
+
+  function paceFactor(styleId, headingError, seaState) {
+    const style = styleFor(styleId);
+    if (!style) return 1;
+    const turn = clamp(Math.abs(finite(headingError, 0)) / (Math.PI / 2), 0, 1);
+    return clamp(1 + style.straightGain * (1 - turn) -
+      style.cornerLoss * turn - (seaState === 'rough' ? style.roughLoss : 0), 0.75, 1.035);
+  }
+
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function finite(v, fallback) { return Number.isFinite(v) ? v : fallback; }
   function normalizeAngle(a) {
@@ -29,6 +49,8 @@
       name: String(c.name || 'Rival'),
       speedMps: Math.max(1, finite(c.speedMps, 10)),
       steeringResponse: Math.max(0.1, finite(c.steeringResponse, 2.8)),
+      styleId: styleFor(c.styleId) ? c.styleId : null,
+      currentSpeedMps: 0,
       x: finite(c.x, 0),
       z: finite(c.z, 0),
       yaw: finite(c.yaw, 0),
@@ -58,7 +80,8 @@
     const alpha = 1 - Math.exp(-agent.steeringResponse * safeDt);
     agent.yaw = normalizeAngle(agent.yaw + delta * alpha);
 
-    const step = agent.speedMps * safeDt;
+    agent.currentSpeedMps = agent.speedMps * paceFactor(agent.styleId, delta, c.seaState);
+    const step = agent.currentSpeedMps * safeDt;
     agent.x += Math.sin(agent.yaw) * step;
     agent.z += Math.cos(agent.yaw) * step;
     agent.distanceTravelledM += step;
@@ -68,6 +91,7 @@
       if (agent.nextCheckpointIndex === 0) {
         if (agent.lap >= agent.totalLaps) {
           agent.finished = true;
+          agent.currentSpeedMps = 0;
           agent.finishMs = Math.max(0, finite(nowMs, 0));
         } else {
           agent.lap += 1;
@@ -106,7 +130,7 @@
     });
   }
 
-  const api = { VERSION, normalizeAngle, distance2D, targetYaw, createAgent, resetAgent, advanceAgent, progressScore, rankRacers };
+  const api = { VERSION, STYLES, styleFor, paceFactor, normalizeAngle, distance2D, targetYaw, createAgent, resetAgent, advanceAgent, progressScore, rankRacers };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.JETSKI_RACE_AI_CORE = api;
 })(typeof window !== 'undefined' ? window : globalThis);
