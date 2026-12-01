@@ -129,6 +129,26 @@ async function bootCheck(page, r) {
   assert(boot.vendorVenue.networkAssetFetches === 0, `T15 must not fetch runtime assets: ${JSON.stringify(boot.vendorVenue)}`);
   pass(r, 'venue/t15-offline-geometry', boot.vendorVenue);
   info(r, 'renderer/info', boot.render);
+  const quality = await page.evaluate(() => {
+    const q = window.JETSKI_QUALITY;
+    const perf = window.V09931_SAFARI_PERFORMANCE;
+    const originalMode = q.state.mode;
+    const low = q.setMode('low');
+    const result = {
+      level: low.level, pixelRatio: renderer.getPixelRatio(),
+      reflectionSize: window.V091_VIRTOCEAN_WATER.renderTarget.width,
+      reflectionFps: perf.state.reflectionTargetFps,
+      shadows: renderer.shadowMap.enabled,
+      physicsUntouched: q.physicsCadenceUntouched && perf.physicsCadenceUntouched
+    };
+    q.setMode(originalMode);
+    return result;
+  });
+  assert(quality.level === 'low' && quality.pixelRatio <= 0.8 &&
+    quality.reflectionSize === 192 && quality.reflectionFps === 20 &&
+    quality.shadows === false && quality.physicsUntouched,
+    'Low GPU budget mismatch: ' + JSON.stringify(quality));
+  pass(r, 'quality/low-gpu-budget', quality);
 }
 
 async function startRace(page) {
