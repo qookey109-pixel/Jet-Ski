@@ -41,6 +41,8 @@
     coastlines: [],
     endpoint: null,
     fromCache: false,
+    cacheFresh: null,
+    dataSavedAt: null,
     collisions: 0
   };
 
@@ -89,7 +91,7 @@
     return geometry;
   }
   function renderCoastlines(lines) {
-    worldGroup.clear();
+    Coast.disposeCoastVisuals(worldGroup);
     const wetMaterial = new THREE.MeshStandardMaterial({ color: 0xc4b58f, roughness: 0.98, metalness: 0, side: THREE.DoubleSide });
     const landMaterial = new THREE.MeshStandardMaterial({ color: 0x607c49, roughness: 1, metalness: 0, side: THREE.DoubleSide });
     const lineMaterial = new THREE.LineBasicMaterial({ color: 0xf1e1bb, transparent: true, opacity: 0.58 });
@@ -109,73 +111,45 @@
     }
     syncWorldGroup();
   }
-  function saveCache(json) {
-    try { localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), json })); }
-    catch (error) { console.warn('[V0.9.7] Hawaii coast cache write failed:', error); }
-  }
-  function loadCache() {
-    try {
-      const raw = localStorage.getItem(cacheKey);
-      if (!raw) return null;
-      const cached = JSON.parse(raw);
-      const coastlines = Coast.extractCoastlines(cached.json, site.origin);
-      return coastlines.length ? { coastlines, savedAt: cached.savedAt || 0 } : null;
-    } catch (error) {
-      console.warn('[V0.9.7] Hawaii coast cache read failed:', error);
-      return null;
-    }
-  }
-  async function fetchEndpoint(base) {
-    const query = Coast.buildOverpassQuery(site.bounds);
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeout = controller ? setTimeout(() => controller.abort(), 14000) : null;
-    try {
-      const response = await fetch(base + encodeURIComponent(query), controller ? { signal: controller.signal } : undefined);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const json = await response.json();
-      const coastlines = Coast.extractCoastlines(json, site.origin);
-      if (!coastlines.length) throw new Error('No coastline ways found');
-      saveCache(json);
-      return coastlines;
-    } finally { if (timeout) clearTimeout(timeout); }
-  }
-  function finishLoad(coastlines, endpoint, fromCache) {
+  function finishLoad(result) {
+    const { coastlines, endpoint, fromCache, fresh, savedAt } = result;
+    renderCoastlines(coastlines);
     state.coastlines = coastlines;
     state.endpoint = endpoint;
     state.fromCache = Boolean(fromCache);
+    state.cacheFresh = fromCache ? fresh : null;
+    state.dataSavedAt = savedAt;
     state.loading = false;
     state.loaded = true;
     state.error = null;
-    renderCoastlines(coastlines);
     state.active = state.requested;
     worldGroup.visible = state.active;
-    setStatus(`${site.label} · ${coastlines.length} coastline ways${fromCache ? ' · CACHE' : ''}`);
+    setStatus(`${site.label} · ${coastlines.length} coastline ways${fromCache ? (fresh ? ' · 快取' : ' · 舊快取備援') : ''}`);
   }
+
   async function load() {
-    if (state.loading) return;
+    if (state.loading || state.loaded) return;
     state.loading = true;
     state.error = null;
-    let lastError = null;
-    for (const endpoint of endpoints) {
-      try {
-        setStatus(`OSM 夏威夷海岸載入中… ${endpoint.includes('kumi') ? '備援' : '主站'}`);
-        const coastlines = await fetchEndpoint(endpoint);
-        finishLoad(coastlines, endpoint, false);
-        return;
-      } catch (error) {
-        lastError = error;
-        console.warn('[V0.9.7] Hawaii Overpass endpoint failed:', endpoint, error);
-      }
+    try {
+      let storage = null;
+      try { storage = window.localStorage; } catch (_) {}
+      const result = await Coast.loadCoastData({
+        site, endpoints, cacheKey, storage, fetcher: (url, options) => fetch(url, options),
+        onEndpoint: endpoint => setStatus(`OSM 夏威夷海岸載入中… ${endpoint.includes('kumi') ? '備援' : '主站'}`)
+      });
+      finishLoad(result);
+    } catch (error) {
+      state.loading = false;
+      state.loaded = false;
+      state.active = false;
+      state.error = error;
+      worldGroup.visible = false;
+      setStatus('OSM 夏威夷海岸載入失敗');
+      console.warn('OSM 夏威夷 coast unavailable:', error);
     }
-    const cached = loadCache();
-    if (cached) { finishLoad(cached.coastlines, 'localStorage-cache', true); return; }
-    state.loading = false;
-    state.loaded = false;
-    state.active = false;
-    state.error = lastError || new Error('Hawaii coastline load failed');
-    worldGroup.visible = false;
-    setStatus('OSM 夏威夷海岸載入失敗');
   }
+
   function setEnabled(enabled) {
     state.requested = Boolean(enabled);
     state.active = Boolean(enabled && state.loaded && state.coastlines.length);
