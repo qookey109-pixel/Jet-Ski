@@ -178,6 +178,17 @@ async function bootCheck(page, r) {
     reuse.stable && reuse.vests === 3 && reuse.helmets === 3,
     'AI visual reuse or color identity mismatch: ' + JSON.stringify(reuse));
   pass(r, 'ai/visual-pool-12-resets', reuse);
+  const styles = await page.evaluate(() => window.JETSKI_RACE_AI.racers.map(entry => ({
+    id: entry.config.id, styleId: entry.agent.styleId,
+    baseSpeed: entry.agent.speedMps,
+    straight: window.JETSKI_RACE_AI_CORE.paceFactor(entry.agent.styleId, 0, 'normal'),
+    corner: window.JETSKI_RACE_AI_CORE.paceFactor(entry.agent.styleId, Math.PI / 2, 'normal'),
+    rough: window.JETSKI_RACE_AI_CORE.paceFactor(entry.agent.styleId, 0, 'rough')
+  })));
+  assert(styles.length === 3 && styles.every(s => s.styleId === s.id && s.straight > s.corner &&
+    s.rough < s.straight && s.straight <= 1.035) &&
+    new Set(styles.map(s => s.corner)).size === 3, 'AI driving styles mismatch: ' + JSON.stringify(styles));
+  pass(r, 'ai/driving-personalities', styles);
 }
 
 async function startRace(page) {
