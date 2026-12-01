@@ -308,7 +308,7 @@
     }
   };
 
-  // Preserve Open Sea as the default entry point. Coast data can warm/cache in background.
+  // Preserve Open Sea as the default entry point. Load coast data on demand.
   setLakeEnabled(false);
   setCoastsEnabled(null);
   setAttribution(false);

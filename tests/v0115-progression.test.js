@@ -80,3 +80,55 @@ for (let i = 0; i < 20000; i++) {
 }
 
 console.log('V0.11.5 progression regression PASS');
+
+
+// A1: test the shared real coast loader separately from synthetic race flow.
+const Coast = require('../src/real-world-coast.js');
+async function coastReliability() {
+  const now = 100000000;
+  const site = { origin: { lat: 24, lon: 121 }, bounds: { south: 23.9, west: 120.9, north: 24.1, east: 121.1 } };
+  const json = { elements: [{ id: 123, type: 'way', tags: { natural: 'coastline' }, geometry: [{ lat: 24, lon: 121 }, { lat: 24.01, lon: 121.01 }] }] };
+  const stale = JSON.stringify({ savedAt: now - Coast.CACHE_FRESH_MS - 1, json });
+  const fresh = JSON.stringify({ savedAt: now - 1, json });
+  assert.equal(Coast.validatedCoastlines(json, site.origin).length, 1);
+  assert.equal(Coast.validatedCoastlines({ ...json, remark: 'timeout' }, site.origin).length, 0);
+  assert.equal(Coast.validatedCoastlines({ elements: [null] }, site.origin).length, 0);
+  assert.equal(Coast.readCachedCoast('not-json', site.origin, now), null);
+  assert.equal(Coast.readCachedCoast(JSON.stringify({ savedAt: now+1, json }), site.origin, now), null);
+  assert.equal(Coast.readCachedCoast(stale, site.origin, now).fresh, false);
+  let saved = fresh;
+  const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
+  const base = { site, endpoints: ['https://primary.invalid/?data=', 'https://secondary.invalid/?data='], cacheKey: 'test', storage, now: () => now, timeoutMs: 20 };
+  let calls = 0;
+  const cacheResult = await Coast.loadCoastData({ ...base, fetcher: async () => { calls++; throw Error('unexpected fetch'); } });
+  assert(cacheResult.fromCache && cacheResult.fresh);
+  assert.equal(calls, 0);
+  saved = stale;
+  const failover = await Coast.loadCoastData({ ...base, fetcher: async () => {
+    calls++;
+    return calls === 1 ? { ok: false, status: 503 } : { ok: true, json: async () => json };
+  } });
+  assert.equal(calls, 2);
+  assert.equal(failover.endpoint, base.endpoints[1]);
+  assert.equal(failover.fromCache, false);
+  assert.equal(JSON.parse(saved).savedAt, now);
+  saved = stale;
+  calls = 0;
+  const fallback = await Coast.loadCoastData({ ...base, fetcher: async () => { calls++; throw Error('offline'); } });
+  assert.equal(calls, 2);
+  assert(fallback.fromCache && !fallback.fresh);
+  assert.deepStrictEqual(fallback.coastlines, failover.coastlines);
+  assert.equal(saved, stale);
+  saved = null;
+  calls = 0;
+  await assert.rejects(Coast.loadCoastData({ ...base, fetcher: async () => { calls++; return new Promise(() => {}); } }), /deadline/);
+  assert.equal(calls, 2);
+  assert.equal(saved, null);
+  // Shared materials and geometries are disposed exactly once.
+  let g = 0, m = 0, cleared = 0;
+  const geometry = { dispose: () => g++ }, material = { dispose: () => m++ };
+  Coast.disposeCoastVisuals({ traverse: fn => { fn({ geometry, material }); fn({ geometry, material: [material] }); }, clear: () => cleared++ });
+  assert.deepStrictEqual([g, m, cleared], [1, 1, 1]);
+  console.log('A1 real coast cache, bounded failover and geometry disposal PASS');
+}
+coastReliability().catch(error => { console.error(error); process.exitCode = 1; });
