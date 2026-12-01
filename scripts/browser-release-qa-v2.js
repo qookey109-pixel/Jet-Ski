@@ -149,6 +149,35 @@ async function bootCheck(page, r) {
     quality.shadows === false && quality.physicsUntouched,
     'Low GPU budget mismatch: ' + JSON.stringify(quality));
   pass(r, 'quality/low-gpu-budget', quality);
+  const reuse = await page.evaluate(() => {
+    const ai = window.JETSKI_RACE_AI;
+    const original = ai.racers.map(entry => ({
+      id: entry.config.id, visual: entry.visual, agent: entry.agent,
+      shell: entry.visual.getObjectByName('V01116KenneyPWCShellT16'),
+      vest: entry.visual.getObjectByName('A2RiderVestPanel'),
+      helmet: entry.visual.getObjectByName('A2RiderHelmet')
+    }));
+    const firstBuilds = ai.visualBuilds;
+    for (let i = 0; i < 12; i++) ai.resetAll();
+    window.__qaRacerVisuals = original;
+    return {
+      firstBuilds, builds: ai.visualBuilds, pooled: ai.pooledVisuals,
+      stable: ai.racers.every((entry, i) => {
+        const before = original[i];
+        return entry.config.id === before.id && entry.visual === before.visual &&
+          entry.agent !== before.agent && before.shell &&
+          entry.visual.getObjectByName('V01116KenneyPWCShellT16') === before.shell &&
+          entry.visual.getObjectByName('A2RiderVestPanel') === before.vest &&
+          entry.visual.getObjectByName('A2RiderHelmet') === before.helmet;
+      }),
+      vests: new Set(original.map(entry => entry.vest.material.color.getHex())).size,
+      helmets: new Set(original.map(entry => entry.helmet.material.color.getHex())).size
+    };
+  });
+  assert(reuse.firstBuilds === 3 && reuse.builds === 3 && reuse.pooled === 3 &&
+    reuse.stable && reuse.vests === 3 && reuse.helmets === 3,
+    'AI visual reuse or color identity mismatch: ' + JSON.stringify(reuse));
+  pass(r, 'ai/visual-pool-12-resets', reuse);
 }
 
 async function startRace(page) {
@@ -156,6 +185,14 @@ async function startRace(page) {
   await start.waitFor({ state: 'visible', timeout: 10000 });
   await start.click();
   await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'racing', null, { timeout: 12000 });
+  const stable = await page.evaluate(() => {
+    const original = window.__qaRacerVisuals;
+    const ai = window.JETSKI_RACE_AI;
+    return !original || (ai.visualBuilds === 3 && ai.racers.every((entry, i) =>
+      entry.visual === original[i].visual &&
+      entry.visual.getObjectByName('V01116KenneyPWCShellT16') === original[i].shell));
+  });
+  assert(stable, 'AI visual pool did not survive normal countdown');
 }
 
 async function motionSample(page, motionStart) {
