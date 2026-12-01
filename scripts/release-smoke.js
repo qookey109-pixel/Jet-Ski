@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const rootDir = path.resolve(process.argv[2] || '.');
 const expectedVersion = process.argv[3] || 'V0.11.16';
@@ -23,6 +24,28 @@ if (!html.includes('viewport-fit=cover')) fail('viewport-fit=cover missing');
 if (!html.includes('./src/ui/save-recovery-core.js')) fail('save-recovery core script missing from index');
 if (!html.includes('./src/ui/save-recovery-runtime.js')) fail('save-recovery runtime script missing from index');
 if (!html.includes('./src/ui/release-marker-runtime.js')) fail('release marker script missing from index');
+
+// The shipped engine must remain byte-identical to upstream Three.js r152
+// (package version 0.152.2) and load before any game scripts.
+const engineRef = './assets/third-party/three-r152/three.min.js';
+const engineTag = '<script src="' + engineRef + '"></script>';
+if (!html.includes(engineTag) || html.indexOf(engineTag) > html.indexOf('./src/config.js')) {
+  fail('pinned local Three.js engine missing or loaded out of order');
+}
+if (/<script\b[^>]*src=["']https?:[^"']*three(?:\.min)?\.js/i.test(html)) {
+  fail('external Three.js runtime dependency reintroduced');
+}
+for (const [relative, expected] of [
+  ['assets/third-party/three-r152/three.min.js', '9b710208dc42d1a2050576d0632791ab572c2778'],
+  ['assets/third-party/three-r152/LICENSE.txt', 'd07e209686512b9ac93d7df5481a4a6f622093e7']
+]) {
+  const file = path.join(rootDir, relative);
+  if (!fs.existsSync(file)) { fail('missing vendored file: ' + relative); continue; }
+  const bytes = fs.readFileSync(file);
+  const gitBlobSha = crypto.createHash('sha1')
+    .update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
+  if (gitBlobSha !== expected) fail('vendored file differs from reviewed upstream: ' + relative);
+}
 
 const refs = [];
 for (const match of html.matchAll(/<(?:script|link)\b[^>]+(?:src|href)=["']([^"']+)["']/gi)) {
