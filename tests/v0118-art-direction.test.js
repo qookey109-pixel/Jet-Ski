@@ -30,7 +30,7 @@ assert.equal(Art.dressingCount(8, 1, final), 3);
 assert.equal(Art.dressingCount(4, 1, lake), 2);
 
 for (const [name, profile] of Object.entries(Art.PROFILES)) {
-  for (const key of ['zenith','upper','horizon','low','fog','sun','hemiSky','hemiGround','sunIntensity','hemiIntensity','exposure','fogNear','fogFar','dressing']) {
+  for (const key of ['waterCalm','waterNormal','waterRough','zenith','upper','horizon','low','fog','sun','hemiSky','hemiGround','sunIntensity','hemiIntensity','exposure','fogNear','fogFar','dressing']) {
     assert(Number.isFinite(profile[key]), `${name}.${key} must be finite`);
   }
   assert(profile.fogNear >= 0, `${name} fogNear`);
@@ -48,4 +48,10 @@ for (let i = 0; i < 20000; i++) {
   assert(count <= Math.max(0, (i % 12)));
 }
 
+for (const key of ['waterCalm', 'waterNormal', 'waterRough']) {
+  assert.equal(new Set(Object.values(Art.PROFILES).map(p => p[key])).size, 5);
+  for (const p of Object.values(Art.PROFILES)) {
+    assert(Number.isInteger(p[key]) && p[key] >= 0 && p[key] <= 0xffffff);
+  }
+}
 console.log('V0.11.8 art direction regression PASS');

@@ -374,6 +374,27 @@ async function main() {
       await startOpenSeaRace(page);
       const data = await collect(page);
       data.waterNormalFallback = normalFallback;
+      const oceanIdentity = await page.evaluate(() => {
+        const art = window.JETSKI_ART_DIRECTION;
+        const atmosphere = window.V092_XORXOR_PASS;
+        const profiles = window.JETSKI_ART_DIRECTION_CORE.PROFILES;
+        const samples = Object.entries(profiles).map(([key, profile]) => {
+          atmosphere.blendWaterPalette(profile, 1);
+          const palette = atmosphere.getWaterPalette();
+          return { key, palette, matches: palette.calm === profile.waterCalm &&
+            palette.normal === profile.waterNormal && palette.rough === profile.waterRough && palette.sun === profile.sun };
+        });
+        atmosphere.blendWaterPalette(art.profile, 1);
+        const boats = art.dressing.children.filter(node => node.isInstancedMesh);
+        return { samples, active: art.profile === profiles['open-sea'],
+          boats: boats.map(node => ({ count: node.count, capacity: node.instanceMatrix.count })) };
+      });
+      assert(oceanIdentity.active && oceanIdentity.samples.length === 5 &&
+        oceanIdentity.samples.every(sample => sample.matches) &&
+        oceanIdentity.boats.length === 2 &&
+        oceanIdentity.boats.every(boat => boat.count >= 0 && boat.count <= boat.capacity),
+        profile.name + ': ocean visual identity mismatch ' + JSON.stringify(oceanIdentity));
+      data.oceanIdentity = oceanIdentity;
 
       const screenshot = `${profile.name}.png`;
       await page.screenshot({ path: path.join(OUT, screenshot), fullPage: false });

@@ -28,19 +28,23 @@
   function qualityScale(){const q=root.JETSKI_QUALITY&&root.JETSKI_QUALITY.state;const level=q&&q.appliedLevel||'high';return level==='low'?.45:level==='medium'?.65:level==='ultra'?1:0.82;}
   function updateDressing(profile){
     const visible=Core.dressingCount(boatCount,qualityScale(),profile);
-    for(let i=0;i<boatCount;i++){
-      const s=seeds[i],enabled=i<visible,angle=s.angle+(lastKey==='hawaii-coast'?.18:lastKey==='taiwan-coast'?-0.12:0);
+    // Draw only the active instances rather than submitting zero-scale boats.
+    hulls.count=sails.count=visible;
+    for(let i=0;i<visible;i++){
+      const s=seeds[i],angle=s.angle+(lastKey==='hawaii-coast'?.18:lastKey==='taiwan-coast'?-0.12:0);
       const x=camera.position.x+Math.cos(angle)*s.radius,z=camera.position.z+Math.sin(angle)*s.radius;
       const y=typeof getWaveHeight==='function'?getWaveHeight(x,z,typeof clock!=='undefined'?clock.elapsedTime:0):0;
-      pos.set(x,y+.45,z);euler.set(0,-angle+Math.PI/2,0);quat.setFromEuler(euler);scaleVec.setScalar(enabled?s.scale:0);matrix.compose(pos,quat,scaleVec);hulls.setMatrixAt(i,matrix);
-      pos.y=y+4.1*s.scale;scaleVec.setScalar(enabled?s.scale:0);matrix.compose(pos,quat,scaleVec);sails.setMatrixAt(i,matrix);
+      pos.set(x,y+.45,z);euler.set(0,-angle+Math.PI/2,0);quat.setFromEuler(euler);scaleVec.setScalar(s.scale);matrix.compose(pos,quat,scaleVec);hulls.setMatrixAt(i,matrix);
+      pos.y=y+4.1*s.scale;scaleVec.setScalar(s.scale);matrix.compose(pos,quat,scaleVec);sails.setMatrixAt(i,matrix);
     }
     hulls.instanceMatrix.needsUpdate=true;sails.instanceMatrix.needsUpdate=true;
+    hulls.computeBoundingSphere();sails.computeBoundingSphere();
   }
 
   function applyProfile(profile,dt){
     if(!profile)return;const t=1-Math.exp(-Math.max(.01,dt)*1.8);
     if(atmosphere&&atmosphere.sky&&atmosphere.sky.material&&atmosphere.sky.material.uniforms){const u=atmosphere.sky.material.uniforms;colorLerp(profile.zenith,u.uZenith.value,t);colorLerp(profile.upper,u.uUpper.value,t);colorLerp(profile.horizon,u.uHorizon.value,t);colorLerp(profile.low,u.uLowHorizon.value,t);colorLerp(profile.sun,u.uSunColor.value,t);}
+    if(atmosphere&&typeof atmosphere.blendWaterPalette==='function')atmosphere.blendWaterPalette(profile,t);
     if(scene.fog){colorLerp(profile.fog,scene.fog.color,t);scene.fog.near=THREE.MathUtils.lerp(scene.fog.near,profile.fogNear,t);scene.fog.far=THREE.MathUtils.lerp(scene.fog.far,profile.fogFar,t);}
     if(dir){colorLerp(profile.sun,dir.color,t);dir.intensity=THREE.MathUtils.lerp(dir.intensity,profile.sunIntensity,t);}
     if(hemi){colorLerp(profile.hemiSky,hemi.color,t);colorLerp(profile.hemiGround,hemi.groundColor,t);hemi.intensity=THREE.MathUtils.lerp(hemi.intensity,profile.hemiIntensity,t);}

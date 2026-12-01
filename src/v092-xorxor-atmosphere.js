@@ -141,8 +141,18 @@
   const calmColor = new THREE.Color(0x729dac);
   const normalColor = new THREE.Color(0x5f8e9f);
   const roughColor = new THREE.Color(0x496f7d);
+  const waterSunColor = new THREE.Color(0xffe6bd);
+  const paletteTarget = new THREE.Color();
+  function blendWaterPalette(profile, blend) {
+    if (!profile || ![profile.waterCalm, profile.waterNormal, profile.waterRough, profile.sun].every(Number.isFinite)) return;
+    const t = THREE.MathUtils.clamp(Number(blend) || 0, 0, 1);
+    calmColor.lerp(paletteTarget.setHex(profile.waterCalm), t);
+    normalColor.lerp(paletteTarget.setHex(profile.waterNormal), t);
+    roughColor.lerp(paletteTarget.setHex(profile.waterRough), t);
+    waterSunColor.lerp(paletteTarget.setHex(profile.sun), t);
+  }
   uniforms.sunDirection.value.copy(sunDirection);
-  uniforms.sunColor.value.setHex(0xffe6bd);
+  uniforms.sunColor.value.copy(waterSunColor);
 
   const legacyUpdateWater = updateWater;
   updateWater = function v092WaterUpdate(t) {
@@ -158,7 +168,7 @@
     uniforms.distortionScale.value = THREE.MathUtils.lerp(9.5, 16.5, rough);
     uniforms.size.value = THREE.MathUtils.lerp(0.72, 1.06, rough);
     uniforms.sunDirection.value.copy(sunDirection);
-    uniforms.sunColor.value.setHex(0xffe6bd);
+    uniforms.sunColor.value.copy(waterSunColor);
   };
 
   // Camera composition: a little lower and farther back so the ocean occupies more
@@ -217,6 +227,8 @@
     sky,
     horizon,
     sunDirection,
-    waterUniforms: uniforms
+    waterUniforms: uniforms,
+    blendWaterPalette,
+    getWaterPalette() { return { calm: calmColor.getHex(), normal: normalColor.getHex(), rough: roughColor.getHex(), sun: waterSunColor.getHex() }; }
   };
 })();
