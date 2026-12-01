@@ -40,22 +40,23 @@
   const waterApi = root.V091_VIRTOCEAN_WATER;
   const reflectiveWater = waterApi && waterApi.reflectiveWater;
   const originalOnBeforeRender = reflectiveWater && reflectiveWater.onBeforeRender;
-  const reflectionIntervalMs = safariDesktop ? 1000 / 30 : 0;
+  let reflectionTargetFps = safariDesktop ? 30 : 0;
+  let lastReflectionMs = -Infinity;
   let reflectionThrottleActive = false;
   let reflectionCalls = 0;
   let reflectionRenders = 0;
 
-  if (safariDesktop && reflectiveWater && typeof originalOnBeforeRender === 'function') {
-    let lastReflectionMs = -Infinity;
+  // Reuse the existing reflection hook, never the gameplay/physics RAF.
+  if (reflectiveWater && typeof originalOnBeforeRender === 'function') {
     reflectiveWater.onBeforeRender = function v09931SafariReflectionThrottle(renderer, scene, camera) {
       reflectionCalls += 1;
       const now = performance.now();
-      if (now - lastReflectionMs < reflectionIntervalMs) return;
+      if (reflectionTargetFps > 0 && now - lastReflectionMs < 1000 / reflectionTargetFps) return;
       lastReflectionMs = now;
       reflectionRenders += 1;
       return originalOnBeforeRender.call(this, renderer, scene, camera);
     };
-    reflectionThrottleActive = true;
+    reflectionThrottleActive = safariDesktop;
   }
 
   const state = {
@@ -71,6 +72,17 @@
     reflectionCalls: 0,
     reflectionRenders: 0
   };
+
+  function setReflectionBudget(fps) {
+    const requested = Number.isFinite(fps) && fps > 0 ? fps : 0;
+    reflectionTargetFps = safariDesktop ? Math.min(requested || 30, 30) : requested;
+    reflectionThrottleActive = Boolean(reflectiveWater && typeof originalOnBeforeRender === 'function' && reflectionTargetFps > 0);
+    state.reflectionThrottleActive = reflectionThrottleActive;
+    state.reflectionTargetFps = reflectionThrottleActive ? reflectionTargetFps : 0;
+    // A resized render target must be refreshed on the next render.
+    lastReflectionMs = -Infinity;
+    return state.reflectionTargetFps;
+  }
 
   const hud = document.querySelector('.hud');
   let perfEl = document.querySelector('#frame-perf');
@@ -97,7 +109,7 @@
     state.reflectionRenders = reflectionRenders;
 
     if (perfEl) {
-      const suffix = reflectionThrottleActive ? ' · 反射30' : '';
+      const suffix = reflectionThrottleActive ? ' · 反射' + reflectionTargetFps : '';
       perfEl.textContent = `${Math.round(stats.fps)} FPS · p95 ${stats.p95Ms.toFixed(1)}ms · >25ms ${stats.longFrames}${suffix}`;
     }
     lastPublishMs = now;
@@ -120,7 +132,8 @@
     state,
     isSafariDesktop,
     computeFrameStats,
-    reflectionThrottleFps: reflectionThrottleActive ? 30 : null,
+    get reflectionThrottleFps() { return reflectionThrottleActive ? reflectionTargetFps : null; },
+    setReflectionBudget,
     physicsCadenceUntouched: true,
     gameplaySurfaceUntouched: true
   };
