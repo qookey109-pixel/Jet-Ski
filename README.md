@@ -397,3 +397,7 @@ Only after those checks are stable should the accepted release/baseline labels b
 ## Award Edition lightweight contract
 
 Small downloads and low hardware requirements are cross-stage release constraints. Every production build measures and enforces the published package and compressed-core budgets. See [Lightweight quality contract](docs/AWARD_LIGHTWEIGHT_BUDGET.md) for numeric limits, real-device FPS targets and visual optimization rules. The current performance targets are not yet verified on physical hardware.
+
+## Award Edition integration checkpoint (2026-12-01)
+
+A1–A6 scoped improvements are integrated in main at `ef84ee1d2db5b673f2b26c933a69481cd66c5b16`. Combined candidate `4b9a9bc6473a41f80053747f55cfaa6d36251f0c` passed Race #189 and Browser #155; production package 1,614,997 bytes, 441,028 summed gzip-code estimate. Includes local Three.js, water-normal fallback, coast caching, GPU and effect budgets, distinct course palettes, fair deterministic rival styles and unified event presentation. These are engineering receipts, not measurements of physical-device FPS or actual deployed content. See [release evidence handoff](docs/AWARD_RELEASE_HANDOFF.md) and [final release gate #108](https://github.com/qookey109-pixel/Jet-Ski/issues/108). The proposed V0.12.0 label is not yet accepted or published. No new unrelated feature work.
