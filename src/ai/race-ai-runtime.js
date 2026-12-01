@@ -8,15 +8,18 @@
 
   const VERSION = 'V0.11.5';
   const configs = [
-    { id: 'coral', name: 'CORAL', speedMps: 10.1, steeringResponse: 2.8, color: 0xff6b6b, lane: -6.4 },
-    { id: 'tide', name: 'TIDE', speedMps: 10.7, steeringResponse: 3.0, color: 0x67e8f9, lane: 0 },
-    { id: 'mango', name: 'MANGO', speedMps: 9.7, steeringResponse: 2.65, color: 0xffc857, lane: 6.4 }
+    { id: 'coral', name: 'CORAL', speedMps: 10.1, steeringResponse: 2.8, color: 0xff6b6b, trim: 0xffdfb0, helmet: 0x963a45, lane: -6.4 },
+    { id: 'tide', name: 'TIDE', speedMps: 10.7, steeringResponse: 3.0, color: 0x67e8f9, trim: 0xe5faff, helmet: 0x246780, lane: 0 },
+    { id: 'mango', name: 'MANGO', speedMps: 9.7, steeringResponse: 2.65, color: 0xffc857, trim: 0x233a4d, helmet: 0xf0a423, lane: 6.4 }
   ];
 
   const group = new THREE.Group();
   group.name = 'V0115AIRacers';
   scene.add(group);
   const racers = [];
+  // Fixed roster: retain visual resources for the lifetime of this scene.
+  const visualPool = new Map();
+  let visualBuilds = 0;
   let lastPhase = 'menu';
   let lastCourseId = null;
   let startedAtMs = 0;
@@ -32,7 +35,7 @@
           kind: 'ai',
           name: `V01116AICraftT11-${config.id}`,
           primary: config.color,
-          accent: 0xfff1bd,
+          accent: config.trim,
           dark: 0x243142
         })
       : null;
@@ -52,10 +55,10 @@
       roughness: 0.50,
       metalness: 0.01
     });
-    const vestLightMat = new THREE.MeshStandardMaterial({ color: 0xfff1bd, roughness: 0.56 });
+    const vestLightMat = new THREE.MeshStandardMaterial({ color: config.trim, roughness: 0.56 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x243142, roughness: 0.72 });
     const helmetMat = new THREE.MeshStandardMaterial({
-      color: config.color,
+      color: config.helmet,
       roughness: 0.34,
       metalness: 0.04
     });
@@ -70,6 +73,7 @@
     torso.rotation.x = -0.27;
 
     const vestPanel = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.52, 0.14), vestLightMat);
+    vestPanel.name = 'A2RiderVestPanel';
     vestPanel.position.set(0, 1.18, 0.37);
     vestPanel.rotation.x = -0.27;
 
@@ -77,6 +81,7 @@
     head.position.set(0, 1.82, 0.10);
 
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.288, 10, 7), helmetMat);
+    helmet.name = 'A2RiderHelmet';
     helmet.position.set(0, 1.91, 0.115);
     helmet.scale.set(1.04, 0.62, 1.05);
 
@@ -152,9 +157,14 @@
         z: start.z - Math.cos(baseYaw) * (5 + i * 2.6) + sideZ,
         yaw: baseYaw
       }, course);
-      const visual = makeVisual(cfg);
+      let visual = visualPool.get(cfg.id);
+      if (!visual) {
+        visual = makeVisual(cfg);
+        visualPool.set(cfg.id, visual);
+        visualBuilds += 1;
+      }
       visual.position.set(agent.x, 0.8, agent.z);
-      visual.rotation.y = agent.yaw;
+      visual.rotation.set(0, agent.yaw, 0);
       group.add(visual);
       racers.push({ agent, visual, config: cfg });
     }
@@ -259,6 +269,8 @@
     riderCount: configs.length,
     craftVisuals: true,
     craftVisualVersion: 'V0.11.16-T11',
-    craftCount: configs.length
+    craftCount: configs.length,
+    get visualBuilds() { return visualBuilds; },
+    get pooledVisuals() { return visualPool.size; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
