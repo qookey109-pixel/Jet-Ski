@@ -16,6 +16,7 @@
 
   const group = new THREE.Group();
   group.name = 'V01116WakeSprayT12';
+  group.visible = false;
   scene.add(group);
 
   const wakeGeo = new THREE.PlaneGeometry(1, 1);
@@ -63,6 +64,8 @@
   wakeMesh.name = 'V01116WakeFoamT12';
   wakeMesh.frustumCulled = false;
   wakeMesh.renderOrder = 18;
+  wakeMesh.count = 0;
+  wakeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   group.add(wakeMesh);
 
   const sprayGeo = new THREE.SphereGeometry(0.12, 6, 5);
@@ -77,6 +80,8 @@
   sprayMesh.name = 'V01116JetSprayT12';
   sprayMesh.frustumCulled = false;
   sprayMesh.renderOrder = 19;
+  sprayMesh.count = 0;
+  sprayMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   group.add(sprayMesh);
 
   const trackers = [];
@@ -101,9 +106,31 @@
     mobileBudget: mobileLike,
     frameCount: 0,
     previewCount: 0,
-    previewActive: false
+    previewActive: false,
+    budgetTrail: 0,
+    budgetSpray: 0,
+    qualityLevel: 'medium'
   };
   let previewUntil = 0;
+  let lastDriving = false;
+  function currentEffectBudget() {
+    const quality = root.JETSKI_QUALITY && root.JETSKI_QUALITY.state;
+    const level = quality && quality.appliedLevel || 'medium';
+    const budget = Core.effectBudget(level, mobileLike);
+    state.qualityLevel = level;
+    state.budgetTrail = budget.trail;
+    state.budgetSpray = budget.spray;
+    return budget;
+  }
+  function resetMotionSamples(now) {
+    for (const tr of trackers) {
+      tr.samples.length = 0;
+      tr.lastX = tr.source.position.x;
+      tr.lastZ = tr.source.position.z;
+      tr.lastSampleAt = tr.lastUpdateAt = now;
+      tr.speedMps = 0;
+    }
+  }
 
   function phase() {
     const m = root.JETSKI_RACE_MANAGER;
@@ -146,16 +173,16 @@
 
   function updateTracker(tr, now) {
     const dt = Math.max(0.001, (now - tr.lastUpdateAt) / 1000);
-    const current = { x: tr.source.position.x, z: tr.source.position.z };
-    tr.speedMps = Math.min(36, Core.estimateSpeed({ x: tr.lastX, z: tr.lastZ }, current, dt));
-    tr.lastX = current.x;
-    tr.lastZ = current.z;
+    const x = tr.source.position.x, z = tr.source.position.z;
+    tr.speedMps = Math.min(36, Math.hypot(x - tr.lastX, z - tr.lastZ) / dt);
+    tr.lastX = x;
+    tr.lastZ = z;
     tr.lastUpdateAt = now;
 
     if (now - tr.lastSampleAt >= cfg.sampleIntervalMs) {
       tr.samples.unshift({
-        x: current.x,
-        z: current.z,
+        x,
+        z,
         yaw: tr.source.rotation.y || 0,
         speedMps: tr.speedMps,
         bornAt: now
@@ -212,10 +239,11 @@
     if (!tr) return false;
     const yaw = tr.source.rotation.y || 0;
     const fakeSpeed = 16;
+    const budget = currentEffectBudget();
     let wi = 0;
     let si = 0;
-    for (let i = 0; i < trailSamples; i++) {
-      const age01 = trailSamples <= 1 ? 0 : i / (trailSamples - 1);
+    for (let i = 0; i < budget.trail; i++) {
+      const age01 = budget.trail <= 1 ? 0 : i / (budget.trail - 1);
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       const sample = {
         x: tr.source.position.x - fx * i * 1.4,
@@ -228,7 +256,7 @@
     }
     const previousSpeed = tr.speedMps;
     tr.speedMps = fakeSpeed;
-    for (let i = 0; i < 4; i++) si = composeSpray(si, tr, i, now);
+    for (let i = 0; i < budget.spray; i++) si = composeSpray(si, tr, i, now);
     tr.speedMps = previousSpeed;
 
     wakeMesh.count = wi;
@@ -262,6 +290,21 @@
     }
     state.previewActive = false;
     state.lastMaxSpeedEstimate = 0;
+    const driving = p === 'racing' || p === 'free-ride';
+    if (driving !== lastDriving) {
+      resetMotionSamples(now);
+      lastDriving = driving;
+    }
+    const budget = currentEffectBudget();
+    if (!driving) {
+      // No transparent instances or GPU uploads in menu/countdown/pause/results.
+      wakeMesh.count = sprayMesh.count = 0;
+      state.wakeInstances = state.sprayInstances = 0;
+      group.visible = false;
+      state.frameCount += 1;
+      root.requestAnimationFrame(update);
+      return;
+    }
 
     for (const tr of trackers) {
       updateTracker(tr, now);
@@ -273,19 +316,20 @@
     for (const tr of trackers) {
       const emit = Core.shouldEmit(tr.speedMps, p);
       if (!emit) continue;
-      for (let i = 0; i < tr.samples.length; i++) {
+      const count = Math.min(tr.samples.length, budget.trail);
+      for (let i = 0; i < count; i++) {
         const sample = tr.samples[i];
-        const age01 = tr.samples.length <= 1 ? 0 : i / (tr.samples.length - 1);
+        const age01 = count <= 1 ? 0 : i / (count - 1);
         wakeIndex = composeWake(wakeIndex, sample, -1, age01);
         wakeIndex = composeWake(wakeIndex, sample, 1, age01);
       }
-      for (let i = 0; i < 4; i++) sprayIndex = composeSpray(sprayIndex, tr, i, now);
+      for (let i = 0; i < budget.spray; i++) sprayIndex = composeSpray(sprayIndex, tr, i, now);
     }
 
     wakeMesh.count = wakeIndex;
     sprayMesh.count = sprayIndex;
-    wakeMesh.instanceMatrix.needsUpdate = true;
-    sprayMesh.instanceMatrix.needsUpdate = true;
+    if (wakeIndex) wakeMesh.instanceMatrix.needsUpdate = true;
+    if (sprayIndex) sprayMesh.instanceMatrix.needsUpdate = true;
 
     state.wakeInstances = wakeIndex;
     state.sprayInstances = sprayIndex;
@@ -297,7 +341,7 @@
   rebuildTrackers();
   root.addEventListener('jetski:race-ready', rebuildTrackers);
   root.addEventListener('jetski:race-origin-shift', () => {
-    for (const tr of trackers) tr.samples.length = 0;
+    resetMotionSamples(performance.now());
   });
   root.requestAnimationFrame(update);
 
