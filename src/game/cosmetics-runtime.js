@@ -22,10 +22,11 @@
   try { selectedId = Core.sanitizeSelection(localStorage.getItem(STORAGE), totalStars()); } catch (_) {}
   let previousUnlockedCount = Core.unlockedLiveries(totalStars()).length;
 
-  // main.js defines these as classic-script lexical bindings. Recolor the existing
-  // craft materials directly so liveries do not add a second overlapping ring mesh.
-  const craftPrimaryMaterial = typeof inflatableMat !== 'undefined' ? inflatableMat : null;
-  const craftAccentMaterial = typeof stripeMat !== 'undefined' ? stripeMat : null;
+  // T11 replaced the old inflatableMat/stripeMat bindings. Resolve the player's
+  // own craft parts only, including the procedural fallback when T16 is unavailable.
+  const primaryParts = ['T11Bow','T11Deck','T11RearDeck'];
+  const darkParts = ['T11Hull','T11LeftSponson','T11RightSponson'];
+  const accentParts = ['T11LeftRail','T11RightRail','T11NoseStripe'];
 
   // A tiny badge is the only additional craft geometry. It appears only for the
   // championship livery and has no collision/shadow/gameplay role.
@@ -69,8 +70,21 @@
     const livery = currentLivery();
     const crown = livery.id === 'pacific-crown';
 
-    applyMaterial(craftPrimaryMaterial, livery.primary, livery.emissive, crown ? 0.26 : 0.08);
-    applyMaterial(craftAccentMaterial, livery.accent, livery.emissive, crown ? 0.18 : 0.04);
+    const craft = ski.getObjectByName('V01116PlayerCraftT11');
+    if (craft) {
+      const paint = (names, color, intensity) => {
+        const materials = new Set(names.map(name => craft.getObjectByName(name)).filter(Boolean).map(mesh => mesh.material));
+        for (const material of materials) applyMaterial(material, color, livery.emissive, intensity);
+      };
+      paint(primaryParts, livery.primary, crown ? 0.26 : 0.08);
+      paint(darkParts, new THREE.Color(livery.primary).multiplyScalar(0.72).getHex(), crown ? 0.26 : 0.08);
+      paint(accentParts, livery.accent, crown ? 0.18 : 0.04);
+    } else {
+      const fallback = ski.getObjectByName('T11FallbackCraft');
+      if (fallback) applyMaterial(fallback.material, livery.primary, livery.emissive, crown ? 0.26 : 0.08);
+    }
+    const shell = root.JETSKI_VENDOR_PWC;
+    if (shell && typeof shell.applyPlayerLivery === 'function') shell.applyPlayerLivery(livery);
     crownMaterial.color.setHex(livery.accent);
     crownMaterial.emissive.setHex(livery.emissive);
     crownBadge.visible = crown;
@@ -111,7 +125,12 @@
     if (!grid || !status) return;
     const stars = totalStars();
     const reward = Core.rewardState(stars);
-    if (!Core.isUnlocked(selectedId, stars)) selectedId = Core.LIVERIES[0].id;
+    if (!Core.isUnlocked(selectedId, stars)) {
+      // applyLivery sanitizes before calling renderGarage, so this recurses once
+      // at most and keeps the visible craft, persisted selection and badge in sync.
+      applyLivery(Core.LIVERIES[0].id);
+      return;
+    }
     grid.innerHTML = '';
     for (const livery of Core.LIVERIES) {
       const unlocked = Core.isUnlocked(livery, stars);
@@ -176,7 +195,7 @@
 
   const versionNode = document.querySelector('#version');
   if (versionNode) versionNode.textContent = VERSION;
-  document.title = `Swim Ring Racing ${VERSION}`;
+  document.title = `Jet Ski Racing ${VERSION}`;
 
   root.JETSKI_COSMETICS = {
     version: VERSION,
