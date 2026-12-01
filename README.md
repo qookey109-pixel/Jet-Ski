@@ -393,3 +393,7 @@ The project is feature-rich enough that the next priority is **hands-on release 
 6. V0.10.5 Sway feel/frame-time acceptance.
 
 Only after those checks are stable should the accepted release/baseline labels be promoted further.
+
+## Award Edition lightweight contract
+
+Small downloads and low hardware requirements are cross-stage release constraints. Every production build measures and enforces the published package and compressed-core budgets. See [Lightweight quality contract](docs/AWARD_LIGHTWEIGHT_BUDGET.md) for numeric limits, real-device FPS targets and visual optimization rules. The current performance targets are not yet verified on physical hardware.

@@ -27,3 +27,6 @@ function walk(dir) {
 walk(path.join(dist, 'src'));
 
 console.log(`Production build ready: dist/ (${jsFiles.length} JS runtime files)`);
+
+// Enforce Award Edition size budget against the actual production output.
+require('./release-budget.js').enforceRelease(dist);
