@@ -79,6 +79,26 @@ async function run() {
     assert(normal.available === false, 'normal URL must keep hands-on helper inactive');
     assert(normal.panelPresent === false, 'normal URL must not create hands-on panel');
     receipt.normalUrlInactive = true;
+    // This script uses the existing deterministic Overpass QA fixture, not live OSM.
+    const coasts = await normalPage.evaluate(async () => {
+      const runtimes = [window.V096_TAIWAN_COAST, window.V097_HAWAII_COAST];
+      const initialIdle = runtimes.every(api => !api.state.loading && !api.state.loaded && !api.state.requested);
+      await Promise.all(runtimes.map(api => api.load()));
+      return {
+        initialIdle,
+        sites: runtimes.map(api => ({
+          loaded: api.state.loaded,
+          active: api.state.active,
+          ways: api.state.coastlines.length,
+          geometry: api.worldGroup.children.length,
+          hasCache: Boolean(localStorage.getItem(api.cacheKey))
+        }))
+      };
+    });
+    assert(coasts.initialIdle, 'Open Sea boot must not load Taiwan/Hawaii coast data');
+    assert(coasts.sites.every(site => site.loaded && !site.active && site.ways > 0 &&
+      site.geometry > 0 && site.hasCache), 'On-demand coast fixture load failed: ' + JSON.stringify(coasts));
+    receipt.coastOnDemandFixture = coasts;
     await normalPage.close();
 
     const desktopPage = await desktop.newPage();
