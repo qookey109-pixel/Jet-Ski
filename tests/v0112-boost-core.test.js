@@ -90,4 +90,16 @@ assert(Math.abs(state.energy - cfg.capacity) < 1e-6);
 assert(state.activationCount > 0);
 assert(state.activeSeconds > 0);
 
+for (const level of ['low','medium','high','ultra']) {
+  for (const capacity of [32,56]) {
+    assert.equal(Boost.visualBudget(1, true, false, level, true, capacity).particles, 0);
+    assert.deepStrictEqual(Boost.visualBudget(1, true, true, level, false, capacity),
+      { opacity: 0, particles: 0, cameraMotion: false });
+    assert.equal(Boost.visualBudget(0.3, false, true, level, true, capacity).opacity, 0);
+    const fast = Boost.visualBudget(1, false, true, level, true, capacity);
+    assert(fast.opacity >= 0 && fast.opacity <= 0.18 && fast.particles === 0);
+    assert.equal(Boost.visualBudget(1, true, true, level, true, capacity).particles,
+      Math.floor(capacity * (level === 'low' ? .25 : level === 'medium' ? .5 : 1)));
+  }
+}
 console.log('V0.11.2 boost core regression PASS');
