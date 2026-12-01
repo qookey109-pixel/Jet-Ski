@@ -96,6 +96,83 @@
     return `[out:json][timeout:25];way["natural"="coastline"](${b});out tags geom;`;
   }
 
+  // Keep real OSM geometry authoritative; never invent a coastline on failure.
+  const CACHE_FRESH_MS = 24 * 60 * 60 * 1000;
+  const ENDPOINT_TIMEOUT_MS = 6000;
+
+  function validatedCoastlines(json, origin) {
+    if (!json || json.remark || !Array.isArray(json.elements)) return [];
+    const ways = json.elements.filter(item => item && item.type === 'way' &&
+      item.tags && item.tags.natural === 'coastline');
+    if (!ways.length || ways.some(way => !Array.isArray(way.geometry) ||
+      way.geometry.length < 2 || way.geometry.some(p => !p ||
+        !Number.isFinite(p.lat) || !Number.isFinite(p.lon) ||
+        Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180) ||
+      !way.geometry.some(p => p.lat !== way.geometry[0].lat || p.lon !== way.geometry[0].lon))) return [];
+    return extractCoastlines(json, origin);
+  }
+
+  function readCachedCoast(raw, origin, now = Date.now()) {
+    try {
+      const cached = JSON.parse(raw);
+      if (!cached || !Number.isFinite(cached.savedAt) || cached.savedAt <= 0 ||
+          cached.savedAt > now) return null;
+      const coastlines = validatedCoastlines(cached.json, origin);
+      if (!coastlines.length) return null;
+      return { coastlines, savedAt: cached.savedAt, fresh: now - cached.savedAt <= CACHE_FRESH_MS };
+    } catch (_) { return null; }
+  }
+
+  async function loadCoastData({ site, endpoints, cacheKey, storage, fetcher, onEndpoint,
+    now = Date.now, timeoutMs = ENDPOINT_TIMEOUT_MS }) {
+    let cached = null;
+    try { cached = readCachedCoast(storage && storage.getItem(cacheKey), site.origin, now()); } catch (_) {}
+    if (cached && cached.fresh) return { ...cached, endpoint: 'localStorage-cache', fromCache: true };
+    const query = buildOverpassQuery(site.bounds);
+    let lastError = null;
+    for (const endpoint of endpoints) {
+      let timer;
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      try {
+        if (onEndpoint) onEndpoint(endpoint);
+        const request = (async () => {
+          const response = await fetcher(endpoint + encodeURIComponent(query), controller ? { signal: controller.signal } : undefined);
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const json = await response.json();
+          const coastlines = validatedCoastlines(json, site.origin);
+          if (!coastlines.length) throw new Error('Invalid or empty OSM coastline');
+          return { json, coastlines };
+        })();
+        const deadline = new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            if (controller) controller.abort();
+            reject(new Error('Coast endpoint deadline exceeded'));
+          }, timeoutMs);
+        });
+        const result = await Promise.race([request, deadline]);
+        const savedAt = now();
+        try { if (storage) storage.setItem(cacheKey, JSON.stringify({ savedAt, json: result.json })); } catch (_) {}
+        return { coastlines: result.coastlines, savedAt, endpoint, fromCache: false, fresh: true };
+      } catch (error) { lastError = error; }
+      finally { clearTimeout(timer); }
+    }
+    if (cached) return { ...cached, endpoint: 'localStorage-cache', fromCache: true };
+    throw lastError || new Error('Coastline unavailable');
+  }
+
+  function disposeCoastVisuals(group) {
+    const geometries = new Set(), materials = new Set();
+    group.traverse(node => {
+      if (node.geometry) geometries.add(node.geometry);
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+        if (material) materials.add(material);
+      }
+    });
+    group.clear();
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
+  }
+
   const api = {
     EARTH_RADIUS_M,
     latLonToLocal,
@@ -104,7 +181,8 @@
     closestPointOnSegment,
     nearestCoast,
     isWaterSide,
-    buildOverpassQuery
+    buildOverpassQuery,
+    CACHE_FRESH_MS, ENDPOINT_TIMEOUT_MS, validatedCoastlines, readCachedCoast, loadCoastData, disposeCoastVisuals
   };
 
   root.REAL_WORLD_COAST = api;
