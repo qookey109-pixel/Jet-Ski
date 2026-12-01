@@ -1,6 +1,6 @@
 # Jet Ski Racing / 水上摩托競速 — Project Status
 
-Status date: `2026-10-07` (`Asia/Taipei`)
+Status date: `2026-12-01` (`Asia/Taipei`)
 
 ## Authority
 
@@ -247,7 +247,7 @@ Cloud-side submission polish is complete.
 
 ## Current active work
 
-Current focus: **Award Edition lightweight visual and performance improvements**. A1 scoped cloud changes are merged; A2 visual identity and resource reuse have begun. The following outstanding acceptance requires hands-on hardware or real external services and is intentionally separate from CI:
+Current focus: **Award Edition release acceptance (scope frozen)**. A1–A6 engineering changes are merged and the complete combined candidate passed automated QA. The following outstanding acceptance requires hands-on hardware or real external services and is intentionally separate from CI:
 
 - full macOS Safari Championship playthrough using `?accept=1`;
 - actual-phone landscape touch / safe-area feel;
@@ -318,6 +318,15 @@ The earlier submission-polish scope is complete; the user subsequently authorize
 - PR #101 on-demand OSM cache/failover: Race #173 / Browser #139 PASS; merged `9a33837ea6be005bc33c6fe79c914c00c66274f9`.
 - PR #102 original water color identities: Race #176 / Browser #142 PASS; merged `645ea0bccd436e8b69ab0502f7d85a606ed384d0`.
 - PR #103 fixed AI visual pool and rider accents: Race #178 / Browser #144 PASS; merged `f68afe53304c8b0596ee1c90996f47e369d09722`.
-- A1 implementation scope merged; combined release/physical hardware acceptance is not yet evidenced. A2 identity and visual resource reuse merged, not final art acceptance.
-- Proposed A3 adaptive wake budget: per-racer quality caps, existing instance buffer reuse, menu/paused no instance updates, reset motion samples at driving boundaries and origin shifts. Requires exact-head package/regression/browser gates. No physics or race-authority changes.
-- Current product label V0.11.16; physics V0.10.4 remains frozen. Follow `docs/AWARD_LIGHTWEIGHT_BUDGET.md`. Next: verify integrated size/QA, speed presentation, distinct course readability, AI behavior, UI and physical-device acceptance.
+- A1–A6 implementation scope merged; combined automated acceptance PASS. Physical hardware and manual visual acceptance remain outstanding.
+- PR #104 adaptive wake budget: Race #182 / Browser #148 PASS; merged `c5ebccf5bf4022a58873a4e03c32d2d37dca05b3`.
+- Current product label V0.11.16; physics V0.10.4 remains frozen. Follow `docs/AWARD_LIGHTWEIGHT_BUDGET.md`. Next: verify actual deployment and physical-device acceptance; no new unrelated features.
+
+## Award Edition combined acceptance — 2026-12-01
+
+- PR #105 whole-course marker coverage and event gate palettes: Race #183 / Browser #149 PASS, merged `aaabe680a4426f7acc000c07feb8176219522e0e`.
+- PR #106 deterministic rival pace profiles: Race #184 / Browser #150 PASS, merged `35724eb3bc4075dae3758c068eb84acf2f4a0d20`. AI tuning remains subject to hands-on difficulty review; player physics and ranking rules unchanged.
+- PR #107 combined speed feedback / reduced-motion / shared event UI accents: candidate `4b9a9bc6473a41f80053747f55cfaa6d36251f0c`, [Race #189](https://github.com/qookey109-pixel/Jet-Ski/actions/runs/46608990937) / [Browser #155](https://github.com/qookey109-pixel/Jet-Ski/actions/runs/46608990974) PASS. Merged `ef84ee1d2db5b673f2b26c933a69481cd66c5b16`.
+- Candidate dist: 126 files, 1,614,997 raw bytes, 441,028 summed gzip-code bytes; 3 MB advisory target, 5 MB / 1 MB hard limits all met.
+- State: ENGINEERING_COMPLETE / HANDS_ON_REQUIRED. V0.11.16 product label stays unchanged; V0.12.0 is a proposed release label, not published. Do not change physics baseline V0.10.4, save keys or experimental feature promotion.
+- Public deployment could not be independently verified through the available web reader. This is an evidence gap, not proof of an outage. Follow [release gate #108](https://github.com/qookey109-pixel/Jet-Ski/issues/108) and [release evidence handoff](docs/AWARD_RELEASE_HANDOFF.md).
