@@ -29,8 +29,15 @@
   const statusEl = statusRow.querySelector('#world-map-state');
 
   const attribution = document.createElement('div');
-  attribution.textContent = '© OpenStreetMap contributors';
-  attribution.style.cssText = 'position:fixed;right:10px;bottom:7px;z-index:12;padding:3px 7px;border-radius:7px;background:rgba(8,25,36,.58);color:#dceff4;font:11px/1.2 system-ui,sans-serif;pointer-events:none';
+  attribution.id = 'osm-attribution';
+  attribution.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(7px + env(safe-area-inset-bottom,0px));z-index:12;padding:3px 7px;border-radius:7px;background:rgba(8,25,36,.78);color:#dceff4;font:11px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap';
+  const attributionLink = document.createElement('a');
+  attributionLink.textContent = '© OpenStreetMap contributors';
+  attributionLink.href = 'https://www.openstreetmap.org/copyright';
+  attributionLink.target = '_blank';
+  attributionLink.rel = 'noopener noreferrer';
+  attributionLink.style.cssText = 'color:inherit;text-decoration:underline;pointer-events:auto';
+  attribution.appendChild(attributionLink);
   document.body.appendChild(attribution);
 
   const worldGroup = new THREE.Group();

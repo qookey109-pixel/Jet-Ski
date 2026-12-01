@@ -47,6 +47,14 @@ for (const [relative, expected] of [
   if (gitBlobSha !== expected) fail('vendored file differs from reviewed upstream: ' + relative);
 }
 
+// Real-world map attribution must include an accessible license link and shipped notice.
+const osmRuntime = fs.readFileSync(path.join(rootDir, 'src/v094-real-world-water.js'), 'utf8');
+const osmNotice = fs.readFileSync(path.join(rootDir, 'THIRD_PARTY_NOTICES.md'), 'utf8');
+if (!osmRuntime.includes("attributionLink.href = 'https://www.openstreetmap.org/copyright'") ||
+    !osmRuntime.includes("attributionLink.textContent = '© OpenStreetMap contributors'") ||
+    !osmRuntime.includes('attribution.appendChild(attributionLink)')) fail('OSM attribution link missing');
+if (!osmNotice.includes('https://www.openstreetmap.org/copyright') || !osmNotice.includes('Open Database License (ODbL)')) fail('OSM license notice missing');
+
 const refs = [];
 for (const match of html.matchAll(/<(?:script|link)\b[^>]+(?:src|href)=["']([^"']+)["']/gi)) {
   const ref = match[1];
