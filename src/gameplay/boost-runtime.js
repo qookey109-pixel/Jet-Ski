@@ -16,6 +16,13 @@
   let previousPhase = Manager.state.phase;
   let fovKick = 0;
   let audio = null;
+  const motionQuery = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const visualState = { opacity: 0, particles: 0, cameraMotion: false, level: 'medium' };
+  let lastOpacity = -1;
+  function motionEnabled() {
+    const q = root.JETSKI_QUALITY && root.JETSKI_QUALITY.state;
+    return (!q || q.motionEffects !== false) && !(motionQuery && motionQuery.matches);
+  }
 
   const lowParticleBudget = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
   const particleCount = lowParticleBudget ? 32 : 56;
@@ -30,7 +37,8 @@
   for (let i = 0; i < jetSeeds.length; i++) jetSeeds[i] = Math.abs(jetSeeds[i]);
 
   const jetGeometry = new THREE.BufferGeometry();
-  jetGeometry.setAttribute('position', new THREE.BufferAttribute(jetPositions, 3));
+  jetGeometry.setAttribute('position', new THREE.BufferAttribute(jetPositions, 3).setUsage(THREE.DynamicDrawUsage));
+  jetGeometry.setDrawRange(0, 0);
   const jetMaterial = new THREE.PointsMaterial({
     color: 0x8ff7ff,
     size: lowParticleBudget ? 0.22 : 0.28,
@@ -46,6 +54,7 @@
 
   const overlay = document.createElement('div');
   overlay.setAttribute('aria-hidden', 'true');
+  overlay.id = 'jetski-speed-feedback';
   overlay.style.cssText = [
     'position:fixed', 'inset:0', 'z-index:23', 'pointer-events:none', 'opacity:0',
     'transition:opacity .12s linear',
@@ -195,13 +204,19 @@
     } catch (_) {}
   }
 
-  function updateJetVfx(t, active, speedRatio) {
-    jetPoints.visible = active;
-    overlay.style.opacity = active ? String(0.34 + speedRatio * 0.22) : '0';
-    if (!active) return;
+  function updateJetVfx(t, budget) {
+    jetPoints.visible = budget.particles > 0;
+    jetGeometry.setDrawRange(0, budget.particles);
+    const opacity = Math.round(budget.opacity * 100) / 100;
+    if (opacity !== lastOpacity) {
+      overlay.style.opacity = String(opacity);
+      lastOpacity = opacity;
+    }
+    if (!budget.particles) return;
+    const speedRatio = THREE.MathUtils.clamp((Number(speed) || 0) / Math.max(0.1, physics.maxSpeed), 0, 1);
     const fX = Math.sin(yaw), fZ = Math.cos(yaw);
     const rX = fZ, rZ = -fX;
-    for (let i = 0; i < particleCount; i++) {
+    for (let i = 0; i < budget.particles; i++) {
       const i3 = i * 3;
       const phase = (jetSeeds[i3] + t * (1.9 + jetSeeds[i3 + 2] * 1.7)) % 1;
       const back = 2.0 + phase * (6.0 + speedRatio * 5.5);
@@ -240,10 +255,11 @@
   }
 
   const baseFov = Number(camera.fov) || 66;
-  function updateCameraFeel(dt, speedRatio, active) {
-    if (active && !state.wasActive) fovKick = Math.max(fovKick, 2.0);
+  function updateCameraFeel(dt, speedRatio, active, enabled) {
+    if (!enabled) fovKick = 0;
+    if (enabled && active && !state.wasActive) fovKick = Math.max(fovKick, 2.0);
     fovKick *= Math.exp(-Math.max(0, dt) * 4.8);
-    const target = baseFov + speedRatio * 1.6 + (active ? 3.6 : 0) + fovKick;
+    const target = baseFov + (enabled ? speedRatio * 1.6 + (active ? 3.6 : 0) + fovKick : 0);
     const next = THREE.MathUtils.lerp(camera.fov, target, 1 - Math.exp(-Math.max(0, dt) * 5.6));
     if (Math.abs(next - camera.fov) > 0.01) {
       camera.fov = next;
@@ -294,8 +310,15 @@
 
     applySurgeAssist(dt);
     if (state.activationCount > activationBefore) boostWhoosh();
-    updateJetVfx(t, state.active, speedRatio);
-    updateCameraFeel(dt, speedRatio, state.active);
+    const q = root.JETSKI_QUALITY && root.JETSKI_QUALITY.state;
+    const level = q && q.appliedLevel || 'medium';
+    const budget = Core.visualBudget(speedRatio, state.active, phaseAllowsDriving(phase), level, motionEnabled(), particleCount);
+    visualState.opacity = budget.opacity;
+    visualState.particles = budget.particles;
+    visualState.cameraMotion = budget.cameraMotion;
+    visualState.level = level;
+    updateJetVfx(t, budget);
+    updateCameraFeel(dt, speedRatio, state.active, budget.cameraMotion);
     updateAudio(speedRatio, state.active, phaseAllowsDriving(phase));
     updateHud(phase);
   };
@@ -312,6 +335,8 @@
     config,
     state,
     resetBoost,
+    visualState,
+    particleCapacity: particleCount,
     surgeAssistBoundedToExistingMaxSpeed: true,
     planarStateSynchronized: true,
     playerHydrodynamicsRewritten: false,
