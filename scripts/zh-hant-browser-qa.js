@@ -140,7 +140,8 @@ async function verifyPwcLivery(page, receipt) {
         const bottom = new T.Color(0x172e3b);
         const saddle = new T.Color(0x182029);
         for (let i = 0; i < position.count; i++) {
-          const x = positions[i*3], y = positions[i*3+1], z = positions[i*3+2];
+          const source = window.JETSKI_VENDOR_PWC_GEOMETRY.positions;
+          const x = source[i*3], y = source[i*3+1], z = source[i*3+2];
           const expected = primary.clone();
           if (y < 0.29) expected.lerp(bottom, 0.70);
           else if (y > 0.77 && z < 0.42) expected.lerp(saddle, 0.87);
