@@ -305,3 +305,10 @@ Synthetic coast Browser QA verifies deterministic product flow only and does not
 5. Keep V0.10.5 Sway and Natural Disaster EXP acceptance separate from the accepted V0.10.4 baseline.
 
 No further cloud code changes are required for the current submission-polish scope unless real-device acceptance finds a concrete issue.
+
+## Award Edition A1 — 2026-12-01
+
+- PR #96 (T16 Garage palette synchronization) merged after Race Regression #166 and Browser Release QA #132 passed.
+- PR #97 (local byte-identical Three.js 0.152.2 and MIT notice) merged after Race Regression #167 and Browser Release QA #133 passed. Combined merge head: `277f684aeae85596ae5d075d9790c2110c010b46`.
+- This branch proposes an original procedural 64 × 64 water-normal fallback (16 KiB), used while the existing external texture is loading or if loading fails. The existing texture remains authoritative for the visual normal when it loads. No physics change, no new third-party asset. New pure regression and forced-network-failure WebKit visual QA are required before merging.
+- The previous real-device-only work scope is superseded by the user-authorized Award Edition A1 reliability work. Physical Safari/phone and real-service acceptance still remain outstanding; CI cannot substitute for them. No promotion of the V0.10.4 physics baseline or V0.11.16 product label yet.
