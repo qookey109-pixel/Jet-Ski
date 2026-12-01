@@ -247,9 +247,7 @@ Cloud-side submission polish is complete.
 
 ## Current active work
 
-Current focus: **real-device release acceptance only**.
-
-The current cloud code/release scope is complete. Remaining acceptance requires hands-on hardware or real external services and is intentionally separate from CI:
+Current focus: **Award Edition lightweight visual and performance improvements**. A1 scoped cloud changes are merged; A2 visual identity and resource reuse have begun. The following outstanding acceptance requires hands-on hardware or real external services and is intentionally separate from CI:
 
 - full macOS Safari Championship playthrough using `?accept=1`;
 - actual-phone landscape touch / safe-area feel;
@@ -304,11 +302,22 @@ Synthetic coast Browser QA verifies deterministic product flow only and does not
 4. Optionally validate Google Photorealistic 3D visual alignment / memory / performance on supported hardware.
 5. Keep V0.10.5 Sway and Natural Disaster EXP acceptance separate from the accepted V0.10.4 baseline.
 
-No further cloud code changes are required for the current submission-polish scope unless real-device acceptance finds a concrete issue.
+The earlier submission-polish scope is complete; the user subsequently authorized Award Edition improvements. Do not reopen accepted physics or gameplay baselines without scoped evidence.
 
 ## Award Edition A1 — 2026-12-01
 
 - PR #96 (T16 Garage palette synchronization) merged after Race Regression #166 and Browser Release QA #132 passed.
 - PR #97 (local byte-identical Three.js 0.152.2 and MIT notice) merged after Race Regression #167 and Browser Release QA #133 passed. Combined merge head: `277f684aeae85596ae5d075d9790c2110c010b46`.
-- This branch proposes an original procedural 64 × 64 water-normal fallback (16 KiB), used while the existing external texture is loading or if loading fails. The existing texture remains authoritative for the visual normal when it loads. No physics change, no new third-party asset. New pure regression and forced-network-failure WebKit visual QA are required before merging.
+- PR #98 procedural water-normal fallback merged after Race #170 and Browser #136 PASS. Original remote texture still takes precedence on successful load.
 - The previous real-device-only work scope is superseded by the user-authorized Award Edition A1 reliability work. Physical Safari/phone and real-service acceptance still remain outstanding; CI cannot substitute for them. No promotion of the V0.10.4 physics baseline or V0.11.16 product label yet.
+
+## Award Edition integrated checkpoint — 2026-12-01
+
+- PR #99 lightweight build budget: Race #171 / Browser #137 PASS; merged `03581abdf3727da181329cf5b68506f7cc3e2132`. Standalone build receipt: 1,599,057 raw bytes / 435,702 core gzip estimate, before subsequent merges.
+- PR #100 GPU quality caps: Race #172 / Browser #138 PASS; merged `9edcdd962364eb4e6ca4ec89d86f24a682aee8af`.
+- PR #101 on-demand OSM cache/failover: Race #173 / Browser #139 PASS; merged `9a33837ea6be005bc33c6fe79c914c00c66274f9`.
+- PR #102 original water color identities: Race #176 / Browser #142 PASS; merged `645ea0bccd436e8b69ab0502f7d85a606ed384d0`.
+- PR #103 fixed AI visual pool and rider accents: Race #178 / Browser #144 PASS; merged `f68afe53304c8b0596ee1c90996f47e369d09722`.
+- A1 implementation scope merged; combined release/physical hardware acceptance is not yet evidenced. A2 identity and visual resource reuse merged, not final art acceptance.
+- Proposed A3 adaptive wake budget: per-racer quality caps, existing instance buffer reuse, menu/paused no instance updates, reset motion samples at driving boundaries and origin shifts. Requires exact-head package/regression/browser gates. No physics or race-authority changes.
+- Current product label V0.11.16; physics V0.10.4 remains frozen. Follow `docs/AWARD_LIGHTWEIGHT_BUDGET.md`. Next: verify integrated size/QA, speed presentation, distinct course readability, AI behavior, UI and physical-device acceptance.
