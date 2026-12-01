@@ -42,4 +42,15 @@ for (let i=0;i<20000;i++) {
   assert(d.scale>=0 && d.scale<=1);
 }
 
+for (const mobile of [false, true]) {
+  const low = Wake.effectBudget('low', mobile);
+  const medium = Wake.effectBudget('medium', mobile);
+  const high = Wake.effectBudget('high', mobile);
+  assert.deepStrictEqual(low, { trail: 2, spray: 1 });
+  assert(low.trail <= medium.trail && medium.trail <= high.trail);
+  assert(low.spray < medium.spray && medium.spray < high.spray);
+  assert(high.trail * 8 <= (mobile ? Wake.DEFAULTS.maxWakeInstancesMobile : Wake.DEFAULTS.maxWakeInstancesDesktop));
+  assert(high.spray * 4 <= (mobile ? Wake.DEFAULTS.maxSprayInstancesMobile : Wake.DEFAULTS.maxSprayInstancesDesktop));
+  assert.strictEqual(Wake.effectBudget('invalid', mobile), medium);
+}
 console.log('V0.11.16 T12 wake/spray regression PASS');

@@ -25,6 +25,26 @@
     sprayOpacity: 0.72
   });
 
+  // The device ceiling is fixed at boot; quality only changes active instance counts.
+  const BUDGETS = Object.freeze({
+    desktop: Object.freeze({
+      low: Object.freeze({ trail: 2, spray: 1 }),
+      medium: Object.freeze({ trail: 3, spray: 2 }),
+      high: Object.freeze({ trail: 4, spray: 4 }),
+      ultra: Object.freeze({ trail: 4, spray: 4 })
+    }),
+    mobile: Object.freeze({
+      low: Object.freeze({ trail: 2, spray: 1 }),
+      medium: Object.freeze({ trail: 2, spray: 2 }),
+      high: Object.freeze({ trail: 3, spray: 3 }),
+      ultra: Object.freeze({ trail: 3, spray: 3 })
+    })
+  });
+  function effectBudget(level, mobile) {
+    const device = BUDGETS[mobile ? 'mobile' : 'desktop'];
+    return Object.prototype.hasOwnProperty.call(device, level) ? device[level] : device.medium;
+  }
+
   function finite(v, fallback) {
     const n = Number(v);
     return Number.isFinite(n) ? n : fallback;
@@ -35,14 +55,14 @@
   }
 
   function speedStrength(speedMps, options) {
-    const cfg = Object.assign({}, DEFAULTS, options || {});
+    const cfg = options ? Object.assign({}, DEFAULTS, options) : DEFAULTS;
     const min = Math.max(0, finite(cfg.minSpeedMps, DEFAULTS.minSpeedMps));
     const full = Math.max(min + 0.001, finite(cfg.fullSpeedMps, DEFAULTS.fullSpeedMps));
     return clamp01((finite(speedMps, 0) - min) / (full - min));
   }
 
   function wakeDimensions(speedMps, age01, options) {
-    const cfg = Object.assign({}, DEFAULTS, options || {});
+    const cfg = options ? Object.assign({}, DEFAULTS, options) : DEFAULTS;
     const strength = speedStrength(speedMps, cfg);
     const age = clamp01(age01);
     const fade = 1 - age;
@@ -71,6 +91,7 @@
   const api = {
     VERSION,
     DEFAULTS,
+    effectBudget,
     clamp01,
     speedStrength,
     wakeDimensions,

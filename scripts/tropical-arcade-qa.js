@@ -680,8 +680,8 @@ async function main() {
         `${profile.name}: T4 visual preview did not fire`);
       assert(feedbackPreview.wakeState && feedbackPreview.wakeState.previewCount >= 1 &&
         feedbackPreview.wakeState.previewActive === true &&
-        feedbackPreview.wakeState.wakeInstances >= (profile.mobile ? 6 : 8) &&
-        feedbackPreview.wakeState.sprayInstances >= 4,
+        feedbackPreview.wakeState.wakeInstances === 2 * feedbackPreview.wakeState.budgetTrail &&
+        feedbackPreview.wakeState.sprayInstances === feedbackPreview.wakeState.budgetSpray,
         `${profile.name}: T12 wake/spray visual preview did not render ${JSON.stringify(feedbackPreview.wakeState)}`);
       assert(feedbackPreview.audioState && feedbackPreview.audioState.previewCueCount >= 1 &&
         feedbackPreview.audioState.lastCue === 'checkpoint',
@@ -710,6 +710,25 @@ async function main() {
       assert(data.aiRiderMinChildCount >= 12,
         `${profile.name}: T7 AI rider silhouette incomplete ${data.aiRiderMinChildCount}`);
 
+      const wakeBudget = await page.evaluate(() => {
+        const quality = window.JETSKI_QUALITY;
+        const wake = window.JETSKI_WAKE_SPRAY;
+        const old = quality.state.mode;
+        const geometry = wake.sprayMesh.geometry, matrix = wake.sprayMesh.instanceMatrix;
+        const snapshot = level => {
+          quality.setMode(level);
+          wake.preview();
+          return { level: wake.state.qualityLevel, wake: wake.wakeMesh.count, spray: wake.sprayMesh.count };
+        };
+        const low = snapshot('low'), high = snapshot('high');
+        quality.setMode(old);
+        return { low, high, reused: wake.sprayMesh.geometry === geometry && wake.sprayMesh.instanceMatrix === matrix };
+      });
+      assert(wakeBudget.low.level === 'low' && wakeBudget.low.wake === 4 && wakeBudget.low.spray === 1 &&
+        wakeBudget.high.level === 'high' && wakeBudget.high.wake === (profile.mobile ? 6 : 8) &&
+        wakeBudget.high.spray === (profile.mobile ? 3 : 4) && wakeBudget.reused,
+        profile.name + ': adaptive wake quality budget failed ' + JSON.stringify(wakeBudget));
+      data.adaptiveWakeBudget = wakeBudget;
       receipt.profiles.push({ name: profile.name, status: 'PASS', metrics: data });
       await context.close();
     }
