@@ -25,4 +25,4 @@ Every production build reports exact counts, totals and ten largest files and fa
 
 ## Current state
 
-Targets above are engineering decisions derived from user priorities, not observed benchmark results. Existing baseline remains V0.11.16 product / V0.10.4 physics. Existing A1 PR #98 remains independent. Future A2–A7 work must satisfy these budgets and retain measured evidence.
+Targets above are engineering decisions derived from user priorities, not observed benchmark results. Existing baseline remains V0.11.16 product / V0.10.4 physics. A1–A6 are now merged. Combined candidate `4b9a9bc6473a41f80053747f55cfaa6d36251f0c` passed Race #189 and Browser #155: 126 production files, 1,614,997 raw bytes and 441,028 summed gzip-code bytes. Physical-device targets remain unmeasured. Future fixes must retain these budgets and evidence.
