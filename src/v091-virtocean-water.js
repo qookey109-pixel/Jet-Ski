@@ -17,11 +17,19 @@
 
   if (typeof water !== 'undefined') water.visible = false;
 
+  // Original periodic micro-ripple normals, allocated once (16 KiB).
+  // The existing remote texture still wins on successful load.
+  const fallbackCore = window.JETSKI_WATER_NORMAL_FALLBACK;
+  const fallbackSize = fallbackCore ? fallbackCore.SIZE : 1;
   const normalFallback = new THREE.DataTexture(
-    new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat
+    fallbackCore ? fallbackCore.createPixels() : new Uint8Array([128, 128, 255, 255]),
+    fallbackSize, fallbackSize, THREE.RGBAFormat
   );
   normalFallback.needsUpdate = true;
   normalFallback.wrapS = normalFallback.wrapT = THREE.RepeatWrapping;
+  normalFallback.magFilter = normalFallback.minFilter = THREE.LinearFilter;
+  let normalSource = fallbackCore ? 'procedural-fallback' : 'neutral-fallback';
+  let normalLoadState = 'loading';
 
   const mirrorPlane = new THREE.Plane();
   const normal = new THREE.Vector3();
@@ -285,8 +293,12 @@
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     if ('colorSpace' in texture && THREE.NoColorSpace != null) texture.colorSpace = THREE.NoColorSpace;
     uniforms.normalSampler.value = texture;
+    normalSource = 'remote';
+    normalLoadState = 'loaded';
+    normalFallback.dispose();
   }, undefined, function () {
-    console.warn('[V0.9.1] water normal texture failed; using neutral fallback.');
+    normalLoadState = 'failed';
+    console.warn('[V0.9.1] water normal texture failed; using ' + normalSource + '.');
   });
 
   scene.background = new THREE.Color(0xa9d4df);
@@ -321,6 +333,8 @@
 
   window.V091_VIRTOCEAN_WATER = {
     version: visualVersion, reflectiveWater, renderTarget, uniforms,
-    sourceStyle: 'VirtOcean credited 2050 + Three.js Water', normalUrl, pixelRatioCap
+    sourceStyle: 'VirtOcean credited 2050 + Three.js Water', normalUrl, pixelRatioCap,
+    get normalSource() { return normalSource; },
+    get normalLoadState() { return normalLoadState; }
   };
 })();
