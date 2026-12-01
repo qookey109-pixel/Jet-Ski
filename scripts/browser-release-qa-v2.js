@@ -290,6 +290,19 @@ async function driveAndBoost(page, r) {
   assert(sample && sample.requested, `Space did not reach Boost request state: ${JSON.stringify(sample)}`);
   assert(sample.activationCount >= 1, `Boost did not activate: ${JSON.stringify(sample)}`);
   pass(r, 'motion/boost-keyboard', sample);
+  const oldMotion = await page.evaluate(() => {
+    const q = window.JETSKI_QUALITY;
+    const old = q.state.motionEffects;
+    q.setMotionEffects(false);
+    return old;
+  });
+  await page.waitForFunction(() => {
+    const v = window.JETSKI_BOOST.visualState;
+    return v && !v.cameraMotion && v.particles === 0 && v.opacity === 0 &&
+      document.querySelector('#jetski-speed-feedback').style.opacity === '0';
+  }, null, { timeout: 5000 });
+  await page.evaluate(old => window.JETSKI_QUALITY.setMotionEffects(old), oldMotion);
+  pass(r, 'motion/reduced-effects', true);
 
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'paused', null, { timeout: 3000 });
@@ -445,6 +458,13 @@ async function championship(page, r) {
   for (let i = 0; i < ids.length; i++) {
     const selected = await page.evaluate(() => window.JETSKI_RACE_MANAGER.selectedEvent.id);
     assert(selected === ids[i], `Championship selection mismatch: ${selected} != ${ids[i]}`);
+    const identity = await page.evaluate(() => {
+      const ui = document.querySelector('.jr-ui');
+      const expected = window.JETSKI_RACE_PRESENTATION_CORE.identity(window.JETSKI_RACE_MANAGER.selectedEvent);
+      return ui.dataset.eventIdentity === expected.id &&
+        ui.style.getPropertyValue('--jr-event-accent') === expected.accent.accent;
+    });
+    assert(identity, 'Championship UI event accent mismatch');
     await finishRace(page, r, `championship/${ids[i]}`);
     await shot(page, r, `result-${i + 1}-${ids[i]}`);
     if (i < ids.length - 1) await nextRace(page);
