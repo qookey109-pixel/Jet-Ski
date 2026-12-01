@@ -14,6 +14,12 @@
   style.textContent = `
     .jr-event-intro{position:fixed;left:50%;top:72px;z-index:34;transform:translate(-50%,-8px);opacity:0;pointer-events:none;width:min(430px,68vw);padding:8px 15px 9px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(145deg,rgba(2,18,31,.72),rgba(3,28,43,.58));backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08);text-align:center;color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:.18s opacity,.18s transform;box-shadow:0 14px 40px rgba(0,0,0,.20)}
     .jr-event-intro::before{content:'';position:absolute;left:12%;right:12%;top:-1px;height:2px;border-radius:999px;background:var(--jr-t9-accent,#8fe9ff);box-shadow:0 0 16px var(--jr-t9-glow,rgba(78,210,255,.24))}
+    .jr-ui .jr-kicker{color:var(--jr-event-accent,#8fe9ff)}
+    .jr-ui .jr-card{border-top:2px solid var(--jr-event-accent,#8fe9ff)}
+    .jr-ui .jr-hud{font-variant-numeric:tabular-nums}
+    body.v01116-tropical-arcade .jr-ui .jr-target{color:var(--jr-event-accent,#ffd334);text-shadow:0 0 12px var(--jr-event-glow,rgba(255,211,52,.32))}
+    body.v0114-ui-motion-off .jr-event-intro{transition:none!important}
+    @media(prefers-reduced-motion:reduce){.jr-event-intro{transition:none!important}.jr-countdown{animation:none!important}}
     .jr-event-intro.show{opacity:1;transform:translate(-50%,0)}.jr-event-intro-name{font-size:clamp(17px,2.4vw,25px);font-weight:1000;line-height:1.05;letter-spacing:.01em}.jr-event-intro-meta{font-size:9px;font-weight:850;letter-spacing:.12em;opacity:.68;margin-top:5px;text-transform:uppercase}
     .jr-countdown{inset:auto!important;left:50%!important;top:52%!important;width:116px!important;height:116px!important;transform:translate(-50%,-50%) scale(.92)!important;border-radius:50%!important;display:none!important;align-items:center!important;justify-content:center!important;font-size:78px!important;line-height:1!important;letter-spacing:-.06em!important;background:radial-gradient(circle at 50% 42%,rgba(8,37,53,.72),rgba(2,17,29,.42) 68%,rgba(2,14,24,.08))!important;border:2px solid rgba(255,238,177,.78)!important;box-shadow:0 0 0 5px rgba(255,255,255,.035),0 18px 54px rgba(0,0,0,.30),0 0 32px rgba(255,211,86,.16)!important;text-shadow:0 6px 22px rgba(0,0,0,.38)!important}
     .jr-countdown.show{display:flex!important;animation:v01116-t9-countdown .22s ease-out!important}
@@ -59,6 +65,12 @@
     intro.style.setProperty('--jr-t9-accent', accent.accent);
     intro.style.setProperty('--jr-t9-glow', accent.glow);
     placementEl.style.color = accent.accent;
+    const raceUi = document.querySelector('.jr-ui');
+    if (raceUi) {
+      raceUi.style.setProperty('--jr-event-accent', accent.accent);
+      raceUi.style.setProperty('--jr-event-glow', accent.glow);
+      raceUi.dataset.eventIdentity = identity.id;
+    }
   }
 
   function showIntro() {
