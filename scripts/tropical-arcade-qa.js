@@ -351,9 +351,29 @@ async function main() {
           localStorage.setItem('swimRing.onboarding.v01112', JSON.stringify({ version: 1, seen: true, opens: 0 }));
         } catch (_) {}
       });
+      // Override the general QA texture stub for this visual profile only.
+      // Exercise real runtime fallback after a simulated upstream network failure.
+      await context.route('https://raw.githubusercontent.com/mrdoob/three.js/r152/examples/textures/waternormals.jpg',
+        route => route.abort('failed'));
       const page = await preparePage(context);
+      await page.waitForFunction(() => window.V091_VIRTOCEAN_WATER &&
+        window.V091_VIRTOCEAN_WATER.normalLoadState === 'failed', null, { timeout: 5000 });
+      const normalFallback = await page.evaluate(() => {
+        const water = window.V091_VIRTOCEAN_WATER;
+        const texture = water.uniforms.normalSampler.value;
+        const image = texture.image;
+        return { source: water.normalSource, loadState: water.normalLoadState,
+          width: image.width, height: image.height, bytes: image.data && image.data.length,
+          repeat: texture.wrapS === THREE.RepeatWrapping && texture.wrapT === THREE.RepeatWrapping,
+          dataTexture: texture.isDataTexture === true };
+      });
+      assert(normalFallback.source === 'procedural-fallback' && normalFallback.loadState === 'failed' &&
+        normalFallback.width === 64 && normalFallback.height === 64 && normalFallback.bytes === 16384 &&
+        normalFallback.repeat && normalFallback.dataTexture,
+        profile.name + ': invalid water normal fallback ' + JSON.stringify(normalFallback));
       await startOpenSeaRace(page);
       const data = await collect(page);
+      data.waterNormalFallback = normalFallback;
 
       const screenshot = `${profile.name}.png`;
       await page.screenshot({ path: path.join(OUT, screenshot), fullPage: false });
