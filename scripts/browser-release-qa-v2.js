@@ -52,7 +52,9 @@ async function shot(page, r, label) {
 async function prepare(context) {
   await context.addInitScript(() => {
     try {
+      if (sessionStorage.getItem('jetski.qa.initialized')) return;
       localStorage.clear();
+      sessionStorage.setItem('jetski.qa.initialized', '1');
       localStorage.setItem('swimRing.onboarding.v01112', JSON.stringify({ version: 1, seen: true, opens: 0 }));
       localStorage.setItem('swimRing.graphics.v0114', JSON.stringify({
         mode: 'medium', resolutionScale: 0.85, shadowOverride: null, motionEffects: true
@@ -405,6 +407,70 @@ async function championship(page, r) {
   await shot(page, r, 'championship-ending');
 }
 
+async function garageCheck(page, r, unlocked) {
+  const result = await page.evaluate((allUnlocked) => {
+    const cosmetics = window.JETSKI_COSMETICS;
+    const core = window.JETSKI_COSMETICS_CORE;
+    const name = 'V01116KenneyPWCShellT16';
+    const mesh = ski.getObjectByName('V01116PlayerCraftT11').getObjectByName(name);
+    const geometry = mesh.geometry;
+    const color = geometry.getAttribute('color');
+    const aiColors = () => window.JETSKI_RACE_AI.racers.map(entry => {
+      const rival = entry.visual.getObjectByName(name);
+      return rival ? Array.from(rival.geometry.getAttribute('color').array) : null;
+    });
+    const beforeAI = JSON.stringify(aiColors());
+    const matches = (livery) => {
+      const positions = window.JETSKI_VENDOR_PWC_GEOMETRY.positions;
+      const primary = new THREE.Color(livery.primary);
+      const accent = new THREE.Color(livery.accent);
+      let primaryCount = 0, accentCount = 0, mismatches = 0;
+      for (let i = 0; i < color.count; i++) {
+        const x = positions[i*3], y = positions[i*3+1], z = positions[i*3+2];
+        if (y < 0.29 || (y > 0.77 && z < 0.42)) continue;
+        let expected;
+        if (z > 0.92 && y > 0.51) { expected = primary.clone().lerp(accent, 0.18); accentCount++; }
+        else if (Math.abs(x) > 0.77 && y < 0.64) continue;
+        else { expected = primary; primaryCount++; }
+        if (Math.abs(color.getX(i)-expected.r)>0.00002 ||
+            Math.abs(color.getY(i)-expected.g)>0.00002 ||
+            Math.abs(color.getZ(i)-expected.b)>0.00002) mismatches++;
+      }
+      return primaryCount > 0 && accentCount > 0 && mismatches === 0 &&
+        mesh.userData.garageLiveryId === livery.id;
+    };
+    const initial = matches(cosmetics.livery);
+    const checks = (allUnlocked ? core.LIVERIES : [core.LIVERIES[4]]).map(requested => {
+      const expected = allUnlocked ? requested : core.LIVERIES[0];
+      const chosen = cosmetics.applyLivery(requested.id);
+      return {
+        id: expected.id,
+        ok: chosen.id === expected.id && matches(expected) &&
+          localStorage.getItem(cosmetics.storageKey) === expected.id &&
+          mesh.geometry === geometry && geometry.getAttribute('color') === color
+      };
+    });
+    return { initial, checks, aiUnchanged: beforeAI === JSON.stringify(aiColors()),
+      aiShells: aiColors().filter(Boolean).length, selected: cosmetics.selectedId };
+  }, unlocked);
+  assert(result.initial && result.checks.every(check => check.ok) && result.aiUnchanged &&
+    (!unlocked || result.aiShells === 3), 'Garage T16 mismatch: ' + JSON.stringify(result));
+  pass(r, unlocked ? 'garage/five-liveries-ai-isolation' : 'garage/locked-livery-fallback', result);
+}
+
+async function garageReloadCheck(page, r) {
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+  await ready(page);
+  const result = await page.evaluate(() => {
+    const cosmetics = window.JETSKI_COSMETICS;
+    const shell = ski.getObjectByName('V01116PlayerCraftT11').getObjectByName('V01116KenneyPWCShellT16');
+    return { selected: cosmetics.selectedId, shell: shell.userData.garageLiveryId,
+      saved: localStorage.getItem(cosmetics.storageKey) };
+  });
+  assert(Object.values(result).every(id => id === 'pacific-crown'), 'Garage reload mismatch: ' + JSON.stringify(result));
+  pass(r, 'garage/reload-persistence', result);
+}
+
 async function saveCheck(page, r) {
   const result = await page.evaluate(() => {
     localStorage.setItem('swimRing.googleMaps3d.apiKey', 'qa-secret-must-not-export');
@@ -432,11 +498,14 @@ async function runDesktop(engine, browserType) {
     await ready(page);
     await bootCheck(page, r);
     await shot(page, r, 'menu');
+    await garageCheck(page, r, false);
     await startRace(page);
     await driveAndBoost(page, r);
     await shot(page, r, 'race-motion');
     await championship(page, r);
+    await garageCheck(page, r, true);
     await saveCheck(page, r);
+    await garageReloadCheck(page, r);
     assert(!r.consoleErrors.length, `Console errors: ${r.consoleErrors.join(' | ')}; HTTP errors: ${JSON.stringify(r.httpErrors)}`);
     assert(!r.pageErrors.length, `Page errors: ${r.pageErrors.join(' | ')}`);
     assert(!r.requestFailures.length, `Local requests failed: ${JSON.stringify(r.requestFailures)}`);
@@ -473,6 +542,7 @@ async function runMobile(engine, browserType) {
     }));
     assert(profile.profile.landscape && profile.profile.phoneLandscape && !profile.rotate, `Landscape profile failed: ${JSON.stringify(profile)}`);
     pass(r, 'mobile/landscape-profile', profile);
+    await garageCheck(page, r, false);
 
     await startRace(page);
     await page.waitForTimeout(450);

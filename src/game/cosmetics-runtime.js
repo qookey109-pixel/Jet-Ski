@@ -75,6 +75,10 @@
     crownMaterial.emissive.setHex(livery.emissive);
     crownBadge.visible = crown;
 
+    // T16 loads after Garage on boot and reads the saved selection on install.
+    // Later changes repaint only the installed player shell.
+    const vendor = root.JETSKI_VENDOR_PWC;
+    if (vendor && typeof vendor.syncPlayerLivery === 'function') vendor.syncPlayerLivery();
     persist();
     renderGarage();
     return livery;
@@ -111,7 +115,7 @@
     if (!grid || !status) return;
     const stars = totalStars();
     const reward = Core.rewardState(stars);
-    if (!Core.isUnlocked(selectedId, stars)) selectedId = Core.LIVERIES[0].id;
+    if (!Core.isUnlocked(selectedId, stars)) return applyLivery(Core.LIVERIES[0].id);
     grid.innerHTML = '';
     for (const livery of Core.LIVERIES) {
       const unlocked = Core.isUnlocked(livery, stars);
