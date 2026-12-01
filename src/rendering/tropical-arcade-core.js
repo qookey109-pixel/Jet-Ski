@@ -22,6 +22,17 @@
     maxBuoysMobile: 40
   });
 
+  const COURSE_PALETTES = Object.freeze({
+    'open-sea-circuit': Object.freeze({ id: 'open-sea-circuit', gateA: 0xff3b30, gateB: 0xffd334, glowA: 0x7b0904, glowB: 0x8e5700, buoy: 0xff4438, buoyGlow: 0x5e0804 }),
+    'waikiki-offshore': Object.freeze({ id: 'waikiki-offshore', gateA: 0x18d6c3, gateB: 0xffe5a0, glowA: 0x08665c, glowB: 0x876225, buoy: 0xffa650, buoyGlow: 0x8e3804 }),
+    'qixingtan-bluewater': Object.freeze({ id: 'qixingtan-bluewater', gateA: 0x5da9ff, gateB: 0xffb344, glowA: 0x184c99, glowB: 0x92500d, buoy: 0xf4b74c, buoyGlow: 0x734407 }),
+    'pacific-crown-final': Object.freeze({ id: 'pacific-crown-final', gateA: 0xb3a0ff, gateB: 0xffd65a, glowA: 0x4c2c97, glowB: 0x946017, buoy: 0xffd65a, buoyGlow: 0x8e5700 })
+  });
+  function coursePalette(eventId) {
+    return Object.prototype.hasOwnProperty.call(COURSE_PALETTES, eventId)
+      ? COURSE_PALETTES[eventId] : COURSE_PALETTES['open-sea-circuit'];
+  }
+
   function finite(value, fallback) {
     const n = Number(value);
     return Number.isFinite(n) ? n : (fallback == null ? 0 : fallback);
@@ -77,34 +88,46 @@
     const laneHalfWidth = Math.max(2, finite(cfg.laneHalfWidth, DEFAULTS.laneHalfWidth));
     const spacing = Math.max(5, finite(cfg.buoySpacing, DEFAULTS.buoySpacing));
     const maxBuoys = Math.max(2, Math.floor(finite(cfg.maxBuoys, cfg.maxBuoysDesktop)));
-    const markers = [];
-
-    for (let i = 0; i < checkpoints.length && markers.length < maxBuoys; i++) {
-      const a = checkpoints[i] || {};
-      const b = checkpoints[(i + 1) % checkpoints.length] || a;
+    // Allocate complete left/right pairs across the whole closed course.
+    // Preserve one pair per non-degenerate segment if the budget allows it.
+    const segments = [];
+    for (let i = 0; i < checkpoints.length; i++) {
+      const a = checkpoints[i] || {}, b = checkpoints[(i + 1) % checkpoints.length] || a;
       const ax = finite(a.x), az = finite(a.z), bx = finite(b.x), bz = finite(b.z);
-      const dx = bx - ax, dz = bz - az;
-      const length = Math.hypot(dx, dz);
+      const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz);
       if (length < 1) continue;
-      const nx = dz / length;
-      const nz = -dx / length;
-      const count = Math.max(1, Math.floor(length / spacing));
-
-      for (let j = 1; j <= count && markers.length < maxBuoys; j++) {
-        const t = j / (count + 1);
-        const cx = ax + dx * t;
-        const cz = az + dz * t;
-        for (const side of [-1, 1]) {
-          if (markers.length >= maxBuoys) break;
-          markers.push({
-            x: cx + nx * laneHalfWidth * side,
-            z: cz + nz * laneHalfWidth * side,
-            yaw: Math.atan2(dx, dz),
-            side,
-            segment: i,
-            t
-          });
+      segments.push({ i, ax, az, dx, dz, length, desired: Math.max(1, Math.floor(length / spacing)), count: 0 });
+    }
+    const pairBudget = Math.floor(maxBuoys / 2);
+    const target = Math.min(pairBudget, segments.reduce((sum, segment) => sum + segment.desired, 0));
+    // Small budgets cover evenly spaced segments rather than only the start.
+    if (target < segments.length) {
+      for (let i = 0; i < target; i++) segments[Math.floor((i + 0.5) * segments.length / target)].count = 1;
+    } else {
+      for (const segment of segments) segment.count = 1;
+      // Allocate spare pairs to the largest remaining gap, with stable tie-breaking.
+      for (let remaining = target - segments.length; remaining > 0; remaining--) {
+        let best = null;
+        for (const segment of segments) {
+          if (segment.count >= segment.desired) continue;
+          if (!best || segment.length / (segment.count + 1) > best.length / (best.count + 1)) best = segment;
         }
+        if (!best) break;
+        best.count++;
+      }
+    }
+    const markers = [];
+    for (const segment of segments) {
+      const { i, ax, az, dx, dz, length, count } = segment;
+      const nx = dz / length, nz = -dx / length;
+      const yaw = Math.atan2(dx, dz);
+      for (let j = 1; j <= count; j++) {
+        const t = j / (count + 1);
+        const cx = ax + dx * t, cz = az + dz * t;
+        for (const side of [-1, 1]) markers.push({
+          x: cx + nx * laneHalfWidth * side, z: cz + nz * laneHalfWidth * side,
+          yaw, side, segment: i, t
+        });
       }
     }
     return markers;
@@ -113,6 +136,7 @@
   const api = {
     VERSION,
     DEFAULTS,
+    coursePalette,
     clamp01,
     isDrivingPhase,
     cameraOffsets,

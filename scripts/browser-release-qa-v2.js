@@ -184,6 +184,17 @@ async function bootCheck(page, r) {
     reuse.stable && reuse.vests === 3 && reuse.helmets === 3,
     'AI visual reuse or color identity mismatch: ' + JSON.stringify(reuse));
   pass(r, 'ai/visual-pool-12-resets', reuse);
+  const styles = await page.evaluate(() => window.JETSKI_RACE_AI.racers.map(entry => ({
+    id: entry.config.id, styleId: entry.agent.styleId,
+    baseSpeed: entry.agent.speedMps,
+    straight: window.JETSKI_RACE_AI_CORE.paceFactor(entry.agent.styleId, 0, 'normal'),
+    corner: window.JETSKI_RACE_AI_CORE.paceFactor(entry.agent.styleId, Math.PI / 2, 'normal'),
+    rough: window.JETSKI_RACE_AI_CORE.paceFactor(entry.agent.styleId, 0, 'rough')
+  })));
+  assert(styles.length === 3 && styles.every(s => s.styleId === s.id && s.straight > s.corner &&
+    s.rough < s.straight && s.straight <= 1.035) &&
+    new Set(styles.map(s => s.corner)).size === 3, 'AI driving styles mismatch: ' + JSON.stringify(styles));
+  pass(r, 'ai/driving-personalities', styles);
 }
 
 async function startRace(page) {
@@ -470,6 +481,24 @@ async function championship(page, r) {
   for (let i = 0; i < ids.length; i++) {
     const selected = await page.evaluate(() => window.JETSKI_RACE_MANAGER.selectedEvent.id);
     assert(selected === ids[i], `Championship selection mismatch: ${selected} != ${ids[i]}`);
+    await page.waitForFunction(id => {
+      const a = window.JETSKI_TROPICAL_ARCADE;
+      return a && a.state.coursePaletteId === id && a.state.gateCount > 0;
+    }, ids[i], { timeout: 10000 });
+    const route = await page.evaluate(() => {
+      const a = window.JETSKI_TROPICAL_ARCADE, course = window.JETSKI_RACE_MANAGER.course;
+      const p = window.JETSKI_TROPICAL_ARCADE_CORE.coursePalette(course.id);
+      const gate = a.gateLayer.children[0];
+      return {
+        id: course.id, segments: course.checkpoints.length, covered: a.state.coveredSegments,
+        buoys: a.buoyMesh.count, capacity: a.buoyMesh.instanceMatrix.count,
+        colorsMatch: gate.children[0].material.color.getHex() === p.gateA &&
+          gate.children[1].material.color.getHex() === p.gateB && a.buoyMesh.material.color.getHex() === p.buoy
+      };
+    });
+    assert(route.id === ids[i] && route.covered === route.segments && route.buoys <= route.capacity &&
+      route.buoys % 2 === 0 && route.colorsMatch, 'Full-course readability mismatch: ' + JSON.stringify(route));
+    pass(r, 'course/readability-' + ids[i], route);
     await finishRace(page, r, `championship/${ids[i]}`);
     await shot(page, r, `result-${i + 1}-${ids[i]}`);
     if (i < ids.length - 1) await nextRace(page);

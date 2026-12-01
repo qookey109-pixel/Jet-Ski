@@ -63,4 +63,25 @@ assert(Number.isFinite(pose.yaw));
 const empty = Arcade.sampleLaneMarkers({ checkpoints: [] });
 assert.deepEqual(empty, []);
 
+const Progression = require('../src/game/progression-core.js');
+const palettes = new Set();
+for (const event of Progression.EVENTS) {
+  const c = Progression.buildCourse(event, { x: 400, z: -600 }, 0.7);
+  const before = JSON.stringify(c);
+  const palette = Arcade.coursePalette(event.id);
+  assert.equal(palette.id, event.id);
+  palettes.add(palette.gateA);
+  for (const maxBuoys of [15, 16, 40, 60]) {
+    const sampled = Arcade.sampleLaneMarkers(c, { maxBuoys });
+    assert(sampled.length <= maxBuoys && sampled.length % 2 === 0);
+    assert.equal(new Set(sampled.map(marker => marker.segment)).size, Math.min(c.checkpoints.length, Math.floor(maxBuoys / 2)));
+    for (let i = 0; i < sampled.length; i += 2) {
+      const a = sampled[i], b = sampled[i + 1];
+      assert(a.segment === b.segment && a.t === b.t && a.side === -1 && b.side === 1);
+      assert(Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 23) < 1e-6);
+    }
+    assert.equal(JSON.stringify(c), before);
+  }
+}
+assert.equal(palettes.size, 4);
 console.log('V0.11.16 Tropical Arcade visual core regression PASS');
