@@ -74,7 +74,21 @@
     return clamp((state && state.energy) / Math.max(1e-6, c.capacity), 0, 1);
   }
 
-  const api = { VERSION, DEFAULTS, clamp, createBoostState, stepBoost, energyRatio };
+  // Presentation policy only. Never used by stepBoost or surge authority.
+  function visualBudget(speedRatio, active, driving, level, motionEnabled, capacity) {
+    const speed = clamp(speedRatio, 0, 1);
+    const cap = Math.max(0, Math.floor(Number(capacity) || 0));
+    const scale = level === 'low' ? 0.25 : level === 'medium' ? 0.5 : 1;
+    const enabled = Boolean(driving && motionEnabled);
+    const speedCue = enabled && level !== 'low' ? Math.pow(clamp((speed - 0.55) / 0.45, 0, 1), 2) * 0.18 : 0;
+    return {
+      opacity: enabled ? (active ? (0.34 + speed * 0.22) * (level === 'low' ? 0.55 : 1) : speedCue) : 0,
+      particles: enabled && active ? Math.floor(cap * scale) : 0,
+      cameraMotion: enabled
+    };
+  }
+
+  const api = { VERSION, DEFAULTS, clamp, createBoostState, stepBoost, energyRatio, visualBudget };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.JETSKI_BOOST_CORE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

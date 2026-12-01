@@ -124,6 +124,12 @@ async function bootCheck(page, r) {
   pass(r, 'boot/version', boot.version);
   pass(r, 'boot/canvas', boot.canvas);
   pass(r, 'boot/start-menu', true);
+  const identity = await page.evaluate(() => {
+    const ui = document.querySelector('.jr-ui');
+    return ui.dataset.eventIdentity === 'open-sea-circuit' &&
+      ui.style.getPropertyValue('--jr-event-accent') === window.JETSKI_RACE_PRESENTATION_CORE.ACCENTS.open.accent;
+  });
+  assert(identity, 'Initial event identity accent missing');
   assert(boot.vendorVenue && boot.vendorVenue.version === 'V0.11.16-T15', `T15 vendored venue missing: ${JSON.stringify(boot.vendorVenue)}`);
   assert(boot.vendorVenue.visualOnly === true && boot.vendorVenue.runtimeLoaderAdded === false, `T15 authority/runtime-loader boundary failed: ${JSON.stringify(boot.vendorVenue)}`);
   assert(boot.vendorVenue.networkAssetFetches === 0, `T15 must not fetch runtime assets: ${JSON.stringify(boot.vendorVenue)}`);
@@ -301,6 +307,19 @@ async function driveAndBoost(page, r) {
   assert(sample && sample.requested, `Space did not reach Boost request state: ${JSON.stringify(sample)}`);
   assert(sample.activationCount >= 1, `Boost did not activate: ${JSON.stringify(sample)}`);
   pass(r, 'motion/boost-keyboard', sample);
+  const oldMotion = await page.evaluate(() => {
+    const q = window.JETSKI_QUALITY;
+    const old = q.state.motionEffects;
+    q.setMotionEffects(false);
+    return old;
+  });
+  await page.waitForFunction(() => {
+    const v = window.JETSKI_BOOST.visualState;
+    return v && !v.cameraMotion && v.particles === 0 && v.opacity === 0 &&
+      document.querySelector('#jetski-speed-feedback').style.opacity === '0';
+  }, null, { timeout: 5000 });
+  await page.evaluate(old => window.JETSKI_QUALITY.setMotionEffects(old), oldMotion);
+  pass(r, 'motion/reduced-effects', true);
 
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'paused', null, { timeout: 3000 });
@@ -448,6 +467,12 @@ async function nextRace(page) {
   await button.waitFor({ state: 'visible', timeout: 5000 });
   await button.click();
   await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'racing', null, { timeout: 12000 });
+  await page.waitForFunction(() => {
+    const ui = document.querySelector('.jr-ui');
+    const expected = window.JETSKI_RACE_PRESENTATION_CORE.identity(window.JETSKI_RACE_MANAGER.selectedEvent);
+    return ui.dataset.eventIdentity === expected.id &&
+      ui.style.getPropertyValue('--jr-event-accent') === expected.accent.accent;
+  }, null, { timeout: 5000 });
 }
 
 async function championship(page, r) {

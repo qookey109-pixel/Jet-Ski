@@ -26,6 +26,8 @@
     .v01116-feedback-banner[data-kind="checkpoint"]{font-size:clamp(15px,3.6vw,32px);color:#fff3ad}
     .v01116-feedback-banner[data-kind="final-lap"]{color:#ffd334;text-shadow:0 4px 0 rgba(255,59,48,.7),0 12px 38px rgba(0,0,0,.5)}
     .v01116-feedback-banner[data-kind="finish"]{color:#fff8dc;text-shadow:0 5px 0 rgba(255,80,42,.72),0 16px 48px rgba(0,0,0,.55)}
+    body.v0114-ui-motion-off .v01116-feedback-banner{transition:none!important}
+    @media(prefers-reduced-motion:reduce){.v01116-feedback-banner{transition:none!important}}
     @media (orientation:landscape) and (max-height:420px){
       .v01116-feedback-banner{top:17%;font-size:clamp(18px,4.8vw,36px)}
       .v01116-feedback-banner[data-kind="checkpoint"]{font-size:clamp(13px,3.1vw,24px)}
@@ -93,7 +95,13 @@
     collisionAdded: false
   };
 
+  const motionQuery = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function motionAllowed() {
+    const q = root.JETSKI_QUALITY && root.JETSKI_QUALITY.state;
+    return (!q || q.motionEffects !== false) && !(motionQuery && motionQuery.matches);
+  }
   function flashScreen(type) {
+    if (!motionAllowed()) { flash.style.opacity = '0'; return; }
     const strength = Core.intensityFor(type);
     const duration = type === 'boost' ? Core.DEFAULTS.boostFlashMs : 320 + strength * 180;
     if (type === 'boost') {
@@ -182,7 +190,7 @@
     flashScreen(type);
     if (type !== 'boost') showBanner(event);
     if (type === 'checkpoint' || type === 'lap' || type === 'final-lap' || type === 'finish') {
-      spawnWorldBurst(type === 'checkpoint' ? event.checkpointIndex : 0, type);
+      if (motionAllowed()) spawnWorldBurst(type === 'checkpoint' ? event.checkpointIndex : 0, type);
     }
   }
 
@@ -192,7 +200,7 @@
       const f = mesh.userData.feedback;
       if (!f.active) continue;
       const p = Math.max(0, Math.min(1, (now - f.startedAt) / Math.max(1, f.duration)));
-      if (p >= 1) {
+      if (p >= 1 || !motionAllowed()) {
         f.active = false;
         mesh.visible = false;
         mesh.material.opacity = 0;
