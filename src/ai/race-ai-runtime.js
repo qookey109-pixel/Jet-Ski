@@ -153,6 +153,7 @@
         name: cfg.name,
         speedMps: cfg.speedMps,
         steeringResponse: cfg.steeringResponse,
+        styleId: cfg.id,
         x: start.x - Math.sin(baseYaw) * (5 + i * 2.6) + sideX,
         z: start.z - Math.cos(baseYaw) * (5 + i * 2.6) + sideZ,
         yaw: baseYaw
