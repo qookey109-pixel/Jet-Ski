@@ -45,3 +45,14 @@ Jet-Ski includes a small project-owned HTTP client/adapter for optional developm
 No source code from 3d-asset-server is copied into the Jet-Ski player runtime, and the service is not required by the production website. The integration calls its documented HTTP API/MCP interface only.
 
 Assets discovered through the service are governed by their **individual provider/listing licenses** and are tracked separately in `THIRD_PARTY_ASSETS.md` before shipping.
+
+## Three.js — pinned local runtime
+
+- Version: 0.152.2 (upstream Git tag `r152`).
+- Source: https://github.com/mrdoob/three.js/tree/r152
+- License: MIT; complete original license in `assets/third-party/three-r152/LICENSE.txt`.
+- Runtime: `assets/third-party/three-r152/three.min.js` (unmodified upstream classic build).
+- Reviewed upstream Git blob SHA-1: `9b710208dc42d1a2050576d0632791ab572c2778`.
+- Original license Git blob SHA-1: `d07e209686512b9ac93d7df5481a4a6f622093e7`.
+- Both vendored files match their upstream blobs exactly. The release smoke gate validates these identities in source and production output.
+- This removes the mandatory external Three.js CDN request without changing the engine version, ocean physics, AI, race rules or save schema. External water-normal texture and real-world coast services remain separate dependencies.
