@@ -45,6 +45,8 @@ jobs:
         run: npm run test:hands-on-browser
       - name: Run Tropical Arcade visual QA
         run: npm run test:tropical-browser
+      - name: Run emulated multi-touch and 3-minute cloud stability QA
+        run: npm run test:cloud-touch-soak
       - name: Upload browser QA evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -75,5 +77,13 @@ jobs:
         with:
           name: v01116-tropical-arcade-qa
           path: artifacts/tropical-arcade-qa/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload cloud touch and stability evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v01116-cloud-touch-soak-qa
+          path: artifacts/cloud-touch-soak/
           if-no-files-found: warn
           retention-days: 14
