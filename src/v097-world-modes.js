@@ -122,8 +122,7 @@
   }
 
   function setLakeEnabled(enabled) {
-    if (lake.worldGroup) lake.worldGroup.visible = Boolean(enabled && lake.state && lake.state.polygon);
-    if (lake.state) lake.state.active = Boolean(enabled && lake.state.polygon);
+    lake.setEnabled(enabled);
   }
 
   function setCoastsEnabled(activeMode) {
@@ -250,7 +249,7 @@
       }
       setLakeEnabled(true);
     } else {
-      setLakeEnabled(false);
+      setLakeEnabled(true);
       if (lake.state && lake.state.error && typeof lake.reload === 'function') lake.reload();
     }
     updateUi();
