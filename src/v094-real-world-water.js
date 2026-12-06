@@ -22,10 +22,12 @@
     'https://overpass.kumi.systems/api/interpreter?data='
   ];
 
-  const hud = document.querySelector('.hud');
   const statusRow = document.createElement('div');
-  statusRow.innerHTML = '地圖 <span id="world-map-state">OSM 載入中…</span>';
-  if (hud) hud.appendChild(statusRow);
+  statusRow.innerHTML = '地圖 <span id="world-map-state">尚未載入</span>';
+  statusRow.hidden = true;
+  statusRow.className = 'jet-lake-map-status';
+  statusRow.setAttribute('role', 'status');
+  document.body.appendChild(statusRow);
   const statusEl = statusRow.querySelector('#world-map-state');
 
   const attribution = document.createElement('div');
@@ -35,11 +37,13 @@
 
   const worldGroup = new THREE.Group();
   worldGroup.name = 'V0941SunMoonLakeWorld';
+  worldGroup.visible = false;
   scene.add(worldGroup);
 
   const state = {
     active: false,
-    loading: true,
+    loading: false,
+    requested: false,
     error: null,
     polygon: null,
     source: null,
@@ -204,15 +208,18 @@
     state.endpoint = endpoint;
     state.fromCache = Boolean(fromCache);
     state.loading = false;
-    state.active = true;
     renderPolygon(polygon);
+    state.active = state.requested;
+    worldGroup.visible = state.active;
 
-    const spawnWorld = chooseSafeSpawn(polygon);
-    const spawnLocal = toLocalWorld(spawnWorld);
-    ski.position.x = spawnLocal.x;
-    ski.position.z = spawnLocal.z;
-    speed = 0;
-    lateralSlip = 0;
+    if (state.active) {
+      const spawnWorld = chooseSafeSpawn(polygon);
+      const spawnLocal = toLocalWorld(spawnWorld);
+      ski.position.x = spawnLocal.x;
+      ski.position.z = spawnLocal.z;
+      speed = 0;
+      lateralSlip = 0;
+    }
     setStatus(`${site.label} · OSM ${state.source}${state.fromCache ? ' · CACHE' : ''}`);
   }
 
@@ -238,45 +245,73 @@
   }
 
   async function fetchFromEndpoint(base) {
-    const query = Geo.buildOverpassQuery(site.bounds);
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeout = controller ? setTimeout(() => controller.abort(), 14000) : null;
+    let timer;
     try {
-      const response = await fetch(base + encodeURIComponent(query), controller ? { signal: controller.signal } : undefined);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const json = await response.json();
-      const polygon = Geo.extractBestWaterPolygon(json, site.origin);
-      if (!polygon) throw new Error('No named water polygon found');
-      saveCache(json);
-      return polygon;
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          if (controller) controller.abort();
+          reject(new Error('Lake endpoint deadline exceeded'));
+        }, 6000);
+      });
+      const operation = (async () => {
+        const query = Geo.buildOverpassQuery(site.bounds);
+        const response = await fetch(base + encodeURIComponent(query), controller ? { signal: controller.signal } : undefined);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const json = await response.json();
+        const polygon = Geo.extractBestWaterPolygon(json, site.origin);
+        if (!polygon) throw new Error('No named water polygon found');
+        return { polygon, json };
+      })();
+      return await Promise.race([operation, deadline]);
     } finally {
-      if (timeout) clearTimeout(timeout);
+      clearTimeout(timer);
     }
   }
 
   async function loadWorld() {
+    if (!state.requested || state.loading || state.polygon) return;
+    state.loading = true;
+    state.error = null;
     let lastError = null;
-    for (const endpoint of endpoints) {
-      try {
-        setStatus(`OSM 載入中… ${endpoint.includes('kumi') ? '備援' : '主站'}`);
-        const polygon = await fetchFromEndpoint(endpoint);
-        activatePolygon(polygon, endpoint, false);
+    try {
+      const cached = loadCachedPolygon();
+      const cacheAge = cached ? Date.now() - cached.savedAt : Infinity;
+      if (cacheAge >= 0 && cacheAge <= 24 * 60 * 60 * 1000) {
+        activatePolygon(cached.polygon, 'localStorage-cache', true);
         return;
-      } catch (error) {
-        lastError = error;
-        console.warn('[V0.9.4.1] Overpass endpoint failed:', endpoint, error);
       }
+      for (const endpoint of endpoints) {
+        if (!state.requested) return;
+        try {
+          setStatus(`OSM 載入中… ${endpoint.includes('kumi') ? '備援' : '主站'}`);
+          const { polygon, json } = await fetchFromEndpoint(endpoint);
+          activatePolygon(polygon, endpoint, false);
+          saveCache(json);
+          return;
+        } catch (error) {
+          lastError = error;
+          console.warn('[Lake] map endpoint unavailable:', error);
+        }
+      }
+      if (cached) {
+        activatePolygon(cached.polygon, 'localStorage-cache', true);
+        return;
+      }
+      state.error = lastError || new Error('OSM load failed');
+      setStatus('地圖暫時無法載入 · 保留純海洋模式');
+    } finally {
+      state.loading = false;
     }
+  }
 
-    const cached = loadCachedPolygon();
-    if (cached) {
-      activatePolygon(cached.polygon, 'localStorage-cache', true);
-      return;
-    }
-
-    state.loading = false;
-    state.error = lastError || new Error('OSM load failed');
-    setStatus('OSM 載入失敗 · 保留純海洋模式');
+  function setEnabled(enabled) {
+    const previouslyRequested = state.requested;
+    state.requested = Boolean(enabled);
+    statusRow.hidden = !state.requested;
+    state.active = Boolean(state.requested && state.polygon);
+    worldGroup.visible = state.active;
+    if (state.requested && !previouslyRequested && !state.polygon) loadWorld();
   }
 
   const previousUpdateJetSki = updateJetSki;
@@ -320,9 +355,9 @@
     state,
     worldGroup,
     reload: loadWorld,
+    setEnabled,
     cacheKey,
     get isActive() { return state.active; }
   };
 
-  loadWorld();
 })();
