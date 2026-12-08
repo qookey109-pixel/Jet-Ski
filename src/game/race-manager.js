@@ -23,6 +23,7 @@
   let wasInsideTarget = false;
   let activeGateIndex = -1;
   let preparingStartedMs = 0;
+  let preparingTimer = null;
   let audioContext = null;
 
   const worldButtons = [...document.querySelectorAll('[data-world-mode]')];
@@ -63,6 +64,7 @@
   const ui = RaceUI.createRaceUI({
     formatTime: Race.formatRaceTime,
     onStart: startRace,
+    onRecoveryOpenSea: () => startRace('open-sea-circuit'),
     onFree: enterFreeRide,
     onResume: resumeRace,
     onRestart: startRace,
@@ -237,6 +239,7 @@
   }
 
   function beginPreparedRace(nowMs, preparedCourse) {
+    stopPreparingTimer();
     course = preparedCourse;
     rebuildCourseVisuals();
     setCourseVisible(true);
@@ -256,7 +259,22 @@
     root.dispatchEvent(new CustomEvent('jetski:race-ready', { detail: { eventId: selectedEvent.id, course } }));
   }
 
+  function stopPreparingTimer() {
+    if (preparingTimer !== null) root.clearTimeout(preparingTimer);
+    preparingTimer = null;
+  }
+
+  function racePreparationFailed() {
+    if (raceState.phase !== 'preparing') return;
+    showMainMenu();
+    const world = root.V097_WORLD_MODES;
+    if (world && typeof world.setMode === 'function') world.setMode('open-sea');
+    ui.showPreparationNotice();
+  }
+
   function startRace(eventId) {
+    stopPreparingTimer();
+    ui.clearPreparationNotice();
     if (eventId && !raceBaselineLocked()) selectEvent(eventId);
     ui.root.style.display = '';
     normalizeRaceConfig();
@@ -273,6 +291,7 @@
     ui.showRaceHud();
     ui.updateHud(raceState);
     ui.setCountdown(selectedEvent.relative ? 'LOADING' : 'READY');
+    if (selectedEvent.relative) preparingTimer = root.setTimeout(racePreparationFailed, PREPARE_TIMEOUT_MS);
     launcher.style.display = 'none';
 
     const ready = resolvePreparedCourse();
@@ -280,6 +299,8 @@
   }
 
   function enterFreeRide() {
+    stopPreparingTimer();
+    ui.clearPreparationNotice();
     raceState.phase = 'free-ride';
     setConfigLocked(false);
     setCourseVisible(false);
@@ -288,6 +309,8 @@
   }
 
   function showMainMenu() {
+    stopPreparingTimer();
+    ui.clearPreparationNotice();
     raceState.phase = 'menu';
     setConfigLocked(false);
     setCourseVisible(false);
@@ -339,9 +362,7 @@
       return;
     }
     if (nowMs - preparingStartedMs > PREPARE_TIMEOUT_MS) {
-      ui.setCountdown(null);
-      ui.toast('COAST DATA UNAVAILABLE · TRY AGAIN');
-      showMainMenu();
+      racePreparationFailed();
     }
   }
 

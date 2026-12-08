@@ -31,6 +31,8 @@
     'BEST': '最佳',
     'POS': '名次',
     'READY': '準備',
+    'Coast data is taking too long. Retry, or start the Open Sea Circuit without coast data.': '海岸地圖等候逾時。可重試，或改跑不需海岸資料的外海環形賽。',
+    'Start Open Sea Circuit': '改跑外海環形賽',
     'LOADING': '載入中',
     'GO': '出發',
     'Next Race': '下一場比賽',

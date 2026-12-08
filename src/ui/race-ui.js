@@ -19,6 +19,8 @@
       .jr-btn{appearance:none;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:12px 18px;background:rgba(255,255,255,.08);color:#fff;font-weight:850;cursor:pointer;transition:.18s transform,.18s background,.18s border-color;min-height:44px}
       .jr-btn:hover,.jr-btn:focus-visible{transform:translateY(-1px);background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);outline:none}
       .jr-btn.primary{background:linear-gradient(135deg,#10c8ff,#4a7dff);border-color:transparent;box-shadow:0 12px 32px rgba(37,154,255,.28)}
+      .jr-prepare-notice{padding:14px;margin:12px 0;border:1px solid #8ab5cc;border-radius:14px;background:#102c40;font-size:14px;line-height:1.45}
+      .jr-prepare-notice p{margin:0 0 9px}
       .jr-btn.danger{background:rgba(255,76,76,.15)}
       .jr-hud{position:fixed;top:14px;left:50%;z-index:25;transform:translateX(-50%);display:none;align-items:center;gap:18px;padding:9px 15px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(2,18,31,.52);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(0,0,0,.2);pointer-events:none}
       .jr-hud.show{display:flex}
@@ -53,6 +55,10 @@
             <button class="jr-btn primary" data-jr-action="start">Start Race</button>
             <button class="jr-btn" data-jr-action="free">Free Ride</button>
             <button class="jr-btn" data-jr-action="controls">Controls</button>
+          </div>
+          <div hidden class="jr-prepare-notice" data-jr-prepare-notice role="status">
+            <p>Coast data is taking too long. Retry, or start the Open Sea Circuit without coast data.</p>
+            <button class="jr-btn" data-jr-recovery-action="open-sea">Start Open Sea Circuit</button>
           </div>
           <div class="jr-controls" data-jr-controls>
             <strong>W / ↑</strong> Gas · <strong>S / ↓</strong> Brake / Reverse · <strong>A D / ← →</strong> Steer · <strong>ESC</strong> Pause<br>
@@ -112,6 +118,10 @@
     const countdown = uiRoot.querySelector('[data-jr-countdown]');
     const toastEl = uiRoot.querySelector('[data-jr-toast]');
     const controls = uiRoot.querySelector('[data-jr-controls]');
+    const prepareNotice = uiRoot.querySelector('[data-jr-prepare-notice]');
+    prepareNotice.querySelector('button').addEventListener('click', () => opts.onRecoveryOpenSea?.());
+    function showPreparationNotice(){prepareNotice.hidden=false;}
+    function clearPreparationNotice(){prepareNotice.hidden=true;}
     const lapEl = uiRoot.querySelector('[data-jr-lap]');
     const gateEl = uiRoot.querySelector('[data-jr-gate]');
     const timeEl = uiRoot.querySelector('[data-jr-time]');
@@ -192,7 +202,7 @@
       if (typeof handler === 'function') handler();
     });
 
-    return { showMenu, showRaceHud, showPause, showResults, updateHud, setCountdown, toast, root: uiRoot };
+    return { showMenu, showRaceHud, showPause, showResults, updateHud, setCountdown, toast, showPreparationNotice, clearPreparationNotice, root: uiRoot };
   }
 
   root.JETSKI_RACE_UI = { version: 'V0.11.0', createRaceUI };
