@@ -120,8 +120,8 @@
   <!-- V0.11 gameplay stack. Progression core is loaded before the selectable race manager. -->
   <script src="./src/game/race-course.js"></script>
   <script src="./src/game/progression-core.js"></script>
-  <script src="./src/ui/race-ui.js"></script>
-  <script src="./src/game/race-manager.js"></script>
+  <script src="./src/ui/race-ui.js?v=coast-timeout-1"></script>
+  <script src="./src/game/race-manager.js?v=coast-timeout-1"></script>
   <!-- Reduced-order AI opponents + live ranking. Player physics remains authoritative and unchanged. -->
   <script src="./src/ai/race-ai-core.js"></script>
   <script src="./src/ai/race-ai-runtime.js"></script>
@@ -189,7 +189,7 @@
   <script>
     if (!/[?&]qa=/.test(location.search)) {
       const zhHant = document.createElement('script');
-      zhHant.src = './src/ui/zh-hant-runtime.js';
+      zhHant.src = './src/ui/zh-hant-runtime.js?v=coast-timeout-1';
       zhHant.async = false;
       document.body.appendChild(zhHant);
     }
