@@ -56,3 +56,7 @@ Assets discovered through the service are governed by their **individual provide
 - Original license Git blob SHA-1: `d07e209686512b9ac93d7df5481a4a6f622093e7`.
 - Both vendored files match their upstream blobs exactly. The release smoke gate validates these identities in source and production output.
 - This removes the mandatory external Three.js CDN request without changing the engine version, ocean physics, AI, race rules or save schema. External water-normal texture and real-world coast services remain separate dependencies.
+
+## OpenStreetMap — real-world water and coast geometry
+
+Map data © OpenStreetMap contributors, available under the Open Data Commons Open Database License (ODbL) 1.0. See https://www.openstreetmap.org/copyright and https://opendatacommons.org/licenses/odbl/1-0/. The game requests OSM geometry via Overpass and may cache successful responses locally. Attribution links to the copyright page while OSM world modes are active. This notice does not relicense OSM data as project-owned content.
