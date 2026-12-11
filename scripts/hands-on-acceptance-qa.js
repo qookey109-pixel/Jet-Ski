@@ -91,13 +91,19 @@ async function run() {
           active: api.state.active,
           ways: api.state.coastlines.length,
           geometry: api.worldGroup.children.length,
+          endpoint: api.state.endpoint,
           hasCache: Boolean(localStorage.getItem(api.cacheKey))
         }))
       };
     });
     assert(coasts.initialIdle, 'Open Sea boot must not load Taiwan/Hawaii coast data');
-    assert(coasts.sites.every(site => site.loaded && !site.active && site.ways > 0 &&
-      site.geometry > 0 && site.hasCache), 'On-demand coast fixture load failed: ' + JSON.stringify(coasts));
+    const [taiwan, hawaii] = coasts.sites;
+    assert(taiwan.loaded && !taiwan.active && taiwan.ways > 0 &&
+      taiwan.geometry > 0 && taiwan.hasCache && taiwan.endpoint !== 'bundled-osm',
+      'Taiwan Overpass fixture must load and cache: ' + JSON.stringify(taiwan));
+    assert(hawaii.loaded && !hawaii.active && hawaii.ways === 2 &&
+      hawaii.geometry > 0 && !hawaii.hasCache && hawaii.endpoint === 'bundled-osm',
+      'Waikiki must load its bundled coastline without an Overpass cache: ' + JSON.stringify(hawaii));
     receipt.coastOnDemandFixture = coasts;
     await normalPage.close();
 
