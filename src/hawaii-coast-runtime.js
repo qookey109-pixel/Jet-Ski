@@ -14,6 +14,7 @@
     bounds: { south: 21.245, west: -157.885, north: 21.315, east: -157.775 }
   };
   const cacheKey = 'swimRing.osm.waikikiCoast.v1';
+  const snapshot = window.JETSKI_WAIKIKI_COAST_SNAPSHOT;
   const shoreGuardRangeM = 1400;
   const endpoints = [
     'https://overpass-api.de/api/interpreter?data=',
@@ -124,7 +125,7 @@
     state.error = null;
     state.active = state.requested;
     worldGroup.visible = state.active;
-    setStatus(`${site.label} · ${coastlines.length} coastline ways${fromCache ? (fresh ? ' · 快取' : ' · 舊快取備援') : ''}`);
+    setStatus(`${site.label} · ${coastlines.length} coastline ways${endpoint === 'bundled-osm' ? ' · 內建 OSM 海岸資料' : fromCache ? (fresh ? ' · 快取' : ' · 舊快取備援') : ''}`);
   }
 
   async function load() {
@@ -132,6 +133,11 @@
     state.loading = true;
     state.error = null;
     try {
+      const bundled = Coast.validatedCoastlines(snapshot, site.origin);
+      if (bundled.length) {
+        finishLoad({ coastlines: bundled, endpoint: 'bundled-osm', fromCache: false });
+        return;
+      }
       let storage = null;
       try { storage = window.localStorage; } catch (_) {}
       const result = await Coast.loadCoastData({

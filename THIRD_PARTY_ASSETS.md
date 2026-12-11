@@ -81,3 +81,8 @@ Before any generated/downloaded asset enters the repository, record:
 - Whether attribution is required
 
 If the license or commercial-use right is unclear, the asset remains reference-only and must not ship.
+
+### Waikīkī coastline snapshot
+- Data: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); [source attribution and licensing](https://www.openstreetmap.org/copyright).
+- Source: OpenStreetMap API v0.6 map export, bbox `-157.837,21.270,-157.819,21.286`, retrieved 2026-12-08. Only two `natural=coastline` ways (992044784, 1353886240) and their ordered coordinates are included. No point was fabricated. The extracted data is distributed under ODbL, separately from application code.
+- Distributed snapshot and provenance: `assets/coast/waikiki-osm-v1.js`.
