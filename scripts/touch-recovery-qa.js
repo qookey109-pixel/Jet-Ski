@@ -41,6 +41,37 @@ async function check() {
     await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
     await page.locator('[data-jr-screen="menu"] [data-jr-action="start"]').first().tap();
     await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'racing');
+    const pause = page.locator('[data-jr-action="pause"]');
+    const resume = page.locator('[data-jr-screen="pause"] [data-jr-action="resume"]').first();
+    await pause.waitFor({state:'visible', timeout:5000});
+    const box = await pause.boundingBox({timeout: 4000});
+    assert.ok(box && box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= 844);
+    record.pauseBox = box;
+    const clock = () => page.evaluate(() => window.JETSKI_RACE_MANAGER.state.elapsedMs);
+    async function checkPause(via) {
+      await resume.waitFor({state:'visible', timeout:5000});
+      await sample(via, 'paused', [], 0);
+      assert.equal(await pause.isVisible(), false);
+      const start = await clock();
+      await page.waitForTimeout(420);
+      const frozen = await clock();
+      assert.equal(frozen, start, 'clock must stop while paused');
+      return {via, start, frozen};
+    }
+    async function checkResume(timing) {
+      await pause.waitFor({state:'visible', timeout:5000});
+      await page.waitForFunction(t => window.JETSKI_RACE_MANAGER.state.elapsedMs > t, timing.frozen);
+      timing.resumed = await clock();
+      record.timings.push(timing);
+      await sample('resume after ' + timing.via, 'racing', [], 0);
+    }
+    record.timings = [];
+    await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.elapsedMs > 0);
+    await pause.tap();
+    const single = await checkPause('touch pause');
+    await page.screenshot({ path: path.join(out, 'race-paused.png') });
+    await resume.tap();
+    await checkResume(single);
     const cdp = await page.context().newCDPSession(page);
     const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
     const point = async (name, id) => {
@@ -75,6 +106,13 @@ async function check() {
     await sample('resume after cancel', 'racing', [], 0);
     await page.waitForFunction(() => Math.abs(steeringValue) < 0.01);
     await touch('touchStart', gas);
+    const pausePoint = {id:5, x:box.x + box.width / 2, y:box.y + box.height / 2};
+    await touch('touchStart', gas, pausePoint);
+    const multi = await checkPause('pause with throttle held');
+    await touch('touchEnd');
+    await resume.tap();
+    await checkResume(multi);
+    await touch('touchStart', gas);
     const right = await point('right', 3);
     await touch('touchStart', gas, right);
     await sample('steer with throttle', 'racing', ['gas', 'right'], -1);
@@ -98,6 +136,34 @@ async function check() {
     await page.waitForFunction(() => Math.abs(steeringValue) < 0.01);
     await sample('keyboard and touch both released', 'racing', [], 0);
     await page.screenshot({ path: path.join(out, 'turn-neutral.png') });
+    await page.keyboard.press('Escape');
+    const keys = await checkPause('keyboard pause');
+    await page.keyboard.press('Escape');
+    await checkResume(keys);
+    await touch('touchStart', gas);
+    await touch('touchStart', gas, pausePoint);
+    const stillHeld = await checkPause('pause with finger remaining');
+    await touch('touchEnd', pausePoint);
+    const resumeBox = await resume.boundingBox();
+    const resumePoint = {id:6, x:resumeBox.x + resumeBox.width / 2, y:resumeBox.y + resumeBox.height / 2};
+    await touch('touchStart', gas, resumePoint);
+    await checkResume(stillHeld);
+    await touch('touchEnd');
+    await sample('lift old contacts', 'racing', [], 0);
+    await touch('touchStart', gas);
+    await sample('fresh throttle', 'racing', ['gas'], 0);
+    await touch('touchEnd');
+    const previousRace = await page.evaluate(() => window.JETSKI_RACE_MANAGER.state.raceStartMs);
+    await pause.tap();
+    await page.locator('[data-jr-screen="pause"] [data-jr-action="restart"]').first().tap();
+    await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'countdown');
+    assert.equal(await pause.isVisible(), false);
+    assert.equal(await clock(), 0);
+    await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'racing');
+    await pause.waitFor({state:'visible'});
+    const nextRace = await page.evaluate(() => window.JETSKI_RACE_MANAGER.state.raceStartMs);
+    assert.ok(nextRace > previousRace);
+    await sample('new race after restart', 'racing', [], 0);
     const events = await page.evaluate(() => window.touchEvents);
     for (const name of ['pointerdown', 'pointermove', 'pointercancel', 'pointerup']) {
       assert.ok(events.some(([type, target, , trusted]) =>

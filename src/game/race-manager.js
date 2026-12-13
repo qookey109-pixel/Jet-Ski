@@ -66,6 +66,7 @@
     onStart: startRace,
     onRecoveryOpenSea: () => startRace('open-sea-circuit'),
     onFree: enterFreeRide,
+    onPause: pauseRace,
     onResume: resumeRace,
     onRestart: startRace,
     onMenu: showMainMenu
