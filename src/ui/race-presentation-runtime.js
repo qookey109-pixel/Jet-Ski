@@ -129,6 +129,7 @@
 
   root.addEventListener('jetski:race-ready', showIntro);
   root.addEventListener('jetski:race-finished', event => renderResult(event && event.detail));
+  root.addEventListener('jetski:preview-finished', event => renderResult(event && event.detail));
   root.addEventListener('jetski:race-selected', () => {
     intro.classList.remove('show');
     applyAccent(selectedIdentity());
