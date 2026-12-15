@@ -45,7 +45,21 @@ jobs:
                   access=g.get('accessors',[])
                   positions=sum(access[p['attributes']['POSITION']]['count'] for m in g.get('meshes',[]) for p in m.get('primitives',[]) if 'POSITION' in p.get('attributes',{}))
                   rows.append(dict(member=i.filename,filename=name,bytes=len(b),sha256=sha(b),position_accessor_count=positions,images=len(g.get('images',[]))))
-              assert rows, 'no candidate GLBs found; review archive layout'
+              if not rows:
+                  # Older Kenney packs may ship OBJ/MTL instead of GLB.
+                  # Inspect, but never certify OBJ as a self-contained GLB.
+                  for i in infos:
+                      name=pathlib.PurePosixPath(i.filename).name
+                      if not name.lower().endswith('.obj') or not re.search(r'palm|dock|rock|boat|ship|wall|tower|bridge',name,re.I): continue
+                      if i.file_size>2_000_000: continue
+                      b=z.read(i)
+                      lines=b.decode('utf-8').splitlines()
+                      vertices=sum(line.startswith('v ') for line in lines)
+                      faces=sum(line.startswith('f ') for line in lines)
+                      if not vertices or not faces: continue
+                      rows.append(dict(member=i.filename,filename=name,bytes=len(b),sha256=sha(b),format='OBJ',vertices=vertices,faces=faces,material_refs=[line[7:].strip() for line in lines if line.startswith('mtllib ')],conversion_required=True))
+              (out/'archive-members.json').write_text(json.dumps([dict(member=i.filename,bytes=i.file_size) for i in infos],indent=2))
+              assert rows, 'no candidate GLB/OBJ found; inspect archive-members.json'
               # Review only a small representative subset. Never extract paths from ZIP.
               selected=[]
               for pattern in ('palm','dock','rock','boat|ship','wall|tower','bridge'):
@@ -60,6 +74,7 @@ jobs:
               print(json.dumps(report,indent=2))
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: tropical-pirate-cc0-review
           path: review/
