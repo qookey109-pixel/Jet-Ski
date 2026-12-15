@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const LIMITS = Object.freeze({ targetPackage: 3000000, maxPackage: 5000000, maxCoreGzip: 1000000 });
+const LIMITS = Object.freeze({ maxPackage: 5000000, maxCoreGzip: 1000000 });
 
 function measureRelease(root) {
   const files = [];
@@ -28,7 +28,6 @@ function measureRelease(root) {
   const coreGzipBytes = files.reduce((sum, file) => sum + file.coreGzip, 0);
   return {
     limits: LIMITS, files: files.length, packageBytes, coreGzipBytes,
-    targetMet: packageBytes <= LIMITS.targetPackage,
     largest: files.sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path)).slice(0, 10),
     passed: packageBytes <= LIMITS.maxPackage && coreGzipBytes <= LIMITS.maxCoreGzip
   };
