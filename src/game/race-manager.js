@@ -13,7 +13,21 @@
   const CONFIG_MUTATION_KEYS = new Set(['Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'KeyP']);
   const PREPARE_TIMEOUT_MS = 15000;
 
+  const PreviewCore = root.JETSKI_TROPICAL_GRAND_LOOP_CORE;
+  const previewEnabled = Boolean(PreviewCore && new URLSearchParams(root.location.search).get('preview') === 'grand-loop');
+  const previewEvent = previewEnabled ? Object.freeze({
+    id: PreviewCore.COURSE.id, name: 'Tropical Grand Loop', subtitle: 'Preview · no championship records',
+    worldMode: 'open-sea', seaState: 'normal', relative: false, laps: PreviewCore.COURSE.laps
+  }) : null;
+  const isPreview = () => Boolean(previewEvent && selectedEvent === previewEvent);
+  function buildSelectedCourse(anchor, heading) {
+    if (!isPreview()) return Progression.buildCourse(selectedEvent, anchor, heading);
+    // The existing floating-origin adapter mutates runtime checkpoint positions.
+    // Clone every point, never hand it the frozen route definition.
+    return Object.assign({}, PreviewCore.COURSE, {checkpoints: PreviewCore.COURSE.checkpoints.map(p => Object.assign({}, p))});
+  }
   let selectedEvent = Progression.EVENTS[0];
+  let previousStandardEvent = selectedEvent;
   let course = Progression.buildCourse(selectedEvent);
   let raceState = Race.createRaceState(course);
   let countdownEndMs = 0;
@@ -175,7 +189,7 @@
   }
 
   function resolvePreparedCourse() {
-    if (!selectedEvent.relative) return Progression.buildCourse(selectedEvent);
+    if (!selectedEvent.relative) return buildSelectedCourse();
     const worldApi = root.V097_WORLD_MODES;
     if (!worldApi || worldApi.mode !== selectedEvent.worldMode || worldApi.pendingCoastMode) return null;
     const coastRuntime = coastRuntimeFor(selectedEvent);
@@ -230,8 +244,15 @@
 
   function selectEvent(eventId) {
     if (raceBaselineLocked()) return false;
-    selectedEvent = Progression.getEvent(eventId);
-    course = Progression.buildCourse(selectedEvent, { x: ski.position.x, z: ski.position.z }, typeof yaw === 'number' ? yaw : 0);
+    if (PreviewCore && eventId === PreviewCore.COURSE.id) {
+      if (!previewEnabled) return false;
+      if (!isPreview()) previousStandardEvent = selectedEvent;
+      selectedEvent = previewEvent;
+    } else {
+      selectedEvent = Progression.getEvent(eventId);
+      previousStandardEvent = selectedEvent;
+    }
+    course = buildSelectedCourse({ x: ski.position.x, z: ski.position.z }, typeof yaw === 'number' ? yaw : 0);
     raceState = Race.createRaceState(course);
     clearGateVisuals();
     root.dispatchEvent(new CustomEvent('jetski:race-selected', { detail: { eventId: selectedEvent.id, event: selectedEvent } }));
@@ -275,7 +296,7 @@
   function startRace(eventId) {
     stopPreparingTimer();
     ui.clearPreparationNotice();
-    if (eventId && !raceBaselineLocked()) selectEvent(eventId);
+    if (eventId && !raceBaselineLocked() && !selectEvent(eventId)) return;
     ui.root.style.display = '';
     normalizeRaceConfig();
     setConfigLocked(true);
@@ -315,6 +336,7 @@
     setConfigLocked(false);
     setCourseVisible(false);
     ui.root.style.display = '';
+    if (isPreview()) selectEvent(previousStandardEvent.id);
     ui.showMenu();
     launcher.style.display = 'none';
     if (typeof speed !== 'undefined') speed = 0;
@@ -344,7 +366,8 @@
     ui.setCountdown(null);
     ui.showResults(raceState);
     finishTone();
-    root.dispatchEvent(new CustomEvent('jetski:race-finished', {
+    // Preview finishes must never trigger championship, challenge or PB persistence.
+    root.dispatchEvent(new CustomEvent(isPreview() ? 'jetski:preview-finished' : 'jetski:race-finished', {
       detail: {
         eventId: selectedEvent.id,
         elapsedMs: raceState.elapsedMs,
@@ -490,6 +513,8 @@
     get state() { return raceState; },
     get course() { return course; },
     get selectedEvent() { return selectedEvent; },
+    get previewActive() { return isPreview(); },
+    previewEnabled,
     selectEvent,
     startRace,
     enterFreeRide,
