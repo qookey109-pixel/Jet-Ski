@@ -148,7 +148,7 @@
       for (let i = 0; i < checkpoints.length; i++) {
         buildGate(checkpoints[i], checkpoints[(i + 1) % checkpoints.length], i);
       }
-      markers.push(...Core.sampleLaneMarkers(course, { maxBuoys }));
+      markers.push(...Core.sampleLaneMarkers(course, Manager.previewActive ? { maxBuoys, laneHalfWidth: course.laneHalfWidth } : { maxBuoys }));
     }
 
     buoyMesh.count = Math.min(markers.length, maxBuoys);
