@@ -1,17 +1,17 @@
 # Award Edition — Lightweight quality contract
 
-User priority: final game must be small and playable on modest hardware. This is a cross-stage constraint, not a final cleanup step.
+User priority: prioritize larger themed courses and visual quality while remaining playable on modest hardware. This is a cross-stage constraint, not a final cleanup step.
 
 ## Package budget (decimal bytes)
 
 | Metric | Target / limit |
 | --- | --- |
-| Complete production dist, raw sum of every shipped file | 3,000,000 target; 5,000,000 hard maximum |
+| Complete production dist, raw sum of every shipped file | 5,000,000 hard maximum (interim safety cap) |
 | All shipped HTML/JS/MJS/CSS, individually gzipped at level 9, summed | 1,000,000 hard maximum |
 
 The core gzip metric conservatively includes all shipped code, including optional modules and vendored Three.js. It is a reproducible build estimate, not a promise of network transfer size. Full package includes shipped licenses and assets. External OSM/Google tile responses, caches, browser allocations and network overhead are not counted; measure those separately. No new paid services.
 
-Every production build reports exact counts, totals and ten largest files and fails on either hard maximum. The 3 MB ideal is advisory. If the existing release exceeds a budget, optimize based on the report rather than silently raising limits or deleting necessary assets/licenses.
+Every production build reports exact counts, totals and ten largest files and fails on either hard maximum. The former 3 MB ideal is removed by user decision. Total bytes remain measured; the interim safety cap can be revised explicitly with loading/memory and device evidence. If the existing release exceeds a budget, optimize based on the report rather than silently raising limits or deleting necessary assets/licenses.
 
 ## Runtime targets (not yet measured)
 
@@ -25,4 +25,4 @@ Every production build reports exact counts, totals and ten largest files and fa
 
 ## Current state
 
-Targets above are engineering decisions derived from user priorities, not observed benchmark results. Existing baseline remains V0.11.16 product / V0.10.4 physics. A1–A6 are now merged. Combined candidate `4b9a9bc6473a41f80053747f55cfaa6d36251f0c` passed Race #189 and Browser #155: 126 production files, 1,614,997 raw bytes and 441,028 summed gzip-code bytes. Physical-device targets remain unmeasured. Future fixes must retain these budgets and evidence.
+Targets above are engineering decisions derived from user priorities, not observed benchmark results. Existing baseline remains V0.11.16 product / V0.10.4 physics. A1–A6 are now merged. Combined candidate `4b9a9bc6473a41f80053747f55cfaa6d36251f0c` passed Race #189 and Browser #155: 126 production files, 1,614,997 raw bytes and 441,028 summed gzip-code bytes. Physical-device targets remain unmeasured. Historical receipts retain their original criteria. New work follows the revised policy above.
