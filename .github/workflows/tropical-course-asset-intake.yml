@@ -1,0 +1,106 @@
+name: Tropical course asset intake (read-only)
+on:
+  push:
+    branches: [feature/tropical-course-asset-intake]
+    paths: ['.github/workflows/tropical-course-asset-intake.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download author-posted CC0 pack
+        run: |
+          mkdir -p review
+          curl --fail --location --retry 1 --connect-timeout 15 --max-time 90 --max-filesize 20000000 'https://opengameart.org/sites/default/files/kenney_pirate-kit_2.1.zip' -o /tmp/kenney-pirate.zip
+      - name: Inspect candidate GLBs and retain provenance
+        run: |
+          python3 - <<'PY'
+          import zipfile, hashlib, json, pathlib, struct, re
+          archive=pathlib.Path('/tmp/kenney-pirate.zip')
+          out=pathlib.Path('review')
+          sha=lambda data: hashlib.sha256(data).hexdigest()
+          with zipfile.ZipFile(archive) as z:
+              infos=z.infolist()
+              assert len(infos)<=2000 and sum(i.file_size for i in infos)<=100_000_000, 'archive bounds'
+              assert z.testzip() is None, 'CRC failure'
+              licenses=[i for i in infos if pathlib.PurePosixPath(i.filename).name.lower() in ('license.txt','license.md','licence.txt')]
+              assert licenses, 'no license'
+              lic=z.read(licenses[0])
+              assert re.search(rb'creative commons zero|cc0',lic,re.I), 'CC0 text missing'
+              (out/'LICENSE.txt').write_bytes(lic)
+              rows=[]
+              for i in infos:
+                  name=pathlib.PurePosixPath(i.filename).name
+                  if not name.lower().endswith('.glb') or not re.search(r'palm|dock|rock|boat|ship|wall|tower|bridge',name,re.I): continue
+                  if i.file_size>2_000_000: continue
+                  b=z.read(i)
+                  assert len(b)>=20 and b[:4]==b'glTF',name
+                  version,total,length,kind=struct.unpack_from('<IIII',b,4)
+                  assert version==2 and total==len(b) and kind==0x4e4f534a and length<=len(b)-20,name
+                  g=json.loads(b[20:20+length])
+                  # GLB may reference one shared color map within this exact archive.
+                  # Reject remote, absolute, traversal and missing references.
+                  deps=[]
+                  for key in ('buffers','images'):
+                      for obj in g.get(key,[]):
+                          uri=obj.get('uri')
+                          if uri is None or uri.startswith('data:'): continue
+                          assert re.fullmatch(r'Textures/[A-Za-z0-9_.-]+\.png',uri), 'unexpected dependency: '+uri
+                          member=str(pathlib.PurePosixPath(i.filename).parent / uri)
+                          dep=z.getinfo(member)
+                          assert dep.file_size<=2_000_000, 'texture too large'
+                          db=z.read(dep)
+                          assert db.startswith(b'\x89PNG\r\n\x1a\n'), 'not PNG'
+                          width,height=struct.unpack_from('>II',db,16)
+                          assert 0<width<=2048 and 0<height<=2048, 'texture dimensions'
+                          deps.append(dict(uri=uri,member=member,bytes=len(db),sha256=sha(db),width=width,height=height))
+                  access=g.get('accessors',[])
+                  positions=sum(access[p['attributes']['POSITION']]['count'] for m in g.get('meshes',[]) for p in m.get('primitives',[]) if 'POSITION' in p.get('attributes',{}))
+                  rows.append(dict(member=i.filename,filename=name,bytes=len(b),sha256=sha(b),position_accessor_count=positions,images=len(g.get('images',[])),format='GLB',dependencies=deps))
+              if not rows:
+                  # Older Kenney packs may ship OBJ/MTL instead of GLB.
+                  # Inspect, but never certify OBJ as a self-contained GLB.
+                  for i in infos:
+                      name=pathlib.PurePosixPath(i.filename).name
+                      if not name.lower().endswith('.obj') or not re.search(r'palm|dock|rock|boat|ship|wall|tower|bridge',name,re.I): continue
+                      if i.file_size>2_000_000: continue
+                      b=z.read(i)
+                      lines=b.decode('utf-8').splitlines()
+                      vertices=sum(line.startswith('v ') for line in lines)
+                      faces=sum(line.startswith('f ') for line in lines)
+                      if not vertices or not faces: continue
+                      rows.append(dict(member=i.filename,filename=name,bytes=len(b),sha256=sha(b),format='OBJ',vertices=vertices,faces=faces,material_refs=[line[7:].strip() for line in lines if line.startswith('mtllib ')],conversion_required=True))
+              (out/'archive-members.json').write_text(json.dumps([dict(member=i.filename,bytes=i.file_size) for i in infos],indent=2))
+              assert rows, 'no candidate GLB/OBJ found; inspect archive-members.json'
+              # Review only a small representative subset. Never extract paths from ZIP.
+              selected=[]
+              for pattern in ('palm','dock','rock','boat|ship','wall|tower','bridge'):
+                  for row in sorted(rows,key=lambda r:(r['bytes'],r['member'])):
+                      if re.search(pattern,row['filename'],re.I) and row not in selected:
+                          selected.append(row)
+                          break
+              for j,row in enumerate(selected):
+                  target=out/('model-'+str(j+1))
+                  target.mkdir()
+                  (target/row['filename']).write_bytes(z.read(row['member']))
+                  for dep in row.get('dependencies',[]):
+                      dst=target/dep['uri']
+                      dst.parent.mkdir(exist_ok=True)
+                      dst.write_bytes(z.read(dep['member']))
+                  preview='Previews/'+pathlib.PurePosixPath(row['filename']).stem+'.png'
+                  if preview in z.namelist() and z.getinfo(preview).file_size<=2_000_000:
+                      (target/'preview.png').write_bytes(z.read(preview))
+              report=dict(source='https://kenney.nl/assets/pirate-kit',download='https://opengameart.org/content/pirate-kit',archive_sha256=sha(archive.read_bytes()),license_member=licenses[0].filename,license_sha256=sha(lic),candidates=rows,selected=selected,shipped=False)
+              (out/'intake.json').write_text(json.dumps(report,indent=2))
+              print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tropical-pirate-cc0-review
+          path: review/
+          retention-days: 7
+          if-no-files-found: error
