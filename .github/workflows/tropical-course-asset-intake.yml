@@ -41,10 +41,25 @@ jobs:
                   version,total,length,kind=struct.unpack_from('<IIII',b,4)
                   assert version==2 and total==len(b) and kind==0x4e4f534a and length<=len(b)-20,name
                   g=json.loads(b[20:20+length])
-                  if any('uri' in obj and not obj['uri'].startswith('data:') for key in ('buffers','images') for obj in g.get(key,[])): continue
+                  # GLB may reference one shared color map within this exact archive.
+                  # Reject remote, absolute, traversal and missing references.
+                  deps=[]
+                  for key in ('buffers','images'):
+                      for obj in g.get(key,[]):
+                          uri=obj.get('uri')
+                          if uri is None or uri.startswith('data:'): continue
+                          assert re.fullmatch(r'Textures/[A-Za-z0-9_.-]+\.png',uri), 'unexpected dependency: '+uri
+                          member=str(pathlib.PurePosixPath(i.filename).parent / uri)
+                          dep=z.getinfo(member)
+                          assert dep.file_size<=2_000_000, 'texture too large'
+                          db=z.read(dep)
+                          assert db.startswith(b'\x89PNG\r\n\x1a\n'), 'not PNG'
+                          width,height=struct.unpack_from('>II',db,16)
+                          assert 0<width<=2048 and 0<height<=2048, 'texture dimensions'
+                          deps.append(dict(uri=uri,member=member,bytes=len(db),sha256=sha(db),width=width,height=height))
                   access=g.get('accessors',[])
                   positions=sum(access[p['attributes']['POSITION']]['count'] for m in g.get('meshes',[]) for p in m.get('primitives',[]) if 'POSITION' in p.get('attributes',{}))
-                  rows.append(dict(member=i.filename,filename=name,bytes=len(b),sha256=sha(b),position_accessor_count=positions,images=len(g.get('images',[]))))
+                  rows.append(dict(member=i.filename,filename=name,bytes=len(b),sha256=sha(b),position_accessor_count=positions,images=len(g.get('images',[])),format='GLB',dependencies=deps))
               if not rows:
                   # Older Kenney packs may ship OBJ/MTL instead of GLB.
                   # Inspect, but never certify OBJ as a self-contained GLB.
@@ -68,7 +83,16 @@ jobs:
                           selected.append(row)
                           break
               for j,row in enumerate(selected):
-                  (out/(str(j+1)+'-'+row['filename'])).write_bytes(z.read(row['member']))
+                  target=out/('model-'+str(j+1))
+                  target.mkdir()
+                  (target/row['filename']).write_bytes(z.read(row['member']))
+                  for dep in row.get('dependencies',[]):
+                      dst=target/dep['uri']
+                      dst.parent.mkdir(exist_ok=True)
+                      dst.write_bytes(z.read(dep['member']))
+                  preview='Previews/'+pathlib.PurePosixPath(row['filename']).stem+'.png'
+                  if preview in z.namelist() and z.getinfo(preview).file_size<=2_000_000:
+                      (target/'preview.png').write_bytes(z.read(preview))
               report=dict(source='https://kenney.nl/assets/pirate-kit',download='https://opengameart.org/content/pirate-kit',archive_sha256=sha(archive.read_bytes()),license_member=licenses[0].filename,license_sha256=sha(lic),candidates=rows,selected=selected,shipped=False)
               (out/'intake.json').write_text(json.dumps(report,indent=2))
               print(json.dumps(report,indent=2))
