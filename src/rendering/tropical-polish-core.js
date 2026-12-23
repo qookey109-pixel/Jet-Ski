@@ -98,6 +98,8 @@
     if (realWorld3DActive) return false;
     const e = event || {};
     if (e.id === 'pacific-crown-final') return false;
+    // V0.11.16 T17: themed tracks bring their own scenery instead of tropical islands.
+    if (e.theme) return false;
     return e.id === 'open-sea-circuit' || e.worldMode === 'open-sea';
   }
 

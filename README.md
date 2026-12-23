@@ -39,6 +39,20 @@ Start / How to Play
 
 Waikīkī and Qixingtan race routes are materialized relative to the existing OSM-safe offshore spawn instead of using guessed fixed coordinates.
 
+### Themed tracks (V0.11.16 T17)
+
+A second menu tab, **主題賽道 / Themed Tracks**, holds five original themed tracks. They are open from the start, keep their own PB / stars / PB Ghost, and do not change the Championship unlock chain, 12-star tiers or ending.
+
+| Track | Theme | Laps | Lap length | Landmarks |
+| --- | --- | --- | --- | --- |
+| Harbor City Sprint 海港城市衝刺賽 | Harbor city | 2 | 922 m | breakwaters, container piers, cranes, lighthouses, skyline |
+| Jungle Canyon Run 叢林峽谷賽 | Jungle canyon | 2 | 945 m | canyon walls, jungle trees, waterfalls, green peaks |
+| Volcano Isle Loop 火山島環島賽 | Volcano island | 2 | 965 m | central volcano with lava and smoke, lava rocks, ash isles |
+| Sunset Coast Cruise 夕陽海岸巡航賽 | Sunset coast | 2 | 1006 m | sandstone cliffs, sea arches, palms, beach houses, headlands |
+| Glacier Drift 極地冰川漂移賽 | Polar glacier | 2 | 968 m | icebergs, ice floes, ice shelves, snow peaks |
+
+Each track has its own sky/water/fog profile, gate and buoy colors, race-intro accent and ambience mix. All scenery is visual-only and built from Three.js primitives (no downloaded assets); see `docs/V01116_THEMED_TRACKS.md`.
+
 ## Major V0.11 Systems
 
 - **V0.11.0 Race Game Loop** — Start, countdown, ordered gates, laps, finish, results, restart and Free Ride.
@@ -298,6 +312,7 @@ Race
 → Quality
 → Progression
 → Championship
+→ Themed tracks
 → Audio
 → Art Direction
 → PB Ghost

@@ -26,7 +26,13 @@
     'open-sea-circuit': Object.freeze({ id: 'open-sea-circuit', gateA: 0xff3b30, gateB: 0xffd334, glowA: 0x7b0904, glowB: 0x8e5700, buoy: 0xff4438, buoyGlow: 0x5e0804 }),
     'waikiki-offshore': Object.freeze({ id: 'waikiki-offshore', gateA: 0x18d6c3, gateB: 0xffe5a0, glowA: 0x08665c, glowB: 0x876225, buoy: 0xffa650, buoyGlow: 0x8e3804 }),
     'qixingtan-bluewater': Object.freeze({ id: 'qixingtan-bluewater', gateA: 0x5da9ff, gateB: 0xffb344, glowA: 0x184c99, glowB: 0x92500d, buoy: 0xf4b74c, buoyGlow: 0x734407 }),
-    'pacific-crown-final': Object.freeze({ id: 'pacific-crown-final', gateA: 0xb3a0ff, gateB: 0xffd65a, glowA: 0x4c2c97, glowB: 0x946017, buoy: 0xffd65a, buoyGlow: 0x8e5700 })
+    'pacific-crown-final': Object.freeze({ id: 'pacific-crown-final', gateA: 0xb3a0ff, gateB: 0xffd65a, glowA: 0x4c2c97, glowB: 0x946017, buoy: 0xffd65a, buoyGlow: 0x8e5700 }),
+    // V0.11.16 T17 themed tracks.
+    'harbor-city-sprint': Object.freeze({ id: 'harbor-city-sprint', gateA: 0xff7a1a, gateB: 0x2fd0ff, glowA: 0x8a3300, glowB: 0x0a5d80, buoy: 0xff7a1a, buoyGlow: 0x7a2e00 }),
+    'jungle-canyon-run': Object.freeze({ id: 'jungle-canyon-run', gateA: 0x7dff4a, gateB: 0xffc93c, glowA: 0x2a7a10, glowB: 0x8a5a00, buoy: 0xffc93c, buoyGlow: 0x6a4400 }),
+    'volcano-isle-loop': Object.freeze({ id: 'volcano-isle-loop', gateA: 0xff3d1f, gateB: 0xffb02e, glowA: 0x8a1400, glowB: 0x8a4a00, buoy: 0xff5a24, buoyGlow: 0x7a1a00 }),
+    'sunset-coast-cruise': Object.freeze({ id: 'sunset-coast-cruise', gateA: 0xff4f8b, gateB: 0xffd86b, glowA: 0x8a1640, glowB: 0x8a6010, buoy: 0xff8a5a, buoyGlow: 0x7a3010 }),
+    'glacier-drift': Object.freeze({ id: 'glacier-drift', gateA: 0x34d6ff, gateB: 0xff4fd8, glowA: 0x0a5f80, glowB: 0x7a1468, buoy: 0xff4fd8, buoyGlow: 0x6a0a5a })
   });
   function coursePalette(eventId) {
     return Object.prototype.hasOwnProperty.call(COURSE_PALETTES, eventId)

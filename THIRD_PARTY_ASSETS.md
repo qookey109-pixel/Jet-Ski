@@ -32,6 +32,10 @@ The browser-local Save/Recovery system explicitly excludes the stored Google Map
 
 The project selectively adapted MIT-licensed code/math/visual ideas from Token-Gremlin/natural-disasters. It did not import an external model, texture, music track or sample pack from ABYSSAL. Code attribution is recorded in `THIRD_PARTY_NOTICES.md`.
 
+### T17 themed-track scenery
+
+The harbor, jungle, volcano, sunset and glacier scenery in `src/rendering/themed-track-core.js` / `themed-track-runtime.js` is project-owned procedural content built from Three.js primitives (box, cylinder, cone, sphere, icosahedron, torus). No model, texture, HDRI or audio file was downloaded or added for T17, so no new third-party license entry is required.
+
 ## Current cosmetic status
 
 V0.11.10 Garage liveries recolor existing procedural craft materials and add only a tiny procedural Pacific Crown badge for the top reward. No downloaded livery texture is bundled.

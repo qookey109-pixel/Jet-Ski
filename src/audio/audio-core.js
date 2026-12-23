@@ -24,6 +24,12 @@
 
   function atmosphereProfile(worldMode, eventId) {
     if (eventId === 'pacific-crown-final') return { wind: 0.90, ocean: 0.95, warmth: 0.18, tension: 1.0 };
+    // V0.11.16 T17 themed-track ambience.
+    if (eventId === 'harbor-city-sprint') return { wind: 0.50, ocean: 0.58, warmth: 0.46, tension: 0.46 };
+    if (eventId === 'jungle-canyon-run') return { wind: 0.30, ocean: 0.44, warmth: 0.74, tension: 0.38 };
+    if (eventId === 'volcano-isle-loop') return { wind: 0.72, ocean: 0.82, warmth: 0.30, tension: 0.86 };
+    if (eventId === 'sunset-coast-cruise') return { wind: 0.40, ocean: 0.62, warmth: 0.94, tension: 0.22 };
+    if (eventId === 'glacier-drift') return { wind: 0.94, ocean: 0.54, warmth: 0.06, tension: 0.50 };
     if (worldMode === 'hawaii-coast') return { wind: 0.48, ocean: 0.66, warmth: 0.86, tension: 0.30 };
     if (worldMode === 'taiwan-coast') return { wind: 0.74, ocean: 0.70, warmth: 0.40, tension: 0.42 };
     if (worldMode === 'sun-moon-lake') return { wind: 0.28, ocean: 0.22, warmth: 0.62, tension: 0.18 };
