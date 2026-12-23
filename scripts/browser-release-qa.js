@@ -134,6 +134,10 @@ async function startRace(page) {
   const start = page.locator('[data-jr-screen="menu"] [data-jr-action="start"]').first();
   await start.waitFor({ state: 'visible', timeout: 10000 });
   await start.click();
+  // Main Menu Start Race opens Rider & Craft Select first.
+  const confirm = page.locator('[data-roster-screen] [data-roster-action="race"]');
+  await confirm.waitFor({ state: 'visible', timeout: 10000 });
+  await confirm.click();
   await page.waitForFunction(() => window.JETSKI_RACE_MANAGER && window.JETSKI_RACE_MANAGER.state.phase === 'racing', null, { timeout: 12000 });
 }
 

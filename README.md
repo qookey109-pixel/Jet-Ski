@@ -17,6 +17,7 @@ V0.11.16 provides a complete playable championship loop:
 ```text
 Start / How to Play
 → Race Select
+→ Rider & Craft Select
 → Countdown
 → Checkpoints
 → Laps
@@ -51,6 +52,7 @@ Waikīkī and Qixingtan race routes are materialized relative to the existing OS
 - **V0.11.8 Art Direction** — world-specific light/fog/exposure identities and lightweight instanced dressing.
 - **V0.11.9 PB Ghost** — browser-local course-relative Personal Best recording/replay and PB delta.
 - **V0.11.10 Garage** — championship-star cosmetic livery rewards.
+- **V0.11.16 Rider & Craft Select** — Start Race opens a rider/craft choice first: 5 original riders and 4 craft styles, visual-only (no physics, AI or scoring change).
 - **V0.11.11 Challenges** — eight persistent replay objectives/medals.
 - **V0.11.12 Onboarding** — first-run How to Play and player-status hub.
 - **V0.11.13 Race Presentation** — event intro, Victory/Podium presentation and P1–P4 recap.
@@ -169,6 +171,7 @@ Normal public/player pages use Traditional Chinese (`zh-Hant-TW`). Internal `?qa
 Start and Pause menus expose:
 
 - Race / Free Ride
+- Rider & Craft (also opened by Start Race)
 - Settings
 - Garage
 - Challenges
@@ -199,6 +202,7 @@ Backups may include:
 - Championship progression
 - PB Ghosts
 - Garage selection
+- Rider & Craft selection (kept on progress reset)
 - Challenges
 - onboarding state
 - Graphics/Audio preferences

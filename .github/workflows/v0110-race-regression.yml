@@ -54,6 +54,8 @@ jobs:
           node --check src/game/cosmetics-runtime.js
           node --check src/game/challenge-core.js
           node --check src/game/challenge-runtime.js
+          node --check src/game/roster-core.js
+          node --check src/game/roster-runtime.js
           node --check src/ui/race-ui.js
           node --check src/ui/onboarding-core.js
           node --check src/ui/onboarding-runtime.js

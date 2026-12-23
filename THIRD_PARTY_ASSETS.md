@@ -36,6 +36,8 @@ The project selectively adapted MIT-licensed code/math/visual ideas from Token-G
 
 V0.11.10 Garage liveries recolor existing procedural craft materials and add only a tiny procedural Pacific Crown badge for the top reward. No downloaded livery texture is bundled.
 
+V0.11.16 Rider & Craft Select is fully procedural: rider palettes recolor the existing T7 rider materials, helmet crests/scarf and craft floats/fin/spoiler/headlights are Three.js primitives, and the select-screen thumbnails are inline SVG drawn in `src/game/roster-runtime.js`. No new model, texture, font or audio asset is bundled.
+
 ## Candidate asset-production sources — NOT yet shipped
 
 ### 3d-asset-server discovery integration

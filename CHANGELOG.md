@@ -1,6 +1,7 @@
 # Changelog
 
 ## V0.11.16
+- Added Rider & Craft Select: Main Menu Start Race now opens a rider and craft choice before the race (spec flow: home → rider/craft → race). 5 original player riders (KAI, NALU, RIKO, ATLAS, SOL; CORAL/TIDE/MANGO stay AI rivals) recolor the existing T7 rider and add a small helmet crest or scarf; 4 craft styles (Wave Dart, Reef Cruiser, Storm Fin, Lagoon Hopper) rescale the T11/T16 player craft visual within 0.90–1.12 and add procedural floats, tail fin/spoiler or headlights tinted by the Garage livery accent. Visual-only: `ski` transform, physics, AI, checkpoints, scoring and save schema are unchanged; selection persists in `swimRing.roster.v01116` (Save Data preference). Restart / Race Again / Next Race keep the direct start. Browser Release QA and Traditional Chinese QA cover the new screen.
 - Added T10 visual-only race venue staging: striped start/finish water line, two side pylons and six countdown lights tied to the existing start countdown, with desktop/mobile budgets and no gameplay authority changes.
 - Added T9 start-presentation polish: compact race-event intro, shorter dwell and a bounded arcade countdown badge; WebKit 1280×720 / 844×390 visual QA guards course visibility without changing gameplay authority.
 - Added T8 award-presentation menu pass: engineering/debug HUD, physics/world/sea controls and mobile driving controls are hidden behind the public menu/pause/results presentation; desktop/mobile Browser QA guards the clean presentation.
