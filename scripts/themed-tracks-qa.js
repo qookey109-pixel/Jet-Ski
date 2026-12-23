@@ -214,7 +214,9 @@ async function run(engine, browserType, profile, viewport) {
     await prepare(context);
     const page = await context.newPage();
     captureErrors(page, r);
-    await page.goto(`${BASE}?qa=themed-${profile}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    // No ?qa= query: the Traditional Chinese player UI only loads on the normal player URL,
+    // and this QA checks the translated Themed Tracks menu.
+    await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await ready(page);
     await menuCheck(page, r);
     await page.locator(`[data-jr-screen="menu"] .jr-event-card[data-event-id="${TRACKS[0][0]}"]`).click();
