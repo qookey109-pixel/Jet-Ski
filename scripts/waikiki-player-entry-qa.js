@@ -48,6 +48,7 @@ async function main() {
     await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.locator('button[data-event-id="' + WAIKIKI + '"]').click({ timeout: 15000 });
     await page.locator('[data-jr-screen="menu"] [data-jr-action="start"]').first().click({ timeout: 15000 });
+    await page.locator('[data-roster-screen] [data-roster-action="race"]').click({ timeout: 15000 });
     const readPhase = () => page.evaluate(() => window.JETSKI_RACE_MANAGER?.state.phase);
     try {
       await page.waitForFunction(() => window.JETSKI_RACE_MANAGER?.state.phase === 'racing', null, { timeout: 18500 });

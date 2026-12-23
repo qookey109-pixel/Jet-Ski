@@ -225,6 +225,8 @@ async function run(engine, browserType, profile, viewport) {
     await menuCheck(page, r);
     await page.locator(`[data-jr-screen="menu"] .jr-event-card[data-event-id="${TRACKS[0][0]}"]`).click();
     await page.locator('[data-jr-screen="menu"] [data-jr-action="start"]').first().click();
+    // Main Menu Start Race opens Rider & Craft Select (#121) before the race.
+    await page.locator('[data-roster-screen] [data-roster-action="race"]').click({ timeout: 15000 });
     for (let i = 0; i < TRACKS.length; i++) {
       await playTrack(page, r, TRACKS[i][0], TRACKS[i][1], i);
       if (i < TRACKS.length - 1) await page.locator('[data-jr-screen="results"] button[data-next-event-id]').first().click();

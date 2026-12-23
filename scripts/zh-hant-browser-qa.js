@@ -127,6 +127,29 @@ async function verifyMenu(page, receipt, engine, profile) {
   receipt.screenshots.push(await shot(page, engine, profile, 'menu'));
 }
 
+async function verifyRoster(page, receipt, engine, profile) {
+  await page.locator('[data-jr-screen="menu"] [data-jr-action="start"]').first().click();
+  const text = await panelText(page, '[data-roster-screen].show .rcs-card');
+  recordPanel(receipt, 'rider-craft-select', text);
+  assert(text.includes('角色與載具') && text.includes('出賽'), `Rider & Craft Select title/action missing: ${cleanText(text)}`);
+  const layout = await page.evaluate(() => {
+    const card = document.querySelector('[data-roster-screen].show .rcs-card');
+    const race = document.querySelector('[data-roster-action="race"]');
+    const rect = card.getBoundingClientRect();
+    const raceRect = race.getBoundingClientRect();
+    return {
+      phase: window.JETSKI_RACE_MANAGER.state.phase,
+      cardInsideViewport: rect.top >= -1 && rect.left >= -1 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
+      raceVisible: raceRect.bottom <= innerHeight + 1 && raceRect.height >= 40
+    };
+  });
+  assert(layout.phase === 'menu', `Rider & Craft Select must not start the race: ${layout.phase}`);
+  assert(layout.cardInsideViewport && layout.raceVisible, `Rider & Craft Select layout: ${JSON.stringify(layout)}`);
+  receipt.screenshots.push(await shot(page, engine, profile, 'rider-craft-select'));
+  await page.locator('[data-roster-action="back"]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-roster-screen]').classList.contains('show'), null, { timeout: 3000 });
+}
+
 async function verifyControls(page, receipt, engine, profile) {
   // V0.11.14 intentionally moves Controls into the secondary More panel.
   // Exercise the same player-visible path instead of clicking the hidden original slot.
@@ -214,6 +237,7 @@ async function runDesktop(engine, browserType, fullPanels) {
     await ready(page);
     await verifyIdentity(page, receipt);
     await verifyMenu(page, receipt, engine, 'desktop');
+    await verifyRoster(page, receipt, engine, 'desktop');
     await verifyControls(page, receipt, engine, 'desktop');
     await verifyOnboarding(page, receipt, engine, 'desktop');
     await verifyQuality(page, receipt, engine, 'desktop');
@@ -248,6 +272,7 @@ async function runMobile() {
     await ready(page);
     await verifyIdentity(page, receipt);
     await verifyMenu(page, receipt, 'webkit', 'mobile-landscape');
+    await verifyRoster(page, receipt, 'webkit', 'mobile-landscape');
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(450);

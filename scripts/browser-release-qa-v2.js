@@ -197,10 +197,54 @@ async function bootCheck(page, r) {
   pass(r, 'ai/driving-personalities', styles);
 }
 
-async function startRace(page) {
+async function rosterSelect(page, r) {
+  const screen = page.locator('[data-roster-screen]');
+  await screen.waitFor({ state: 'visible', timeout: 10000 });
+  const phase = await page.evaluate(() => window.JETSKI_RACE_MANAGER.state.phase);
+  assert(phase === 'menu', 'Start Race must open Rider & Craft Select before the race: ' + phase);
+  await screen.locator('[data-roster-kind="rider"][data-roster-id="riko"]').click();
+  await screen.locator('[data-roster-kind="craft"][data-roster-id="storm-fin"]').click();
+  const picked = await page.evaluate(() => {
+    const roster = window.JETSKI_ROSTER;
+    const core = window.JETSKI_ROSTER_CORE;
+    const craft = ski.getObjectByName('V01116PlayerCraftT11');
+    const rider = ski.getObjectByName('V01116PlayerRiderT7');
+    const fin = craft.getObjectByName('RCSTailFin');
+    const scale = core.craftScale('storm-fin');
+    return {
+      selection: roster.selection,
+      saved: JSON.parse(localStorage.getItem(roster.storageKey)),
+      suit: riderMat.color.getHex() === core.RIDER_BY_ID.riko.suit,
+      helmet: riderHelmetMat.color.getHex() === core.RIDER_BY_ID.riko.helmet,
+      pods: rider.getObjectByName('RCSCrestPodL').visible,
+      fin: Boolean(fin && fin.visible),
+      craftScale: Math.abs(craft.scale.z - scale.z) < 1e-9 && Math.abs(craft.scale.x - scale.x) < 1e-9,
+      skiScale: ski.scale.x === 1 && ski.scale.y === 1 && ski.scale.z === 1,
+      shell: Boolean(craft.getObjectByName('V01116KenneyPWCShellT16'))
+    };
+  });
+  assert(picked.selection.riderId === 'riko' && picked.selection.craftId === 'storm-fin' &&
+    picked.saved.riderId === 'riko' && picked.saved.craftId === 'storm-fin' &&
+    picked.suit && picked.helmet && picked.pods && picked.fin && picked.craftScale && picked.skiScale && picked.shell,
+    'Rider & Craft Select mismatch: ' + JSON.stringify(picked));
+  pass(r, 'roster/select-before-race', picked);
+  await shot(page, r, 'rider-craft-select');
+  // Restore defaults so later visual checks keep their established baseline.
+  await screen.locator('[data-roster-kind="rider"][data-roster-id="kai"]').click();
+  await screen.locator('[data-roster-kind="craft"][data-roster-id="wave-dart"]').click();
+  await screen.locator('[data-roster-action="race"]').click();
+}
+
+async function startRace(page, r) {
   const start = page.locator('[data-jr-screen="menu"] [data-jr-action="start"]').first();
   await start.waitFor({ state: 'visible', timeout: 10000 });
   await start.click();
+  if (r) await rosterSelect(page, r);
+  else {
+    const confirm = page.locator('[data-roster-screen] [data-roster-action="race"]');
+    await confirm.waitFor({ state: 'visible', timeout: 10000 });
+    await confirm.click();
+  }
   await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'racing', null, { timeout: 12000 });
   const stable = await page.evaluate(() => {
     const original = window.__qaRacerVisuals;
@@ -610,7 +654,7 @@ async function runDesktop(engine, browserType) {
     await bootCheck(page, r);
     await shot(page, r, 'menu');
     await garageCheck(page, r, false);
-    await startRace(page);
+    await startRace(page, r);
     await driveAndBoost(page, r);
     await shot(page, r, 'race-motion');
     await championship(page, r);
@@ -655,7 +699,7 @@ async function runMobile(engine, browserType) {
     pass(r, 'mobile/landscape-profile', profile);
     await garageCheck(page, r, false);
 
-    await startRace(page);
+    await startRace(page, r);
     await page.waitForTimeout(450);
     const layout = await page.evaluate(() => {
       const hidden = selector => {
