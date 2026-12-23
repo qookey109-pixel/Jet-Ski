@@ -45,6 +45,8 @@ jobs:
         run: npm run test:hands-on-browser
       - name: Run Tropical Arcade visual QA
         run: npm run test:tropical-browser
+      - name: Run themed-track end-to-end QA
+        run: npm run test:themed-browser
       - name: Upload browser QA evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -75,5 +77,13 @@ jobs:
         with:
           name: v01116-tropical-arcade-qa
           path: artifacts/tropical-arcade-qa/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload themed-track evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v01116-themed-tracks-qa
+          path: artifacts/themed-tracks-qa/
           if-no-files-found: warn
           retention-days: 14

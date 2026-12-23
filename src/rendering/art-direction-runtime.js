@@ -51,7 +51,7 @@
     if('toneMappingExposure'in renderer)renderer.toneMappingExposure=THREE.MathUtils.lerp(renderer.toneMappingExposure,profile.exposure,t);
   }
 
-  function currentKey(){const event=Manager.selectedEvent||{};if(event.id==='pacific-crown-final')return'pacific-crown-final';return root.V097_WORLD_MODES&&root.V097_WORLD_MODES.mode||event.worldMode||'open-sea';}
+  function currentKey(){const event=Manager.selectedEvent||{};if(event.id==='pacific-crown-final')return'pacific-crown-final';if(Core.hasEventProfile&&Core.hasEventProfile(event.id))return event.id;return root.V097_WORLD_MODES&&root.V097_WORLD_MODES.mode||event.worldMode||'open-sea';}
   function tick(now){
     const key=currentKey();
     if(key!==lastKey){lastKey=key;const event=Manager.selectedEvent||{};activeProfile=Core.profileFor(key,event.id);updateDressing(activeProfile);lastDressingAt=now;}

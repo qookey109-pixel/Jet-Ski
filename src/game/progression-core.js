@@ -93,7 +93,131 @@
     })
   ]);
 
-  const EVENT_BY_ID = Object.freeze(EVENTS.reduce((map, event) => {
+  // V0.11.16 T17 themed tracks. Separate from the four-event Championship so its
+  // unlock chain, 12-star tiers and Pacific Crown ending stay exactly as accepted.
+  // All themed tracks are open from the start and run on the open-sea world mode;
+  // their scenery is visual-only (src/rendering/themed-track-*.js).
+  const THEMED_VERSION = 'V0.11.16-T17';
+  const THEMED_EVENTS = Object.freeze([
+    Object.freeze({
+      id: 'harbor-city-sprint',
+      name: 'Harbor City Sprint',
+      subtitle: 'Breakwater chicanes · 2 laps',
+      theme: 'harbor',
+      worldMode: 'open-sea',
+      seaState: 'calm',
+      laps: 2,
+      checkpointRadiusM: 16,
+      relative: false,
+      themed: true,
+      points: freezePoints([
+        { id: 'start', label: 'START / FINISH', x: 0, z: 130 },
+        { id: 'cp1', label: 'GATE 1', x: 92, z: 118 },
+        { id: 'cp2', label: 'GATE 2', x: 150, z: 52 },
+        { id: 'cp3', label: 'GATE 3', x: 104, z: -12 },
+        { id: 'cp4', label: 'GATE 4', x: 152, z: -86 },
+        { id: 'cp5', label: 'GATE 5', x: 70, z: -142 },
+        { id: 'cp6', label: 'GATE 6', x: -56, z: -126 },
+        { id: 'cp7', label: 'GATE 7', x: -136, z: -40 },
+        { id: 'cp8', label: 'GATE 8', x: -96, z: 70 }
+      ])
+    }),
+    Object.freeze({
+      id: 'jungle-canyon-run',
+      name: 'Jungle Canyon Run',
+      subtitle: 'Canyon switchbacks · 2 laps',
+      theme: 'jungle',
+      worldMode: 'open-sea',
+      seaState: 'calm',
+      laps: 2,
+      checkpointRadiusM: 16,
+      relative: false,
+      themed: true,
+      points: freezePoints([
+        { id: 'start', label: 'START / FINISH', x: -20, z: 160 },
+        { id: 'cp1', label: 'GATE 1', x: 70, z: 128 },
+        { id: 'cp2', label: 'GATE 2', x: 34, z: 54 },
+        { id: 'cp3', label: 'GATE 3', x: 112, z: -4 },
+        { id: 'cp4', label: 'GATE 4', x: 62, z: -92 },
+        { id: 'cp5', label: 'GATE 5', x: -38, z: -150 },
+        { id: 'cp6', label: 'GATE 6', x: -128, z: -82 },
+        { id: 'cp7', label: 'GATE 7', x: -72, z: 4 },
+        { id: 'cp8', label: 'GATE 8', x: -134, z: 82 }
+      ])
+    }),
+    Object.freeze({
+      id: 'volcano-isle-loop',
+      name: 'Volcano Isle Loop',
+      subtitle: 'Lava ring · 2 laps',
+      theme: 'volcano',
+      worldMode: 'open-sea',
+      seaState: 'normal',
+      laps: 2,
+      checkpointRadiusM: 16,
+      relative: false,
+      themed: true,
+      points: freezePoints([
+        { id: 'start', label: 'START / FINISH', x: 0, z: 150 },
+        { id: 'cp1', label: 'GATE 1', x: 112, z: 112 },
+        { id: 'cp2', label: 'GATE 2', x: 168, z: 8 },
+        { id: 'cp3', label: 'GATE 3', x: 118, z: -98 },
+        { id: 'cp4', label: 'GATE 4', x: 6, z: -164 },
+        { id: 'cp5', label: 'GATE 5', x: -110, z: -112 },
+        { id: 'cp6', label: 'GATE 6', x: -160, z: -6 },
+        { id: 'cp7', label: 'GATE 7', x: -104, z: 104 }
+      ])
+    }),
+    Object.freeze({
+      id: 'sunset-coast-cruise',
+      name: 'Sunset Coast Cruise',
+      subtitle: 'Golden-hour sweepers · 2 laps',
+      theme: 'sunset',
+      worldMode: 'open-sea',
+      seaState: 'calm',
+      laps: 2,
+      checkpointRadiusM: 16,
+      relative: false,
+      themed: true,
+      points: freezePoints([
+        { id: 'start', label: 'START / FINISH', x: 0, z: 104 },
+        { id: 'cp1', label: 'GATE 1', x: 118, z: 98 },
+        { id: 'cp2', label: 'GATE 2', x: 204, z: 38 },
+        { id: 'cp3', label: 'GATE 3', x: 178, z: -58 },
+        { id: 'cp4', label: 'GATE 4', x: 62, z: -100 },
+        { id: 'cp5', label: 'GATE 5', x: -72, z: -94 },
+        { id: 'cp6', label: 'GATE 6', x: -190, z: -44 },
+        { id: 'cp7', label: 'GATE 7', x: -182, z: 58 },
+        { id: 'cp8', label: 'GATE 8', x: -96, z: 108 }
+      ])
+    }),
+    Object.freeze({
+      id: 'glacier-drift',
+      name: 'Glacier Drift',
+      subtitle: 'Iceberg slalom · 2 laps',
+      theme: 'glacier',
+      worldMode: 'open-sea',
+      seaState: 'calm',
+      laps: 2,
+      checkpointRadiusM: 16,
+      relative: false,
+      themed: true,
+      points: freezePoints([
+        { id: 'start', label: 'START / FINISH', x: 0, z: 140 },
+        { id: 'cp1', label: 'GATE 1', x: 96, z: 104 },
+        { id: 'cp2', label: 'GATE 2', x: 64, z: 28 },
+        { id: 'cp3', label: 'GATE 3', x: 150, z: -30 },
+        { id: 'cp4', label: 'GATE 4', x: 96, z: -118 },
+        { id: 'cp5', label: 'GATE 5', x: -12, z: -96 },
+        { id: 'cp6', label: 'GATE 6', x: -106, z: -146 },
+        { id: 'cp7', label: 'GATE 7', x: -158, z: -48 },
+        { id: 'cp8', label: 'GATE 8', x: -98, z: 54 }
+      ])
+    })
+  ]);
+
+  const ALL_EVENTS = Object.freeze(EVENTS.concat(THEMED_EVENTS));
+
+  const EVENT_BY_ID = Object.freeze(ALL_EVENTS.reduce((map, event) => {
     map[event.id] = event;
     return map;
   }, {}));
@@ -104,6 +228,11 @@
 
   function getEvent(id) {
     return EVENT_BY_ID[id] || EVENTS[0];
+  }
+
+  function isThemed(id) {
+    const event = EVENT_BY_ID[id];
+    return Boolean(event && event.themed);
   }
 
   function transformRelativePoint(point, anchor, heading) {
@@ -137,6 +266,7 @@
       laps: event.laps,
       checkpointRadiusM: event.checkpointRadiusM,
       finale: Boolean(event.finale),
+      theme: event.theme || null,
       checkpoints
     };
   }
@@ -156,11 +286,11 @@
     const base = createProfile();
     if (!input || typeof input !== 'object') return base;
     const unlocked = Array.isArray(input.unlocked)
-      ? input.unlocked.filter(id => Boolean(EVENT_BY_ID[id]))
+      ? input.unlocked.filter(id => Boolean(EVENT_BY_ID[id]) && !isThemed(id))
       : [];
     if (!unlocked.includes(EVENTS[0].id)) unlocked.unshift(EVENTS[0].id);
     base.unlocked = [...new Set(unlocked)];
-    for (const event of EVENTS) {
+    for (const event of ALL_EVENTS) {
       const best = Number(input.bestTimes && input.bestTimes[event.id]);
       if (Number.isFinite(best) && best > 0) base.bestTimes[event.id] = best;
       const completions = Math.max(0, Math.floor(Number(input.completions && input.completions[event.id]) || 0));
@@ -173,6 +303,7 @@
   }
 
   function isUnlocked(profile, eventId) {
+    if (isThemed(eventId)) return true;
     const p = profile || createProfile();
     return Array.isArray(p.unlocked) && p.unlocked.includes(eventId);
   }
@@ -203,7 +334,7 @@
     p.stars[event.id] = Math.max(p.stars[event.id] || 0, starsEarned);
 
     const index = EVENTS.findIndex(item => item.id === event.id);
-    const next = EVENTS[index + 1];
+    const next = index >= 0 ? EVENTS[index + 1] : null;
     let unlockedEventId = null;
     if (next && !p.unlocked.includes(next.id)) {
       p.unlocked.push(next.id);
@@ -213,6 +344,11 @@
   }
 
   function nextEventId(profile, currentId) {
+    if (isThemed(currentId)) {
+      const themedIndex = THEMED_EVENTS.findIndex(item => item.id === currentId);
+      const nextThemed = THEMED_EVENTS[themedIndex + 1];
+      return nextThemed ? nextThemed.id : null;
+    }
     const p = sanitizeProfile(profile);
     const index = EVENTS.findIndex(item => item.id === currentId);
     for (let i = index + 1; i < EVENTS.length; i++) {
@@ -241,8 +377,12 @@
     VERSION,
     PROFILE_VERSION,
     EVENTS,
+    THEMED_VERSION,
+    THEMED_EVENTS,
+    ALL_EVENTS,
     EVENT_BY_ID,
     getEvent,
+    isThemed,
     transformRelativePoint,
     buildCourse,
     createProfile,

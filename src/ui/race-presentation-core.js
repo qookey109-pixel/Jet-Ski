@@ -8,7 +8,13 @@
     open: Object.freeze({ accent: '#8fe9ff', glow: 'rgba(78,210,255,.24)' }),
     hawaii: Object.freeze({ accent: '#ffd38a', glow: 'rgba(255,178,74,.22)' }),
     taiwan: Object.freeze({ accent: '#bce8ff', glow: 'rgba(116,190,255,.22)' }),
-    final: Object.freeze({ accent: '#ffe08a', glow: 'rgba(255,194,67,.30)' })
+    final: Object.freeze({ accent: '#ffe08a', glow: 'rgba(255,194,67,.30)' }),
+    // V0.11.16 T17 themed tracks.
+    harbor: Object.freeze({ accent: '#ffb062', glow: 'rgba(255,122,26,.26)' }),
+    jungle: Object.freeze({ accent: '#a8ff7a', glow: 'rgba(125,255,74,.22)' }),
+    volcano: Object.freeze({ accent: '#ff8a5c', glow: 'rgba(255,61,31,.30)' }),
+    sunset: Object.freeze({ accent: '#ffb0c8', glow: 'rgba(255,79,139,.26)' }),
+    glacier: Object.freeze({ accent: '#9fe9ff', glow: 'rgba(52,214,255,.26)' })
   });
 
   function finite(value, fallback) {
@@ -34,7 +40,8 @@
     const eventId = safeText(e.id, 'open-sea-circuit', 48);
     const worldMode = safeText(e.worldMode, 'open-sea', 32);
     const finale = Boolean(e.finale) || eventId === 'pacific-crown-final';
-    const key = finale ? 'final' : worldMode === 'hawaii-coast' ? 'hawaii' : worldMode === 'taiwan-coast' ? 'taiwan' : 'open';
+    const theme = typeof e.theme === 'string' && Object.prototype.hasOwnProperty.call(ACCENTS, e.theme) && !['open', 'hawaii', 'taiwan', 'final'].includes(e.theme) ? e.theme : '';
+    const key = finale ? 'final' : theme ? theme : worldMode === 'hawaii-coast' ? 'hawaii' : worldMode === 'taiwan-coast' ? 'taiwan' : 'open';
     return {
       id: eventId,
       name: safeText(e.name, 'Open Sea Circuit', 64),

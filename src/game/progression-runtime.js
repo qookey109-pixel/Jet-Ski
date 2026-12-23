@@ -14,6 +14,11 @@
   let profile = Core.createProfile();
   let selectedId = Core.EVENTS[0].id;
   let lastOutcome = null;
+  // V0.11.16 T17: the menu shows either the Championship or the themed tracks.
+  const THEMED = Array.isArray(Core.THEMED_EVENTS) ? Core.THEMED_EVENTS : [];
+  const THEME_ICONS = Object.freeze({ harbor: '⚓', jungle: '🌿', volcano: '🌋', sunset: '🌅', glacier: '🧊' });
+  function isThemedId(id) { return typeof Core.isThemed === 'function' && Core.isThemed(id); }
+  let view = 'championship';
 
   function loadProfile() {
     try {
@@ -56,7 +61,13 @@
     .jr-ending-tier{font-size:18px;font-weight:950;color:#aef4ff;margin:12px 0}
     .jr-ending-stats{font-size:13px;line-height:1.8;opacity:.76;margin:20px 0 26px}
     .jr-ending-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-    @media(max-width:720px){.jr-event-select{grid-template-columns:1fr}.jr-event-card{min-height:82px}.jr-event-sub{min-height:0}.jr-ending-card{padding:30px 20px}}
+    .jr-track-tabs{display:flex;gap:6px;margin:0 0 -8px}
+    .jr-track-tab{appearance:none;flex:0 0 auto;min-height:28px;padding:0 12px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.05);color:#dff7ff;font-size:11px;font-weight:900;letter-spacing:.04em;cursor:pointer}
+    .jr-track-tab[aria-selected="true"]{border-color:#72e9ff;background:linear-gradient(145deg,rgba(28,175,227,.28),rgba(76,104,255,.14));color:#fff}
+    .jr-event-select.themed{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .jr-event-card.themed{background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.035))}
+    @media(orientation:landscape) and (max-height:420px){.jr-track-tabs{gap:5px;margin:0 0 -2px}.jr-track-tab{min-height:22px;padding:0 9px;font-size:9.5px}}
+    @media(max-width:720px){.jr-event-select{grid-template-columns:1fr}.jr-event-select.themed{grid-template-columns:1fr}.jr-event-card{min-height:82px}.jr-event-sub{min-height:0}.jr-ending-card{padding:30px 20px}}
   `;
   document.head.appendChild(style);
 
@@ -69,10 +80,28 @@
 
   const tourStatus = document.createElement('div');
   tourStatus.className = 'jr-tour-status';
+  const trackTabs = document.createElement('div');
+  trackTabs.className = 'jr-track-tabs';
+  trackTabs.setAttribute('role', 'tablist');
+  trackTabs.setAttribute('aria-label', 'track groups');
+  const tabButtons = {};
+  for (const [id, label] of [['championship', 'Championship'], ['themed', 'Themed Tracks']]) {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'jr-track-tab';
+    tab.dataset.trackView = id;
+    tab.setAttribute('role', 'tab');
+    tab.textContent = label;
+    tab.addEventListener('click', () => setView(id));
+    tabButtons[id] = tab;
+    if (id === 'themed' && !THEMED.length) tab.style.display = 'none';
+    trackTabs.appendChild(tab);
+  }
   const eventSelect = document.createElement('div');
   eventSelect.className = 'jr-event-select';
   eventSelect.setAttribute('aria-label', 'race selection');
   if (menuCard && menuActions) {
+    menuCard.insertBefore(trackTabs, menuActions);
     menuCard.insertBefore(tourStatus, menuActions);
     menuCard.insertBefore(eventSelect, menuActions);
   }
@@ -116,25 +145,40 @@
     if (subtitle) subtitle.textContent = `${event.subtitle}. ${event.laps} lap${event.laps === 1 ? '' : 's'} against three rivals. Finish to progress; place higher to earn more stars.`;
   }
 
+  function setView(next) {
+    view = next === 'themed' && THEMED.length ? 'themed' : 'championship';
+    renderCards();
+  }
+
   function renderCards() {
     if (!eventSelect) return;
     eventSelect.innerHTML = '';
-    const completed = Core.EVENTS.filter(event => (profile.completions[event.id] || 0) > 0).length;
-    const stars = Core.totalStars(profile);
-    tourStatus.textContent = `Championship ${completed} / ${Core.EVENTS.length} · ★${stars}/${Core.EVENTS.length * 3} · ${Core.championshipTier(profile)}`;
+    const themedView = view === 'themed';
+    for (const [id, tab] of Object.entries(tabButtons)) tab.setAttribute('aria-selected', String(id === view));
+    eventSelect.classList.toggle('themed', themedView);
+    eventSelect.dataset.trackView = view;
+    if (themedView) {
+      const done = THEMED.filter(event => (profile.completions[event.id] || 0) > 0).length;
+      const themedStars = THEMED.reduce((sum, event) => sum + (profile.stars[event.id] || 0), 0);
+      tourStatus.textContent = `Themed Tracks ${done} / ${THEMED.length} · ★${themedStars}/${THEMED.length * 3}`;
+    } else {
+      const completed = Core.EVENTS.filter(event => (profile.completions[event.id] || 0) > 0).length;
+      const stars = Core.totalStars(profile);
+      tourStatus.textContent = `Championship ${completed} / ${Core.EVENTS.length} · ★${stars}/${Core.EVENTS.length * 3} · ${Core.championshipTier(profile)}`;
+    }
 
-    for (const event of Core.EVENTS) {
+    for (const event of themedView ? THEMED : Core.EVENTS) {
       const unlocked = Core.isUnlocked(profile, event.id);
       const selected = event.id === selectedId;
       const eventStars = profile.stars[event.id] || 0;
       const best = profile.bestTimes[event.id];
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `jr-event-card${selected ? ' selected' : ''}${event.finale ? ' finale' : ''}`;
+      button.className = `jr-event-card${selected ? ' selected' : ''}${event.finale ? ' finale' : ''}${event.themed ? ' themed' : ''}`;
       button.disabled = !unlocked;
       button.dataset.eventId = event.id;
       button.innerHTML = `
-        <div class="jr-event-name">${event.finale ? '🏆 ' : ''}${unlocked ? '' : '🔒 '}${event.name}</div>
+        <div class="jr-event-name">${event.finale ? '🏆 ' : ''}${event.theme && THEME_ICONS[event.theme] ? THEME_ICONS[event.theme] + ' ' : ''}${unlocked ? '' : '🔒 '}${event.name}</div>
         <div class="jr-event-sub">${event.subtitle}</div>
         <div class="jr-event-meta"><span>${unlocked ? `★${eventStars}/3` : 'LOCKED'}</span><span>PB ${formatBest(best)}</span></div>`;
       button.addEventListener('click', () => selectEvent(event.id));
@@ -206,6 +250,7 @@
     const id = event && event.detail && event.detail.eventId;
     if (id && Core.EVENT_BY_ID[id]) {
       selectedId = id;
+      view = isThemedId(id) ? 'themed' : 'championship';
       persist();
       renderCards();
     }
@@ -225,6 +270,7 @@
       });
       profile = recorded.profile;
       selectedId = detail.eventId;
+      view = isThemedId(selectedId) ? 'themed' : 'championship';
       lastOutcome = {
         eventId: detail.eventId,
         placement,
@@ -240,6 +286,7 @@
 
   loadProfile();
   if (!Core.isUnlocked(profile, selectedId)) selectedId = Core.EVENTS[0].id;
+  view = isThemedId(selectedId) ? 'themed' : 'championship';
   Manager.selectEvent(selectedId);
   renderCards();
 
@@ -253,6 +300,8 @@
     get selectedId() { return selectedId; },
     selectEvent,
     renderCards,
+    setView,
+    get view() { return view; },
     showEnding,
     hideEnding,
     storageKey: PROFILE_KEY,
@@ -260,6 +309,7 @@
     resetProfile() {
       profile = Core.createProfile();
       selectedId = Core.EVENTS[0].id;
+      view = 'championship';
       lastOutcome = null;
       hideEnding();
       persist();

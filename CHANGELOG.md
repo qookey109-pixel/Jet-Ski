@@ -1,6 +1,7 @@
 # Changelog
 
 ## V0.11.16
+- Added T17 themed tracks: Harbor City Sprint, Jungle Canyon Run, Volcano Isle Loop, Sunset Coast Cruise and Glacier Drift in a new Themed Tracks menu tab. Each is a 922–1006 m open-sea lap with its own procedural visual-only landmarks, sky/water profile, gate palette, intro accent and ambience. Themed results keep PB/stars/Ghost but never change the four-event Championship unlock chain, stars or ending. No external assets were added.
 - Added T10 visual-only race venue staging: striped start/finish water line, two side pylons and six countdown lights tied to the existing start countdown, with desktop/mobile budgets and no gameplay authority changes.
 - Added T9 start-presentation polish: compact race-event intro, shorter dwell and a bounded arcade countdown badge; WebKit 1280×720 / 844×390 visual QA guards course visibility without changing gameplay authority.
 - Added T8 award-presentation menu pass: engineering/debug HUD, physics/world/sea controls and mobile driving controls are hidden behind the public menu/pause/results presentation; desktop/mobile Browser QA guards the clean presentation.
