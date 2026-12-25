@@ -40,6 +40,8 @@ async function check() {
     });
     await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
     await page.locator('[data-jr-screen="menu"] [data-jr-action="start"]').first().tap();
+    // Start Race opens the rider and craft choice first.
+    await page.locator('[data-roster-screen] [data-roster-action="race"]').tap();
     await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'racing');
     const pause = page.locator('[data-jr-action="pause"]');
     const resume = page.locator('[data-jr-screen="pause"] [data-jr-action="resume"]').first();
@@ -75,6 +77,7 @@ async function check() {
     const cdp = await page.context().newCDPSession(page);
     const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
     const point = async (name, id) => {
+      await page.locator('#' + name).waitFor({ state: 'visible', timeout: 10000 });
       const b = await page.locator('#' + name).boundingBox();
       assert.ok(b && b.width > 24);
       return { id, x: b.x + b.width / 2 + 11, y: b.y + b.height / 2 };

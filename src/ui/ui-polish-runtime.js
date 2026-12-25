@@ -34,6 +34,8 @@
     .uip-map{top:calc(10px + var(--jr-safe-top,0px));right:calc(12px + var(--jr-safe-right,0px));width:124px;height:124px;border-radius:18px;border:1px solid rgba(255,255,255,.28);background:rgba(3,24,40,.50)}
     .uip-map canvas{width:100%;height:100%;display:block}
     body.v01114-compact-landscape .uip-map{width:96px;height:96px;border-radius:14px}
+    .jr-ui .jr-btn.jr-touch-pause{right:calc(144px + var(--jr-safe-right,0px));top:calc(10px + var(--jr-safe-top,0px))}
+    body.v01114-compact-landscape .jr-ui .jr-btn.jr-touch-pause{right:calc(116px + var(--jr-safe-right,0px))}
     .uip-pointer{top:42%;padding:8px 13px;border-radius:999px;background:rgba(255,211,52,.95);color:#1b2530;font-weight:1000;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .15s}
     .uip-pointer.left{left:calc(14px + var(--jr-safe-left,0px))}.uip-pointer.right{right:calc(14px + var(--jr-safe-right,0px))}
     .uip-pointer.show{opacity:1}
@@ -156,6 +158,12 @@
   });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMore(); });
   root.addEventListener('resize', () => closeMore());
+
+  // The race clock is wall time, so a call or an app switch would otherwise cost the race.
+  document.addEventListener('visibilitychange', () => {
+    const race = root.JETSKI_RACE_MANAGER;
+    if (document.hidden && race && race.state.phase === 'racing') race.pauseRace();
+  });
 
   // ------------------------------------------------- course map + pointer ----
   const map = document.createElement('div');

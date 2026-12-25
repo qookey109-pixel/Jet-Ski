@@ -40,6 +40,7 @@ assert(/GAS/.test(Onboarding.hintsForMode('touch').steer));
 const runtime = read('src/ui/ui-polish-runtime.js');
 assert(!/ski\.(position|rotation)\.(x|y|z)\s*=[^=]/.test(runtime), 'UI must not move the craft');
 assert(/WebGL/.test(read('src/main.js')) && /showBootError/.test(read('src/main.js')), 'a browser without WebGL must see a message');
+assert(/visibilitychange[\s\S]{0,220}pauseRace\(\)/.test(runtime), 'leaving the page must pause the race');
 const html = read('index.html');
 assert(html.indexOf('./src/game/roster-runtime.js') < html.indexOf('./src/ui/ui-polish-runtime.js'));
 console.log('V0.11.16 UI polish PASS');
