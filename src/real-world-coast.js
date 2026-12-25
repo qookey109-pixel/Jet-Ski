@@ -198,6 +198,17 @@
     throw lastError || new Error('Coastline unavailable');
   }
 
+  // A plain east-facing crescent bay around the origin, listed south to north like an OSM
+  // coastline (land left, water right). Not map data: it stands in when no real coastline can
+  // be loaded, so a race on that coast can always start.
+  function simplifiedBay() {
+    const points = [];
+    for (let i = -40; i <= 40; i++) {
+      points.push({ x: -320 + Math.pow(i / 40, 2) * 500 + Math.sin(i * 1.7) * 12, z: -i * 60 });
+    }
+    return [{ sourceId: 'simplified-bay', points }];
+  }
+
   function disposeCoastVisuals(group) {
     const geometries = new Set(), materials = new Set();
     group.traverse(node => {
@@ -220,7 +231,7 @@
     nearestCoast,
     isWaterSide,
     buildOverpassQuery,
-    CACHE_FRESH_MS, ENDPOINT_TIMEOUT_MS, validatedCoastlines, readCachedCoast, loadCoastData, disposeCoastVisuals
+    CACHE_FRESH_MS, ENDPOINT_TIMEOUT_MS, validatedCoastlines, readCachedCoast, loadCoastData, simplifiedBay, disposeCoastVisuals
   };
 
   root.REAL_WORLD_COAST = api;

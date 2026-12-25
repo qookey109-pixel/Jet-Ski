@@ -179,6 +179,7 @@ for (const event of Core.EVENTS) {
 const shores = {
   'waikiki-offshore': [waikiki],
   'qixingtan-bluewater': [[0, 0], [12, 500], [40, 300], [70, -400], [25, 900]].map(([jag, bend]) => crescent(jag, bend))
+    .concat([Coast.simplifiedBay()])
 };
 for (const [id, coasts] of Object.entries(shores)) {
   const event = Core.getEvent(id);
@@ -198,6 +199,9 @@ for (const [id, coasts] of Object.entries(shores)) {
   });
 }
 assert.equal(CoastRoute.resolve(Core.getEvent('waikiki-offshore').points, [], {}), null);
+// Qixingtan races on this bay when the map servers do not answer: water in front of the beach.
+assert(Coast.isWaterSide({ x: 0, z: 0 }, Coast.simplifiedBay(), 2.5, 1200));
+assert(!Coast.isWaterSide({ x: -600, z: 0 }, Coast.simplifiedBay(), 2.5, 1200));
 
 // The shore guard no longer sees land in the middle of the bay beyond a shore corner.
 for (let x = -900; x <= 200; x += 10) for (let z = 300; z <= 900; z += 50) {
