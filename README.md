@@ -130,11 +130,12 @@ The development server prints a local URL. Open it in a browser.
 ## Production
 
 ```bash
+npm ci
 npm run build
 npm run preview
 ```
 
-`npm run build` creates `dist/`.
+`npm run build` creates `dist/`. It combines and minifies the scripts listed in `index.html` into `dist/bundle/` (see `docs/LOAD_PERFORMANCE.md`). The only build dependency is the pinned `terser` minifier; nothing from npm ships to players.
 
 The CI delivery gate checks the generated production asset graph and starts the repository static server against `dist/` for HTTP smoke verification.
 

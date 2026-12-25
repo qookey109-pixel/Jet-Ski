@@ -26,6 +26,7 @@
 - Added short-landscape menu compaction for title, selected-event copy and race cards without changing Progression or race rules.
 - Isolated external Overpass availability and the remote `waternormals.jpg` dependency only inside deterministic Browser Release QA; production coastline/Ocean sources remain unchanged.
 - Preserved the accepted **V0.10.4** physics/performance baseline and existing Safari GPU safety budget.
+- Production build now combines and minifies the start scripts, loads scenery and translation in one parallel file, and loads the `?accept=1` helper only on request. Source files, script order and `file://` launch are unchanged. See `docs/LOAD_PERFORMANCE.md`.
 
 ## V0.11.15
 - Added Save / Recovery export, import and reset flows for explicit browser-local game-data allowlists.
