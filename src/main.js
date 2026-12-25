@@ -19,7 +19,27 @@ scene.background = new THREE.Color(0x8edcff);
 scene.fog = new THREE.Fog(0x8edcff, 80, 360);
 
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 1000);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// Without WebGL the page would stay an empty blue screen, so say what is wrong instead.
+function showBootError(message) {
+  const el = document.querySelector('#boot-error');
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = false;
+}
+const renderer = (() => {
+  try {
+    return new THREE.WebGLRenderer({ antialias: true });
+  } catch (error) {
+    showBootError('這個瀏覽器無法使用 3D 繪圖（WebGL），所以遊戲開不起來。請改用最新版的 Safari 或 Chrome，或在瀏覽器設定開啟硬體加速後重新整理。');
+    throw error;
+  }
+})();
+let contextLostTimer = 0;
+renderer.domElement.addEventListener('webglcontextlost', () => {
+  clearTimeout(contextLostTimer);
+  contextLostTimer = setTimeout(() => showBootError('3D 畫面中斷了，請重新整理頁面。已儲存的進度不會消失。'), 4000);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => clearTimeout(contextLostTimer));
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;

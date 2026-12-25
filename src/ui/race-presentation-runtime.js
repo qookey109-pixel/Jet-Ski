@@ -123,7 +123,7 @@
     if (resultKicker) resultKicker.textContent = presentation.kicker;
     if (resultTitle) resultTitle.textContent = presentation.headline;
     placementEl.textContent = presentation.label;
-    eventEl.textContent = `${identity.name}${identity.finale ? ' · PACIFIC CROWN FINAL' : ''}`;
+    eventEl.textContent = identity.name;
     renderStandings(standings);
   }
 
