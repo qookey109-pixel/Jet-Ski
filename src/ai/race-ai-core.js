@@ -22,8 +22,9 @@
   // Rivals never go faster than the standard player craft can (GAME_CONFIG.physics.maxSpeed).
   const RACECRAFT = Object.freeze({
     topSpeedMps: 36,
-    launchAccel: 8.5,
+    launchAccel: 9.5,
     cruiseAccel: 2.8,
+    chaseAccelGain: 1.1,
     brakeDecel: 13,
     maxYawRate: 1.5,
     craftLengthM: 3.6,
@@ -86,7 +87,7 @@
   // Opening race is gentler and the final is harder; every other course is neutral.
   function coursePace(course) {
     if (course && course.finale) return 1.07;
-    return course && course.id === 'open-sea-circuit' ? 0.95 : 1;
+    return course && course.id === 'open-sea-circuit' ? 0.97 : 1;
   }
 
   // In the opening race the rivals also wait for the player a little earlier, in the final
@@ -177,6 +178,9 @@
         if (ahead < RACECRAFT.craftLengthM + 2.4 && width < RACECRAFT.craftWidthM * 0.8) {
           out.ceiling = Math.min(out.ceiling, Math.max(3, otherSpeed + 0.6));
         }
+      } else if (ahead < 0 && closing < -5 && ahead > closing * 1.3 && width < RACECRAFT.craftWidthM + 0.5) {
+        // Someone much faster is about to run into the stern: clear the lane, do not defend.
+        out.steer += (width > 0.15 ? -Math.sign(lateral) : style.passSide) * 0.45;
       } else if (ahead < -RACECRAFT.craftLengthM && ahead > -20 && closing < 0.8 && width < 7 && width > 0.8) {
         // Someone is lining up a pass: cover that side, once, without weaving.
         out.steer += Math.sign(lateral) * 0.09 * style.guard;
@@ -260,9 +264,13 @@
 
     const top = RACECRAFT.topSpeedMps;
     let goal = agent.speedMps * paceFactor(agent.styleId, headingError, course.seaState);
+    let chase = 0;
     if (style) {
       const me = Array.isArray(field) ? field.find(item => item && item.id === 'player') : null;
       const gap = me && Number.isFinite(me.distanceM) ? courseDistanceM(agent, course) - me.distanceM : 0;
+      // Left behind by the player, off the line above all: dig in, on the straight only and
+      // never above the top speed.
+      chase = Math.abs(headingError) < 0.35 ? smooth01((-gap - 5) / 18) : 0;
       agent.assist += (paceAssist(style.id, gap + courseEaseM(course), me && me.paceMps) - agent.assist) * (1 - Math.exp(-0.9 * dt));
       // Slow, repeatable ebb and flow so rivals trade places among themselves.
       const form = 1 + 0.022 * Math.sin(agent.distanceTravelledM / 145 + style.cut * 9);
@@ -288,7 +296,8 @@
     goal = Math.min(goal, traffic.ceiling, top);
 
     const ratio = clamp(agent.currentSpeedMps / top, 0, 1);
-    const accel = RACECRAFT.launchAccel + (RACECRAFT.cruiseAccel - RACECRAFT.launchAccel) * ratio;
+    const accel = (RACECRAFT.launchAccel + (RACECRAFT.cruiseAccel - RACECRAFT.launchAccel) * ratio)
+      * (1 + RACECRAFT.chaseAccelGain * chase);
     agent.currentSpeedMps += clamp(goal - agent.currentSpeedMps, -RACECRAFT.brakeDecel * dt, accel * dt);
   }
 

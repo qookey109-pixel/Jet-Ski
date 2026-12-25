@@ -9,10 +9,12 @@
   const VERSION = 'V0.11.5';
   // Cruise speeds sit just under what a good player averages with Boost (about 32 m/s of a
   // 36 m/s top speed). The core adapts them to the race; see docs/V01116_RIVAL_RACECRAFT.md.
+  // The player starts on the centre line, so no rival stands in that lane or in front of the
+  // chase camera.
   const configs = [
-    { id: 'coral', name: 'CORAL', speedMps: 32.8, steeringResponse: 2.8, color: 0xff6b6b, trim: 0xffdfb0, helmet: 0x963a45, lane: -6.4 },
-    { id: 'tide', name: 'TIDE', speedMps: 34.2, steeringResponse: 3.0, color: 0x67e8f9, trim: 0xe5faff, helmet: 0x246780, lane: 0 },
-    { id: 'mango', name: 'MANGO', speedMps: 31.0, steeringResponse: 2.65, color: 0xffc857, trim: 0x233a4d, helmet: 0xf0a423, lane: 6.4 }
+    { id: 'coral', name: 'CORAL', speedMps: 32.8, steeringResponse: 2.8, color: 0xff6b6b, trim: 0xffdfb0, helmet: 0x963a45, lane: -4.2 },
+    { id: 'tide', name: 'TIDE', speedMps: 34.2, steeringResponse: 3.0, color: 0x67e8f9, trim: 0xe5faff, helmet: 0x246780, lane: 4.2 },
+    { id: 'mango', name: 'MANGO', speedMps: 31.0, steeringResponse: 2.65, color: 0xffc857, trim: 0x233a4d, helmet: 0xf0a423, lane: -8.4 }
   ];
 
   const group = new THREE.Group();

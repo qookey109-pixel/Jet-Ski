@@ -1,6 +1,7 @@
 // V0.10.5 reduced-order horizontal-plane marine dynamics for 9-Point Plus only.
 // V0.10.3/3.1 keep accepted Yaw source-of-truth + identity caching, V0.10.4 adds Surge,
 // and V0.10.5 promotes accepted Sway through the same cached Planar config.
+// V0.11.16 adds the launch surge; see docs/V01116_LAUNCH_SURGE.md.
 (function (root) {
   'use strict';
 
@@ -37,6 +38,13 @@
     yawLinearDamping: 0.88,
     yawInertiaKgM2: 165
   });
+
+  const REFERENCE_FPS = 60;
+
+  // 1 off the line, 0 once the craft is up to speed.
+  function launchShare(speedMps, fadeStart, fadeEnd) {
+    return 1 - smoothstepRange(Number(speedMps) || 0, finiteOr(fadeStart, 0), finiteOr(fadeEnd, 0));
+  }
 
   function resolvePlanarDynamicsConfig(runtimeRoot, fallback) {
     const base = Object.assign({}, DEFAULTS, fallback || {});
@@ -148,6 +156,20 @@
       o.maxSurgeAcceleration
     );
 
+    // The filter above only sees one frame's worth of engine push, so it passes on about 8% of
+    // it at 60 fps, 16% at 30 fps and 4% at 120 fps. Off the line the 60 fps share is used at
+    // every frame rate and the launch surge goes straight to the hull. Above the surge range
+    // nothing changes, except that a fast display is no longer slower than 60 fps.
+    const launch = clamp(Number(input.launch) || 0, 0, 1);
+    let drive = surgeAcceleration;
+    if (input.launchReady && drive > 0 && safeDt > 0) {
+      const steady = clamp((commandU - u) / (safeDt * REFERENCE_FPS) * surgeResponse, 0, o.maxSurgeAcceleration);
+      drive = Math.max(drive, steady);
+      drive += (steady - drive) * launch;
+    }
+    const launchAcceleration = launch * Math.max(0, Number(input.launchSurge) || 0);
+    drive += launchAcceleration;
+
     const turnCoupling = clamp(u * r * o.swayYawCoupling, -3.2, 3.2);
     const swayAcceleration = clamp(
       (commandV - v) * swayResponse
@@ -177,10 +199,11 @@
     }
 
     return {
-      u: clamp(u + surgeAcceleration * safeDt, 0, maxSpeed),
+      u: clamp(u + drive * safeDt, 0, maxSpeed),
       v: clamp(v + swayAcceleration * safeDt, -slipMax, slipMax),
       r: clamp(r + yawAcceleration * safeDt, -o.maxYawRate, o.maxYawRate),
-      surgeAcceleration,
+      surgeAcceleration: drive,
+      launchAcceleration,
       swayAcceleration,
       yawAcceleration,
       commandU,
@@ -195,6 +218,7 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       DEFAULTS,
+      launchShare,
       resolvePlanarDynamicsConfig,
       resolveYawDynamicsConfig,
       createIdentityConfigCache,
@@ -223,6 +247,7 @@
     v: 0,
     r: 0,
     surgeAcceleration: 0,
+    launchAcceleration: 0,
     swayAcceleration: 0,
     yawAcceleration: 0,
     commandU: 0,
@@ -250,6 +275,7 @@
     state.v = Number.isFinite(lateralSlip) ? lateralSlip : 0;
     state.r = Number.isFinite(commandR) ? commandR : 0;
     state.surgeAcceleration = 0;
+    state.launchAcceleration = 0;
     state.swayAcceleration = 0;
     state.yawAcceleration = 0;
     state.turnCoupling = 0;
@@ -297,11 +323,18 @@
     }
 
     const resolvedPlanar = getRuntimePlanarConfig();
+    // Throttle only: braking, coasting, reverse and jumps keep their own behaviour. Boost
+    // brings its own push, so it takes over half of the surge instead of doubling it.
+    const pushing = Boolean(input.gas) && !input.brake;
+    const boosting = Boolean(root.JETSKI_BOOST && root.JETSKI_BOOST.state.active);
     const next = stepPlanarState(state, {
       commandSurge: speed,
       commandSway: lateralSlip,
       commandYawRate: commandR,
       brakeHeld: Boolean(input.brake),
+      launchReady: pushing,
+      launch: pushing ? launchShare(state.u, physics.launchSurgeFadeStart, physics.launchSurgeFadeEnd) : 0,
+      launchSurge: physics.launchSurge * throttleValue * (boosting ? 0.5 : 1),
       maxSpeed: physics.maxSpeed,
       slipMax: physics.slipMax,
       momentAuthority,
@@ -324,6 +357,7 @@
     state.v = next.v;
     state.r = next.r;
     state.surgeAcceleration = next.surgeAcceleration;
+    state.launchAcceleration = next.launchAcceleration;
     state.swayAcceleration = next.swayAcceleration;
     state.yawAcceleration = next.yawAcceleration;
     state.commandU = next.commandU;
