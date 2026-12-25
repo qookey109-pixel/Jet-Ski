@@ -55,7 +55,7 @@
       z: finite(c.z, 0),
       yaw: finite(c.yaw, 0),
       lap: 1,
-      totalLaps: Math.max(1, track.laps | 0),
+      totalLaps: track.format === 'sprint' ? 1 : Math.max(1, track.laps | 0),
       nextCheckpointIndex: 1,
       finished: false,
       finishMs: 0,
@@ -88,7 +88,8 @@
 
     const radius = Math.max(1, finite(c.checkpointRadiusM, 12));
     if (distance2D(agent, target) <= radius) {
-      if (agent.nextCheckpointIndex === 0) {
+      // A sprint finishes at its last gate; a loop finishes back at checkpoint 0.
+      if (agent.nextCheckpointIndex === (c.format === 'sprint' ? c.checkpoints.length - 1 : 0)) {
         if (agent.lap >= agent.totalLaps) {
           agent.finished = true;
           agent.currentSpeedMps = 0;

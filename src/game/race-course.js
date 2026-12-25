@@ -4,6 +4,8 @@
 
   const VERSION = 'V0.11.0';
 
+  // Fallback course for calls without one, and a fixed test fixture. The playable routes live
+  // in progression-core.js.
   const OPEN_SEA_CIRCUIT = Object.freeze({
     id: 'open-sea-circuit',
     name: 'Open Sea Circuit',
@@ -27,6 +29,52 @@
     return Number.isFinite(value) ? value : fallback;
   }
 
+  // Route shape. A 'loop' closes back to checkpoint 0, which is both start and finish.
+  // A 'sprint' runs once from checkpoint 0 to the last checkpoint and never closes.
+  // Everything that walks a course (rules, AI, gates, buoys, scenery) uses these helpers,
+  // so a new track only needs its points and its format.
+  function checkpointsOf(course) {
+    return course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
+  }
+
+  function isSprint(course) {
+    return Boolean(course && course.format === 'sprint');
+  }
+
+  function finishIndex(course) {
+    return isSprint(course) ? Math.max(0, checkpointsOf(course).length - 1) : 0;
+  }
+
+  function segmentCount(course) {
+    const n = checkpointsOf(course).length;
+    if (n < 2) return 0;
+    return isSprint(course) ? n - 1 : n;
+  }
+
+  // Segment i runs from checkpoint i to checkpoint i + 1 (wrapping on a loop).
+  function segmentAt(course, index) {
+    const cps = checkpointsOf(course);
+    const a = cps[index] || {};
+    return { a, b: cps[(index + 1) % Math.max(1, cps.length)] || a };
+  }
+
+  // Travel direction through a gate. The last gate of a sprint has no next gate, so it
+  // keeps the direction of the segment that reaches it.
+  function gateYaw(course, index) {
+    const last = isSprint(course) && index >= finishIndex(course);
+    const { a, b } = segmentAt(course, last ? Math.max(0, index - 1) : index);
+    return Math.atan2(finite(b.x, 0) - finite(a.x, 0), finite(b.z, 0) - finite(a.z, 0));
+  }
+
+  function routeLengthM(course) {
+    let total = 0;
+    for (let i = 0; i < segmentCount(course); i++) {
+      const { a, b } = segmentAt(course, i);
+      total += Math.hypot(finite(b.x, 0) - finite(a.x, 0), finite(b.z, 0) - finite(a.z, 0));
+    }
+    return total;
+  }
+
   function distanceSq2D(a, b) {
     const dx = finite(a && a.x, 0) - finite(b && b.x, 0);
     const dz = finite(a && a.z, 0) - finite(b && b.z, 0);
@@ -46,9 +94,11 @@
     return {
       phase: 'menu',
       lap: 1,
-      totalLaps: Math.max(1, c.laps | 0),
+      format: isSprint(c) ? 'sprint' : 'loop',
+      totalLaps: isSprint(c) ? 1 : Math.max(1, c.laps | 0),
       nextCheckpointIndex: 1,
       checkpointCount: c.checkpoints.length,
+      finishIndex: finishIndex(c),
       elapsedMs: 0,
       currentLapMs: 0,
       bestLapMs: null,
@@ -108,7 +158,7 @@
       return { accepted: false, event: 'wrong-checkpoint' };
     }
     state.checkpointsPassed += 1;
-    if (checkpointIndex === 0) return { accepted: true, event: completeLap(state, nowMs) };
+    if (checkpointIndex === finishIndex(c)) return { accepted: true, event: completeLap(state, nowMs) };
     state.nextCheckpointIndex = checkpointIndex + 1;
     if (state.nextCheckpointIndex >= c.checkpoints.length) state.nextCheckpointIndex = 0;
     return { accepted: true, event: 'checkpoint' };
@@ -137,6 +187,12 @@
   const api = {
     VERSION,
     OPEN_SEA_CIRCUIT,
+    isSprint,
+    finishIndex,
+    segmentCount,
+    segmentAt,
+    gateYaw,
+    routeLengthM,
     distanceSq2D,
     formatRaceTime,
     createRaceState,

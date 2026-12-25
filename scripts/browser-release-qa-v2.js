@@ -432,7 +432,9 @@ async function crossCurrentGate(page) {
     let craft = null;
     try { craft = eval('ski'); } catch (_) {}
     if (!cp || !craft || !craft.position) return { ok: false, reason: 'gate-or-craft-unavailable' };
-    craft.position.x = cp.x + radius * 3;
+    // Approach from the local origin's side: the main loop holds the craft within 310 m of
+    // it, and long routes cross the floating origin on the way.
+    craft.position.x = cp.x - (cp.x < 0 ? -1 : 1) * radius * 3;
     craft.position.z = cp.z;
     return {
       ok: true,
@@ -521,7 +523,8 @@ async function nextRace(page) {
 
 async function championship(page, r) {
   await installCoastFlowStubs(page);
-  const ids = ['open-sea-circuit', 'waikiki-offshore', 'qixingtan-bluewater', 'pacific-crown-final'];
+  const ids = await page.evaluate(() => window.JETSKI_PROGRESSION_CORE.EVENTS.map(event => event.id));
+  assert(ids.length === 9 && ids[0] === 'open-sea-circuit' && ids[8] === 'pacific-crown-final', 'Tour order mismatch: ' + ids);
   for (let i = 0; i < ids.length; i++) {
     const selected = await page.evaluate(() => window.JETSKI_RACE_MANAGER.selectedEvent.id);
     assert(selected === ids[i], `Championship selection mismatch: ${selected} != ${ids[i]}`);
@@ -534,7 +537,7 @@ async function championship(page, r) {
       const p = window.JETSKI_TROPICAL_ARCADE_CORE.coursePalette(course.id);
       const gate = a.gateLayer.children[0];
       return {
-        id: course.id, segments: course.checkpoints.length, covered: a.state.coveredSegments,
+        id: course.id, segments: window.JETSKI_RACE_COURSE.segmentCount(course), covered: a.state.coveredSegments,
         buoys: a.buoyMesh.count, capacity: a.buoyMesh.instanceMatrix.count,
         colorsMatch: gate.children[0].material.color.getHex() === p.gateA &&
           gate.children[1].material.color.getHex() === p.gateB && a.buoyMesh.material.color.getHex() === p.buoy
@@ -556,7 +559,7 @@ async function championship(page, r) {
       ending: document.querySelector('.jr-ending.show').textContent.replace(/\s+/g, ' ').trim()
     };
   });
-  assert(result.stars === 12 && result.finishes === 4, `Championship progression mismatch: ${JSON.stringify(result)}`);
+  assert(result.stars === 27 && result.finishes === 9, `Championship progression mismatch: ${JSON.stringify(result)}`);
   assert(/PACIFIC\s*CROWN/i.test(result.ending), 'Pacific Crown ending missing');
   pass(r, 'championship/complete', result);
   await shot(page, r, 'championship-ending');

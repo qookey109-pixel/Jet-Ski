@@ -21,11 +21,16 @@ assert.equal(Core.qualifies('pb-breaker', { finished: true, previousBestMs: 6000
 assert.equal(Core.qualifies('pb-breaker', { finished: true, previousBestMs: 60000, elapsedMs: 59000 }), true);
 assert.equal(Core.qualifies('unknown', { finished: true }), false);
 
+assert.equal(Core.qualifies('full-tour', { finished: true, completedEvents: 4, totalEvents: 9 }), false);
+assert.equal(Core.qualifies('perfect-stars', { finished: true, totalStars: 12, maxStars: 27 }), false);
+// A medal earned under the four-race Championship stays earned.
+assert.equal(Core.sanitizeProfile({ completed: { 'full-tour': true } }).completed['full-tour'], true);
+
 let profile = Core.createProfile();
 let result = Core.recordRun(profile, {
   eventId: 'open-sea-circuit', finished: false, placement: 1,
   boostObserved: true, boostActivations: 0, elapsedMs: 50000,
-  previousBestMs: 60000, completedEvents: 4, totalStars: 12
+  previousBestMs: 60000, completedEvents: 9, totalStars: 27, totalEvents: 9, maxStars: 27
 });
 assert.equal(result.newlyCompleted.length, 0);
 
@@ -60,7 +65,7 @@ assert(result.newlyCompleted.includes('pb-breaker'));
 result = Core.recordRun(profile, {
   eventId: 'pacific-crown-final', finished: true, placement: 1,
   boostObserved: true, boostActivations: 3, elapsedMs: 85000,
-  previousBestMs: 0, completedEvents: 4, totalStars: 12
+  previousBestMs: 0, completedEvents: 9, totalStars: 27, totalEvents: 9, maxStars: 27
 });
 profile = result.profile;
 assert(result.newlyCompleted.includes('full-tour'));

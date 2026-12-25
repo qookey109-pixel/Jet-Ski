@@ -11,8 +11,8 @@
     Object.freeze({ id: 'victory', name: 'VICTORY LAP', description: 'Win any Championship race.' }),
     Object.freeze({ id: 'pure-water', name: 'PURE WATER', description: 'Finish a race without activating Boost.' }),
     Object.freeze({ id: 'pb-breaker', name: 'PB BREAKER', description: 'Beat a Personal Best that already existed before the run.' }),
-    Object.freeze({ id: 'full-tour', name: 'FOUR HORIZONS', description: 'Complete all four Championship events.' }),
-    Object.freeze({ id: 'perfect-stars', name: 'STAR MASTER', description: 'Reach the maximum 12 Championship stars.' }),
+    Object.freeze({ id: 'full-tour', name: 'FOUR HORIZONS', description: 'Finish every Championship track.' }),
+    Object.freeze({ id: 'perfect-stars', name: 'STAR MASTER', description: 'Reach the maximum Championship stars.' }),
     Object.freeze({ id: 'crown-victory', name: 'CROWN VICTORY', description: 'Win the Pacific Crown Final.' })
   ]);
 
@@ -55,14 +55,17 @@
     const previousBestMs = finite(r.previousBestMs, 0);
     const completedEvents = Math.max(0, Math.floor(finite(r.completedEvents, 0)));
     const totalStars = Math.max(0, Math.floor(finite(r.totalStars, 0)));
+    // Size of the whole tour, so added tracks raise the bar by themselves.
+    const totalEvents = Math.floor(finite(r.totalEvents, 0));
+    const maxStars = Math.floor(finite(r.maxStars, 0));
 
     if (id === 'first-finish') return finished;
     if (id === 'podium') return finished && placement <= 2;
     if (id === 'victory') return finished && placement === 1;
     if (id === 'pure-water') return finished && r.boostObserved === true && boostActivations === 0;
     if (id === 'pb-breaker') return finished && previousBestMs > 0 && elapsedMs > 0 && elapsedMs < previousBestMs;
-    if (id === 'full-tour') return finished && completedEvents >= 4;
-    if (id === 'perfect-stars') return finished && totalStars >= 12;
+    if (id === 'full-tour') return finished && totalEvents > 0 && completedEvents >= totalEvents;
+    if (id === 'perfect-stars') return finished && maxStars > 0 && totalStars >= maxStars;
     if (id === 'crown-victory') return finished && r.eventId === 'pacific-crown-final' && placement === 1;
     return false;
   }

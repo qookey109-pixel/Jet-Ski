@@ -64,16 +64,54 @@
     };
   }
 
+  const samePoint = (a, b) => Math.abs(a.x - b.x) < 1e-3 && Math.abs(a.z - b.z) < 1e-3;
+
+  // The two shore segments that meet at a coastline vertex, in travel order. Consecutive
+  // OSM ways share an end point, so the neighbour can belong to another way.
+  function segmentsAtVertex(coastlines, pts, vertex) {
+    const at = pts[vertex];
+    let before = vertex > 0 ? [pts[vertex - 1], at] : null;
+    let after = vertex < pts.length - 1 ? [at, pts[vertex + 1]] : null;
+    for (const line of coastlines) {
+      if (before && after) break;
+      const other = line.points || line;
+      const last = other.length - 1;
+      if (!before && samePoint(other[last], at)) before = [other[last - 1], other[last]];
+      if (!after && samePoint(other[0], at)) after = [other[0], other[1]];
+    }
+    return before && after ? [before, after] : null;
+  }
+
+  // When a shore corner is the closest point, one segment alone cannot tell land from water:
+  // its infinite extension used to draw a false strip of land far out to sea, which stopped
+  // the craft on open water. Both segments at the corner decide the side together.
+  function cornerSide(point, corner, segments) {
+    let nx = 0, nz = 0;
+    for (const [a, b] of segments) {
+      const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
+      if (length < 1e-9) return 0;
+      nx -= dz / length;
+      nz += dx / length;
+    }
+    return (point.x - corner.x) * nx + (point.z - corner.z) * nz;
+  }
+
   function nearestCoast(point, coastlines) {
-    let best = null;
+    let best = null, bestPoints = null;
     for (const line of coastlines || []) {
       const pts = line.points || line;
       for (let i = 0; i < pts.length - 1; i++) {
         const sample = closestPointOnSegment(point, pts[i], pts[i + 1]);
         if (!best || sample.distance < best.distance) {
           best = Object.assign({ sourceId: line.sourceId || null, segmentIndex: i }, sample);
+          bestPoints = pts;
         }
       }
+    }
+    if (best && (best.t === 0 || best.t === 1)) {
+      const segments = segmentsAtVertex(coastlines, bestPoints, best.segmentIndex + best.t);
+      const side = segments ? cornerSide(point, best, segments) : 0;
+      if (side) best.signedDistance = Math.sign(side) * best.distance;
     }
     return best;
   }

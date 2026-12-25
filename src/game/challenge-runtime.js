@@ -111,7 +111,7 @@
     const boostActivations = boostObserved ? Math.max(0, Number(boost.activationCount) || 0) : 0;
 
     // Progression/Garage process the same finish first. Read the updated Championship
-    // profile shortly afterward so all-four / 12-star challenges use repository authority.
+    // profile shortly afterward so whole-tour / all-star challenges use repository authority.
     setTimeout(() => {
       const progression = currentProgression();
       let completedEvents = 0;
@@ -131,6 +131,8 @@
         boostActivations,
         completedEvents,
         totalStars,
+        totalEvents: ProgressionCore ? ProgressionCore.EVENTS.length : 0,
+        maxStars: ProgressionCore ? ProgressionCore.MAX_STARS : 0,
         finished: true
       });
       profile = result.profile;

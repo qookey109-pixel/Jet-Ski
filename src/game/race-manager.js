@@ -5,6 +5,7 @@
   const Race = root.JETSKI_RACE_COURSE;
   const RaceUI = root.JETSKI_RACE_UI;
   const Progression = root.JETSKI_PROGRESSION_CORE;
+  const CoastRoute = root.JETSKI_COAST_ROUTE;
   const THREE = root.THREE;
   if (!Race || !RaceUI || !Progression || !THREE) return;
   if (typeof ski === 'undefined' || typeof updateJetSki !== 'function' || typeof getWaveHeight !== 'function') return;
@@ -98,9 +99,8 @@
 
   function buildGate(index) {
     const cp = course.checkpoints[index];
-    const next = course.checkpoints[(index + 1) % course.checkpoints.length];
     const group = new THREE.Group();
-    const material = index === 0 ? finishMaterial : inactiveMaterial;
+    const material = index === Race.finishIndex(course) ? finishMaterial : inactiveMaterial;
     const ringMesh = new THREE.Mesh(gateGeometry, material);
     const leftPost = new THREE.Mesh(postGeometry, material);
     const rightPost = new THREE.Mesh(postGeometry, material);
@@ -110,7 +110,7 @@
     ringMesh.position.y = 6.25;
     leftPost.position.set(-6.2, 1.9, 0);
     rightPost.position.set(6.2, 1.9, 0);
-    group.rotation.y = Math.atan2(next.x - cp.x, next.z - cp.z);
+    group.rotation.y = Race.gateYaw(course, index);
     group.position.set(cp.x, 0, cp.z);
     group.add(ringMesh, leftPost, rightPost);
     group.userData.ring = ringMesh;
@@ -128,7 +128,7 @@
   function setGateMaterial(index, active) {
     const group = gateGroups[index];
     if (!group) return;
-    const material = active ? (index === 0 ? finishMaterial : activeMaterial) : (index === 0 ? finishMaterial : inactiveMaterial);
+    const material = index === Race.finishIndex(course) ? finishMaterial : active ? activeMaterial : inactiveMaterial;
     group.userData.ring.material = material;
     group.userData.leftPost.material = material;
     group.userData.rightPost.material = material;
@@ -180,16 +180,43 @@
     if (!worldApi || worldApi.mode !== selectedEvent.worldMode || worldApi.pendingCoastMode) return null;
     const coastRuntime = coastRuntimeFor(selectedEvent);
     if (!coastRuntime || !coastRuntime.state || !coastRuntime.state.loaded || typeof coastRuntime.findSpawn !== 'function') return null;
-    const spawn = coastRuntime.findSpawn(selectedEvent.coastSpawnDistanceM || 200);
+    const spawn = coastRuntime.findSpawn(selectedEvent.coastSpawnDistanceM || 220);
     if (!spawn) return null;
 
+    const offset = oceanOffset();
+    if (selectedEvent.coastal && CoastRoute && Array.isArray(coastRuntime.state.coastlines)) {
+      const fitted = CoastRoute.resolve(selectedEvent.points, coastRuntime.state.coastlines,
+        { guardRangeM: coastRuntime.shoreGuardRangeM });
+      if (fitted) {
+        moveOceanOrigin(offset, fitted.points[0]);
+        return Progression.buildCoastCourse(selectedEvent, fitted, { x: offset.x, z: offset.y });
+      }
+    }
+
+    // No fitted route for this coastline: keep the plain layout straight out from the shore.
     let heading = typeof yaw === 'number' ? yaw : 0;
     const coastApi = root.REAL_WORLD_COAST;
     if (coastApi && typeof coastApi.nearestCoast === 'function' && coastRuntime.state.coastlines) {
       const nearest = coastApi.nearestCoast(spawn, coastRuntime.state.coastlines);
       if (nearest && nearest.waterNormal) heading = Math.atan2(nearest.waterNormal.x, nearest.waterNormal.z);
     }
-    return Progression.buildCourse(selectedEvent, spawn, heading);
+    return Progression.buildCourse(selectedEvent, { x: spawn.x - offset.x, z: spawn.z - offset.y }, heading);
+  }
+
+  // Coastlines use fixed world coordinates; the craft and the course live in the floating
+  // origin's local frame (local = world - offset).
+  function oceanOffset() {
+    const ocean = root.V093_IRREGULAR_INFINITE_OCEAN;
+    return ocean && ocean.worldOffset || { x: 0, y: 0 };
+  }
+
+  // A coast route can start far from the spawn point. Put the local origin beside its start
+  // first, because the main loop holds the craft within 310 m of that origin.
+  function moveOceanOrigin(offset, start) {
+    const ocean = root.V093_IRREGULAR_INFINITE_OCEAN;
+    const quantum = ocean && ocean.recenterQuantum || 160;
+    offset.x = Math.round(start.x / quantum) * quantum;
+    offset.y = Math.round(start.z / quantum) * quantum;
   }
 
   function snapCameraToCraft() {
@@ -241,6 +268,10 @@
   function beginPreparedRace(nowMs, preparedCourse) {
     stopPreparingTimer();
     course = preparedCourse;
+    // This course is already in the current floating-origin frame, whatever the origin did
+    // while the world mode changed.
+    const sync = root.JETSKI_RACE_ORIGIN_SYNC;
+    if (sync && typeof sync.rebase === 'function') sync.rebase();
     rebuildCourseVisuals();
     setCourseVisible(true);
     resetCraftToGrid();

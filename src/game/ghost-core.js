@@ -86,9 +86,13 @@
       Number.isFinite(Number(sample[5]));
   }
 
-  function sanitizeGhost(input, eventId) {
+  // With a route key, a ghost driven on an older version of the route is rejected.
+  // legacyRouteKey stands in for ghosts saved before route keys existed.
+  function sanitizeGhost(input, eventId, routeKey, legacyRouteKey) {
     if (!input || typeof input !== 'object') return null;
     if (eventId && input.eventId !== eventId) return null;
+    const drivenOn = String(input.routeKey || legacyRouteKey || '');
+    if (routeKey && drivenOn !== routeKey) return null;
     const timeMs = Math.round(finite(input.timeMs, 0));
     if (timeMs <= 0 || !Array.isArray(input.samples)) return null;
     const samples = input.samples.filter(validSample).slice(0, MAX_SAMPLES).map(sample => [
@@ -104,16 +108,18 @@
     return {
       version: PROFILE_VERSION,
       eventId: String(input.eventId || eventId || ''),
+      routeKey: drivenOn,
       timeMs,
       sampleIntervalMs: Math.max(40, Math.min(250, Math.round(finite(input.sampleIntervalMs, DEFAULT_SAMPLE_INTERVAL_MS)))),
       samples
     };
   }
 
-  function createRecording(eventId, sampleIntervalMs) {
+  function createRecording(eventId, sampleIntervalMs, routeKey) {
     return {
       version: PROFILE_VERSION,
       eventId: String(eventId || ''),
+      routeKey: String(routeKey || ''),
       timeMs: 0,
       sampleIntervalMs: Math.max(40, Math.min(250, Math.round(finite(sampleIntervalMs, DEFAULT_SAMPLE_INTERVAL_MS)))),
       samples: []

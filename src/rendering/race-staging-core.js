@@ -18,6 +18,12 @@
     return Number.isFinite(n) ? n : (fallback == null ? 0 : fallback);
   }
 
+  // Wider tracks get a wider start line; the pylons keep their gap to the lane edge.
+  function laneOf(course) {
+    const half = Math.max(DEFAULTS.laneHalfWidth, finite(course && course.laneHalfWidth, DEFAULTS.laneHalfWidth));
+    return { laneHalfWidth: half, pylonSideOffset: half + DEFAULTS.pylonSideOffset - DEFAULTS.laneHalfWidth };
+  }
+
   function startPose(course) {
     const cps = course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
     if (cps.length < 2) return null;
@@ -41,7 +47,7 @@
   function startTiles(course, options) {
     const pose = startPose(course);
     if (!pose) return [];
-    const cfg = Object.assign({}, DEFAULTS, options || {});
+    const cfg = Object.assign({}, DEFAULTS, laneOf(course), options || {});
     const count = Math.max(4, Math.floor(finite(cfg.tileCount, DEFAULTS.tileCountDesktop)));
     const half = Math.max(4, finite(cfg.laneHalfWidth, DEFAULTS.laneHalfWidth));
     const inset = Math.max(0.5, Math.min(0.98, finite(cfg.tileInset, DEFAULTS.tileInset)));
@@ -64,7 +70,7 @@
   function pylonSeeds(course, options) {
     const pose = startPose(course);
     if (!pose) return [];
-    const cfg = Object.assign({}, DEFAULTS, options || {});
+    const cfg = Object.assign({}, DEFAULTS, laneOf(course), options || {});
     const side = Math.max(6, finite(cfg.pylonSideOffset, DEFAULTS.pylonSideOffset));
     const forward = finite(cfg.pylonForwardOffset, DEFAULTS.pylonForwardOffset);
     return [-1, 1].map(sign => ({

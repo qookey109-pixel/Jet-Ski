@@ -7,7 +7,7 @@ assert.equal(Cosmetics.LIVERIES[0].requiredStars, 0);
 assert.equal(Cosmetics.LIVERIES[Cosmetics.LIVERIES.length - 1].requiredStars, 11);
 
 assert.equal(Cosmetics.safeStars(-1), 0);
-assert.equal(Cosmetics.safeStars(99), 12);
+assert.equal(Cosmetics.safeStars(99), 99, 'the tour can hold more than 12 stars');
 assert.equal(Cosmetics.safeStars(6.9), 6);
 assert.equal(Cosmetics.safeStars(null), 0);
 
@@ -62,7 +62,7 @@ for (let i = 0; i < 20000; i++) {
   const rawStars = Math.sin(i * 0.019) * 18 + 6;
   const reward = Cosmetics.rewardState(rawStars);
   assert(Number.isInteger(reward.totalStars));
-  assert(reward.totalStars >= 0 && reward.totalStars <= 12);
+  assert(reward.totalStars >= 0 && reward.totalStars <= 24);
   assert(reward.unlockedCount >= 1 && reward.unlockedCount <= Cosmetics.LIVERIES.length);
   assert(reward.starsToNext >= 0);
   const unlocked = Cosmetics.unlockedLiveries(rawStars);

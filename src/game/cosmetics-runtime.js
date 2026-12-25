@@ -115,6 +115,7 @@
     if (!grid || !status) return;
     const stars = totalStars();
     const reward = Core.rewardState(stars);
+    const maxStars = root.JETSKI_PROGRESSION_CORE ? root.JETSKI_PROGRESSION_CORE.MAX_STARS : stars;
     if (!Core.isUnlocked(selectedId, stars)) return applyLivery(Core.LIVERIES[0].id);
     grid.innerHTML = '';
     for (const livery of Core.LIVERIES) {
@@ -129,8 +130,8 @@
     }
     const next = reward.nextUnlockId ? Core.BY_ID[reward.nextUnlockId] : null;
     status.textContent = reward.complete
-      ? `${stars} / 12 stars · All liveries unlocked · Selected: ${currentLivery().name}`
-      : `${stars} / 12 stars · ${reward.unlockedCount} / ${reward.totalCount} liveries unlocked · Next: ${next.name} in ${reward.starsToNext}★`;
+      ? `${stars} / ${maxStars} stars · All liveries unlocked · Selected: ${currentLivery().name}`
+      : `${stars} / ${maxStars} stars · ${reward.unlockedCount} / ${reward.totalCount} liveries unlocked · Next: ${next.name} in ${reward.starsToNext}★`;
   }
 
   function openGarage() {

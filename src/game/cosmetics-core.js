@@ -18,7 +18,7 @@
   }, {}));
 
   function safeStars(value) {
-    return Math.max(0, Math.min(12, Math.floor(Number(value) || 0)));
+    return Math.max(0, Math.floor(Number(value) || 0));
   }
 
   function isUnlocked(liveryOrId, totalStars) {
