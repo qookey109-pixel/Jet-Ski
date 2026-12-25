@@ -255,11 +255,17 @@
   }
 
   const baseFov = Number(camera.fov) || 66;
+  // The view opens up a little while the launch surge pushes (V0992 planar dynamics).
+  const LAUNCH_FOV = 3.4;
+  function launchPush() {
+    const planar = root.V0992_PLANAR_3DOF && root.V0992_PLANAR_3DOF.state;
+    return THREE.MathUtils.clamp((planar && planar.launchAcceleration || 0) / Math.max(1, physics.launchSurge), 0, 1);
+  }
   function updateCameraFeel(dt, speedRatio, active, enabled) {
     if (!enabled) fovKick = 0;
     if (enabled && active && !state.wasActive) fovKick = Math.max(fovKick, 2.0);
     fovKick *= Math.exp(-Math.max(0, dt) * 4.8);
-    const target = baseFov + (enabled ? speedRatio * 1.6 + (active ? 3.6 : 0) + fovKick : 0);
+    const target = baseFov + (enabled ? speedRatio * 1.6 + (active ? 3.6 : 0) + launchPush() * LAUNCH_FOV + fovKick : 0);
     const next = THREE.MathUtils.lerp(camera.fov, target, 1 - Math.exp(-Math.max(0, dt) * 5.6));
     if (Math.abs(next - camera.fov) > 0.01) {
       camera.fov = next;

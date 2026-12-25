@@ -58,6 +58,7 @@ V0.11 currently includes:
 38. T17: five themed tracks (Harbor City, Jungle Canyon, Volcano Isle, Sunset Coast, Polar Glacier) in a separate Themed Tracks menu tab, with procedural visual-only scenery, per-track sky/water/gate/ambience identity, Node regression and Chromium/WebKit end-to-end themed-track QA. Championship rules unchanged. Evidence: see `docs/V01116_THEMED_TRACKS.md`.
 39. T18: rivals that race the player for position (pace, line, passing, defending, drafting) and four crafts with different handling; Wave Dart keeps accepted V0.10.4 handling exactly. Details and measured times: `docs/V01116_RIVAL_RACECRAFT.md`.
 40. One tour: Championship and themed tracks joined, six new routes, start-to-finish format, route-bound records. This replaces the separate lists of item 38 and the T6 route of item 27. Real-device Safari play not verified.
+41. Launch surge: every craft pulls hard off the line, the same at every frame rate, and the rivals launch harder to match. Cruising, steering and braking stay as accepted; the V0.10.4 baseline changes only below 90 km/h with the throttle held. Details: `docs/V01116_LAUNCH_SURGE.md`. Real-device feel not verified.
 
 ## V0.11.16 release evidence
 

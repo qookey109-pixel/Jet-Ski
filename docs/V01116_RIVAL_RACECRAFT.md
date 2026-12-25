@@ -64,9 +64,9 @@ Boost, mass, buoyancy, jumping and collision are the same for all four. The sele
 
 `main.js` drives from a working copy of `GAME_CONFIG.physics`. `roster-runtime.js` fills it for the chosen craft and swaps the calibration contract for one with scaled steering. Both are always computed from the accepted values, so changing craft back restores them exactly.
 
-## Known limit, not changed here
+## Changed since
 
-Without Boost, engine acceleration in the accepted physics depends on frame rate: it is stronger at 30 fps than at 60 fps. Changing that would change the accepted handling.
+The launch surge (`docs/V01116_LAUNCH_SURGE.md`) gave every craft, Wave Dart included, a much stronger start and made it the same at every frame rate. The rivals launch harder too and dig in when the player gets away. The times in the table above are from before that change and from the older routes; newer ones are in the launch document.
 
 ## Tests
 

@@ -54,9 +54,9 @@ for (const id of Object.keys(AI.STYLES)) {
 
 const Progression = require('../src/game/progression-core.js');
 const configs = [
-  { id: 'coral', speedMps: 32.8, steeringResponse: 2.8, lane: -6.4 },
-  { id: 'tide', speedMps: 34.2, steeringResponse: 3.0, lane: 0 },
-  { id: 'mango', speedMps: 31.0, steeringResponse: 2.65, lane: 6.4 }
+  { id: 'coral', speedMps: 32.8, steeringResponse: 2.8, lane: -4.2 },
+  { id: 'tide', speedMps: 34.2, steeringResponse: 3.0, lane: 4.2 },
+  { id: 'mango', speedMps: 31.0, steeringResponse: 2.65, lane: -8.4 }
 ];
 function runStyle(event, config, index, dt) {
   const c = Progression.buildCourse(event, { x: 400, z: -600 }, 0.7);
