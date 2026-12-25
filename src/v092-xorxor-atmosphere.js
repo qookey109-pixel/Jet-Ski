@@ -44,7 +44,8 @@
     uniforms: skyUniforms,
     side: THREE.BackSide,
     depthWrite: false,
-    depthTest: false,
+    // Drawn after the opaque scene so clouds are only computed for sky pixels that show.
+    depthTest: true,
     fog: false,
     vertexShader: `
       varying vec3 vDir;
@@ -121,7 +122,7 @@
     new THREE.SphereGeometry(1800, mobileLike ? 28 : 40, mobileLike ? 16 : 24),
     skyMaterial
   );
-  sky.renderOrder = -2000;
+  sky.renderOrder = 2000;
   sky.frustumCulled = false;
   scene.add(sky);
   scene.background = new THREE.Color(0xaecfd8);
