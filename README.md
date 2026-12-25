@@ -56,7 +56,7 @@ Each track has its own sky/water/fog profile, gate and buoy colors, race-intro a
 ## Major V0.11 Systems
 
 - **V0.11.0 Race Game Loop** — Start, countdown, ordered gates, laps, finish, results, restart and Free Ride.
-- **V0.11.1 AI Opponents** — CORAL / TIDE / MANGO reduced-order rivals and live player ranking.
+- **V0.11.1 AI Opponents** — CORAL / TIDE / MANGO reduced-order rivals and live player ranking. Since T18 they race the player for position; see `docs/V01116_RIVAL_RACECRAFT.md`.
 - **V0.11.2 Boost / Nitro** — bounded surge assist, energy/recharge, procedural jet VFX/audio and camera feedback.
 - **V0.11.3 Controls / Camera** — mouse/touch orbit, gamepad movement/camera and dynamic follow camera.
 - **V0.11.4 Graphics / Auto Quality** — Auto/Low/Medium/High/Ultra, resolution scale, shadows and UI motion.
@@ -66,7 +66,7 @@ Each track has its own sky/water/fog profile, gate and buoy colors, race-intro a
 - **V0.11.8 Art Direction** — world-specific light/fog/exposure identities and lightweight instanced dressing.
 - **V0.11.9 PB Ghost** — browser-local course-relative Personal Best recording/replay and PB delta.
 - **V0.11.10 Garage** — championship-star cosmetic livery rewards.
-- **V0.11.16 Rider & Craft Select** — Start Race opens a rider/craft choice first: 5 original riders and 4 craft styles, visual-only (no physics, AI or scoring change).
+- **V0.11.16 Rider & Craft Select** — Start Race opens a rider/craft choice first: 5 original riders (looks only) and 4 crafts that trade top speed, acceleration and turning. Wave Dart keeps the accepted handling exactly.
 - **V0.11.11 Challenges** — eight persistent replay objectives/medals.
 - **V0.11.12 Onboarding** — first-run How to Play and player-status hub.
 - **V0.11.13 Race Presentation** — event intro, Victory/Podium presentation and P1–P4 recap.
@@ -374,7 +374,7 @@ Playwright WebKit is a Safari-engine compatibility signal only; it is not a subs
 - Google Photorealistic 3D requires a user-provided restricted Map Tiles API key and supported coverage.
 - Google 3D is not collision authority.
 - OSM coast modes still depend on coast data availability; built-in coast snapshots/streaming remain future work.
-- AI opponents use a reduced-order model rather than the player's full 9-Point+ hydrodynamics.
+- AI opponents use a reduced-order model rather than the player's full 9-Point+ hydrodynamics, and their pace adapts to the player's.
 - PB Ghost is visual-only and browser-local.
 - No online multiplayer/account/cloud-save system is included.
 - Natural disasters remain EXP and must be explicitly enabled.

@@ -56,6 +56,7 @@ V0.11 currently includes:
 36. T15: reviewed Kenney CC0 finish gate / flag buoy / course buoy geometry baked into the Open Sea presentation layer with no runtime GLTF dependency.
 37. T16: reviewed Kenney CC0 `boat-speed-f.glb` baked into lightweight PWC visual shells for the player and all three AI rivals; AI roster-reset lifecycle bug fixed before merge.
 38. T17: five themed tracks (Harbor City, Jungle Canyon, Volcano Isle, Sunset Coast, Polar Glacier) in a separate Themed Tracks menu tab, with procedural visual-only scenery, per-track sky/water/gate/ambience identity, Node regression and Chromium/WebKit end-to-end themed-track QA. Championship rules unchanged. Evidence: see `docs/V01116_THEMED_TRACKS.md`.
+39. T18: rivals that race the player for position (pace, line, passing, defending, drafting) and four crafts with different handling; Wave Dart keeps accepted V0.10.4 handling exactly. Details and measured times: `docs/V01116_RIVAL_RACECRAFT.md`.
 
 ## V0.11.16 release evidence
 

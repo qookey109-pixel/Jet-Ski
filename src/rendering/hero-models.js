@@ -177,17 +177,22 @@
     }
   }
 
+  // Rivals are drawn small, so they use fewer segments than the player's craft and rider.
+  const RIVAL_DETAIL = 0.6;
+  let detail = 1;
+  function sg(n) { return Math.min(n, Math.max(4, Math.round(n * detail))); }
+
   function limb(b, a, c, r0, r1, role, seg) {
     const from = new THREE.Vector3(...a), to = new THREE.Vector3(...c);
     const dir = to.clone().sub(from), len = dir.length();
-    const g = new THREE.CylinderGeometry(r1, r0, len, seg || 8, 1);
+    const g = new THREE.CylinderGeometry(r1, r0, len, sg(seg || 8), 1);
     const m = new THREE.Matrix4().compose(
       from.clone().add(to).multiplyScalar(0.5),
       new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()),
       new THREE.Vector3(1, 1, 1)
     );
     b.add(g, role, m);
-    b.add(new THREE.SphereGeometry(r1, seg || 8, 6), role, M(to.x, to.y, to.z));
+    b.add(new THREE.SphereGeometry(r1, sg(seg || 8), sg(6)), role, M(to.x, to.y, to.z));
   }
 
   function domeLoft(b, spec, role, sideRole) {
@@ -220,7 +225,7 @@
   function buildCraft(id) {
     const spec = HULLS[id] || HULLS['wave-dart'];
     const b = new Builder();
-    const rings = sampleSections(spec.sections, 25).map(s => ({
+    const rings = sampleSections(spec.sections, sg(25)).map(s => ({
       z: s[0],
       0: [0, s[1]],
       1: [s[2] * 0.55, s[1] + (s[3] - s[1]) * 0.42],
@@ -256,8 +261,8 @@
     tg.setIndex(ix);
     tg.computeVertexNormals();
     b.add(tg, 'primary');
-    b.add(new THREE.CylinderGeometry(0.13, 0.17, 0.24, 12), 'dark', M(0, 0.00, t.z - 0.08, Math.PI / 2));
-    b.add(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 12), 'glow', M(0, 0.00, t.z - 0.19, Math.PI / 2));
+    b.add(new THREE.CylinderGeometry(0.13, 0.17, 0.24, sg(12)), 'dark', M(0, 0.00, t.z - 0.08, Math.PI / 2));
+    b.add(new THREE.CylinderGeometry(0.095, 0.095, 0.05, sg(12)), 'glow', M(0, 0.00, t.z - 0.19, Math.PI / 2));
     b.add(new THREE.BoxGeometry(0.62, 0.05, 0.16), 'trim', M(0, t[3][1] + 0.02, t.z - 0.05));
 
     const hood = spec.hood, seat = spec.seat;
@@ -291,7 +296,7 @@
     limb(b, [-0.40, hood.top + 0.15, 0.17], [0.40, hood.top + 0.15, 0.17], 0.030, 0.030, 'trim', 6);
     for (const s of [-1, 1]) {
       limb(b, [s * 0.30, hood.top + 0.15, 0.17], [s * 0.45, hood.top + 0.15, 0.14], 0.040, 0.040, 'trim', 7);
-      b.add(new THREE.SphereGeometry(0.085, 8, 6), 'dark', M(s * (hood.half + 0.12), hood.top - 0.01, 0.62, 0, 0, 0, 1, 0.7, 0.55));
+      b.add(new THREE.SphereGeometry(0.085, sg(8), sg(6)), 'dark', M(s * (hood.half + 0.12), hood.top - 0.01, 0.62, 0, 0, 0, 1, 0.7, 0.55));
       limb(b, [s * hood.half * 0.7, hood.top - 0.10, 0.60], [s * (hood.half + 0.08), hood.top - 0.02, 0.62], 0.025, 0.02, 'dark', 5);
       // Sponsons.
       b.add(new THREE.BoxGeometry(0.09, 0.09, 1.05), 'trim', M(s * (rings[8][2][0] + 0.05), 0.05, -0.75, 0, 0, s * 0.35));
@@ -299,7 +304,7 @@
 
     if (spec.floats) {
       for (const s of [-1, 1]) {
-        b.add(new THREE.CapsuleGeometry(0.15, 1.75, 4, 10), 'accent', M(s * 0.98, 0.10, -0.45, Math.PI / 2));
+        b.add(new THREE.CapsuleGeometry(0.15, 1.75, sg(4), sg(10)), 'accent', M(s * 0.98, 0.10, -0.45, Math.PI / 2));
         for (const z of [-1.0, 0.1]) b.add(new THREE.BoxGeometry(0.26, 0.07, 0.16), 'dark', M(s * 0.86, 0.22, z));
       }
     }
@@ -311,14 +316,14 @@
     const lampY = hood.top - 0.20;
     if (spec.lights) {
       b.add(new THREE.BoxGeometry(0.70, 0.16, 0.10), 'dark', M(0, 0.93, 0.93, -0.35));
-      for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.115, 0.115, 0.08, 14), 'lamp', M(s * 0.20, 0.94, 0.98, Math.PI / 2 - 0.35));
+      for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.115, 0.115, 0.08, sg(14)), 'lamp', M(s * 0.20, 0.94, 0.98, Math.PI / 2 - 0.35));
     } else {
       for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(0.20, 0.045, 0.10), 'lamp', M(s * 0.17, Math.min(lampY, 0.76), bowZ * 0.53, -0.25, s * 0.30, 0));
     }
 
     const body = new THREE.Mesh(b.build(), craftMaterial);
     body.name = 'HeroCraftBody';
-    const glass = new THREE.CylinderGeometry(hood.half * 0.92, hood.half * 1.02, spec.shield, 12, 1, true, -0.95, 1.9);
+    const glass = new THREE.CylinderGeometry(hood.half * 0.92, hood.half * 1.02, spec.shield, sg(12), 1, true, -0.95, 1.9);
     glass.applyMatrix4(M(0, hood.top + spec.shield * 0.34, 0.36, -0.42));
     const shield = new THREE.Mesh(glass, glassMaterial);
     shield.name = 'HeroCraftShield';
@@ -335,7 +340,7 @@
   // --------------------------------------------------------------- rider ----
   function helmetPatch(r, half, t0, t1, seg) {
     // SphereGeometry phi=PI/2 faces +Z.
-    return new THREE.SphereGeometry(r, seg || 14, 8, Math.PI / 2 - half, half * 2, t0, t1 - t0);
+    return new THREE.SphereGeometry(r, sg(seg || 14), sg(8), Math.PI / 2 - half, half * 2, t0, t1 - t0);
   }
 
   function buildRider(crest, number) {
@@ -345,11 +350,11 @@
     for (const s of [-1, 1]) {
       limb(lower, [s * 0.13, 0.98, -0.42], [s * 0.36, 0.97, 0.10], 0.150, 0.120, 'suit', 10);
       limb(lower, [s * 0.36, 0.97, 0.10], [s * 0.40, 0.58, -0.12], 0.115, 0.085, 'suit', 9);
-      lower.add(new THREE.SphereGeometry(0.115, 9, 7), 'panel', M(s * 0.375, 0.975, 0.145, 0, 0, 0, 0.9, 1, 0.75));
+      lower.add(new THREE.SphereGeometry(0.115, sg(9), sg(7)), 'panel', M(s * 0.375, 0.975, 0.145, 0, 0, 0, 0.9, 1, 0.75));
       lower.add(new THREE.BoxGeometry(0.15, 0.13, 0.36), 'dark', M(s * 0.40, 0.53, -0.03));
       lower.add(new THREE.BoxGeometry(0.16, 0.045, 0.38), 'panel', M(s * 0.40, 0.475, -0.03));
     }
-    lower.add(new THREE.SphereGeometry(0.235, 12, 8), 'suit', M(0, 0.99, -0.42, 0, 0, 0, 1.05, 0.78, 0.95));
+    lower.add(new THREE.SphereGeometry(0.235, sg(12), sg(8)), 'suit', M(0, 0.99, -0.42, 0, 0, 0, 1.05, 0.78, 0.95));
 
     // Upper body, authored around the hip pivot so it can lean with the craft.
     const lean = 0.42;
@@ -366,42 +371,42 @@
     upper.add(vest, (x, y, z) => 'vest', T(0, 0, 0, 0, 0, 0, 1.0, 1, 0.80));
     // Vest straps + rounded back plate that carries the race number.
     for (const y of [0.17, 0.31]) {
-      const belt = new THREE.CylinderGeometry(0.271 + (y - 0.17) * 0.12, 0.262 + (y - 0.17) * 0.12, 0.045, 16, 1, true);
+      const belt = new THREE.CylinderGeometry(0.271 + (y - 0.17) * 0.12, 0.262 + (y - 0.17) * 0.12, 0.045, sg(16), 1, true);
       upper.add(belt, 'dark', T(0, y, 0, 0, 0, 0, 1.0, 1, 0.80));
     }
-    upper.add(new THREE.CapsuleGeometry(0.055, 0.20, 3, 8), 'panel', T(0, 0.33, -0.222, 0, 0, Math.PI / 2, 2.1, 1, 0.55));
+    upper.add(new THREE.CapsuleGeometry(0.055, 0.20, sg(3), sg(8)), 'panel', T(0, 0.33, -0.222, 0, 0, Math.PI / 2, 2.1, 1, 0.55));
 
     const inv = new THREE.Matrix4().makeRotationX(lean);
     const pt = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(inv).toArray();
     for (const s of [-1, 1]) {
       const shoulder = pt(s * 0.265, 0.485, 0.0);
-      upper.add(new THREE.SphereGeometry(0.115, 10, 8), 'vest', M(...shoulder));
+      upper.add(new THREE.SphereGeometry(0.115, sg(10), sg(8)), 'vest', M(...shoulder));
       const elbow = [s * 0.44, 0.20, 0.36], hand = [s * 0.37, 0.155, 0.60];
       limb(upper, shoulder, elbow, 0.095, 0.075, 'suit', 9);
       limb(upper, elbow, hand, 0.072, 0.056, 'skin', 9);
-      upper.add(new THREE.SphereGeometry(0.082, 9, 7), 'glove', M(hand[0], hand[1], hand[2], 0, 0, 0, 1.15, 0.9, 1));
+      upper.add(new THREE.SphereGeometry(0.082, sg(9), sg(7)), 'glove', M(hand[0], hand[1], hand[2], 0, 0, 0, 1.15, 0.9, 1));
     }
 
     const neck = pt(0, 0.62, 0.0);
     const head = [0, neck[1] + 0.20, neck[2] + 0.075];
     limb(upper, [neck[0], neck[1] - 0.05, neck[2]], [head[0], head[1] - 0.10, head[2]], 0.09, 0.085, 'skin', 8);
     const H = (x, y, z, rx, ry, rz, sx, sy, sz) => M(head[0], head[1], head[2], 0.10).multiply(M(x, y, z, rx, ry, rz, sx, sy, sz));
-    upper.add(new THREE.SphereGeometry(0.262, 20, 14), 'helmet', H(0, 0, 0, 0, 0, 0, 1, 1.04, 1.08));
+    upper.add(new THREE.SphereGeometry(0.262, sg(20), sg(14)), 'helmet', H(0, 0, 0, 0, 0, 0, 1, 1.04, 1.08));
     upper.add(helmetPatch(0.268, 0.72, 1.66, 2.35), 'skin', H(0, 0, 0, 0, 0, 0, 1, 1.04, 1.08));
     upper.add(helmetPatch(0.274, 1.12, 1.20, 1.74, 16), 'trim', H(0, 0, 0, 0, 0, 0, 1, 1.04, 1.08));
     upper.add(helmetPatch(0.284, 0.92, 1.28, 1.66, 16), 'visor', H(0, 0, 0, 0, 0, 0, 1, 1.04, 1.08));
-    upper.add(new THREE.CylinderGeometry(0.272, 0.272, 0.035, 20, 1, true), 'panel', H(0, -0.115, -0.01, 0, 0, 0, 0.93, 1, 0.99));
-    if (crest === 'stripe') upper.add(new THREE.CylinderGeometry(0.270, 0.270, 0.12, 18, 1, true, Math.PI * 0.62, Math.PI * 0.98), 'panel', H(0, 0, 0, 0, 0, Math.PI / 2, 1.04, 1, 1.08));
+    upper.add(new THREE.CylinderGeometry(0.272, 0.272, 0.035, sg(20), 1, true), 'panel', H(0, -0.115, -0.01, 0, 0, 0, 0.93, 1, 0.99));
+    if (crest === 'stripe') upper.add(new THREE.CylinderGeometry(0.270, 0.270, 0.12, sg(18), 1, true, Math.PI * 0.62, Math.PI * 0.98), 'panel', H(0, 0, 0, 0, 0, Math.PI / 2, 1.04, 1, 1.08));
     if (crest === 'fin') {
       upper.add(new THREE.BoxGeometry(0.05, 0.15, 0.40), 'panel', H(0, 0.285, -0.06, 0.12));
       upper.add(new THREE.BoxGeometry(0.052, 0.09, 0.20), 'panel', H(0, 0.33, -0.22, 0.45));
     }
     if (crest === 'pods') for (const s of [-1, 1]) {
-      upper.add(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 12), 'panel', H(s * 0.265, 0.01, 0, 0, 0, Math.PI / 2));
+      upper.add(new THREE.CylinderGeometry(0.095, 0.095, 0.07, sg(12)), 'panel', H(s * 0.265, 0.01, 0, 0, 0, Math.PI / 2));
       upper.add(new THREE.ConeGeometry(0.06, 0.20, 8), 'panel', H(s * 0.20, 0.27, -0.03, 0, 0, s * -0.45));
     }
     if (crest === 'scarf') {
-      upper.add(new THREE.CylinderGeometry(0.175, 0.19, 0.11, 12), 'vest', M(neck[0], neck[1] + 0.01, neck[2]));
+      upper.add(new THREE.CylinderGeometry(0.175, 0.19, 0.11, sg(12)), 'vest', M(neck[0], neck[1] + 0.01, neck[2]));
       upper.add(new THREE.BoxGeometry(0.15, 0.035, 0.62), 'vest', M(0.06, neck[1] + 0.03, neck[2] - 0.44, 0.10, 0.10, 0.12));
       upper.add(new THREE.BoxGeometry(0.12, 0.030, 0.48), 'panel', M(-0.05, neck[1] + 0.00, neck[2] - 0.38, -0.06, -0.12, -0.10));
     }
@@ -534,9 +539,11 @@
       if (!visual.userData.hero) {
         const cfg = entry.config;
         const look = RIVALS[cfg.id] || RIVALS.coral;
+        detail = RIVAL_DETAIL;
         const craft = buildCraft(look.craft);
         recolor(craft.getObjectByName('HeroCraftBody').geometry, craftPalette(cfg.color, cfg.trim));
         const rider = buildRider(look.crest, look.number);
+        detail = 1;
         const suit = new THREE.Color(cfg.helmet).lerp(new THREE.Color(0x1d2b38), 0.35).getHex();
         for (const m of rider.userData.meshes) recolor(m.geometry, riderPalette({
           suit, vest: cfg.color, vestPanel: 0xffffff, helmet: cfg.helmet, skin: 0xf2c39c
