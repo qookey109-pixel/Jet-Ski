@@ -41,6 +41,11 @@ function pass(r, label, detail) {
   r.assertions.push({ label, status: 'PASS', detail: detail == null ? null : detail });
 }
 
+// Progress lines, so a stopped job still shows how far it got.
+function progress(r, text) {
+  console.log(`${new Date().toISOString().slice(11, 19)} ${r.engine} ${r.profile}: ${text}`);
+}
+
 async function shot(page, r, label) {
   const file = `${r.engine}-${r.profile}-${label}.png`.replace(/[^a-z0-9_.-]+/gi, '-').toLowerCase();
   await page.screenshot({ path: path.join(OUT, file) });
@@ -281,7 +286,11 @@ async function run(engine, browserType, profile, viewport, tracks) {
     await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await ready(page);
     await menuCheck(page, r);
-    for (const id of tracks) await playTrack(page, r, id, SPRINTS.includes(id));
+    progress(r, 'menu and old save');
+    for (const id of tracks) {
+      await playTrack(page, r, id, SPRINTS.includes(id));
+      progress(r, id);
+    }
     assert(!r.consoleErrors.length, 'Console errors: ' + r.consoleErrors.join(' | '));
     assert(!r.pageErrors.length, 'Page errors: ' + r.pageErrors.join(' | '));
     assert(!r.requestFailures.length, 'Local requests failed: ' + JSON.stringify(r.requestFailures));
