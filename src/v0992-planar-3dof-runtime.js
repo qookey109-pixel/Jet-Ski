@@ -1,6 +1,7 @@
 // V0.10.5 reduced-order horizontal-plane marine dynamics for 9-Point Plus only.
 // V0.10.3/3.1 keep accepted Yaw source-of-truth + identity caching, V0.10.4 adds Surge,
 // and V0.10.5 promotes accepted Sway through the same cached Planar config.
+// V0.11.16 adds the launch surge; see docs/V01116_LAUNCH_SURGE.md.
 (function (root) {
   'use strict';
 
