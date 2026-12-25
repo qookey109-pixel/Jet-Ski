@@ -1,13 +1,14 @@
 // V0.11.16 T17 themed-track scenery runtime: harbor, jungle, volcano, sunset, glacier.
-// Visual-only instanced dressing built from Three.js primitives. One InstancedMesh per
-// prop part; rebuilt on race-ready and moved with the floating origin.
+// Visual-only instanced dressing. One InstancedMesh per model, kind and variant, all sharing the
+// three scenery materials; rebuilt on race-ready and moved with the floating origin.
 (function (root) {
   'use strict';
 
   const Core = root.JETSKI_THEMED_TRACK_CORE;
   const Manager = root.JETSKI_RACE_MANAGER;
+  const Models = root.JETSKI_SCENERY_MODELS;
   const THREE = root.THREE;
-  if (!Core || !Manager || !THREE || typeof scene === 'undefined') return;
+  if (!Core || !Models || !Models.geometry || !Manager || !THREE || typeof scene === 'undefined') return;
   if (typeof getWaveHeight !== 'function') return;
 
   const VERSION = Core.VERSION;
@@ -19,37 +20,13 @@
   group.visible = false;
   scene.add(group);
 
-  // Shared unit primitives (1 m footprint); never disposed.
-  const archGeometry = new THREE.TorusGeometry(1, 0.28, 8, 18, Math.PI);
-  const geometries = {
-    box: new THREE.BoxGeometry(1, 1, 1),
-    cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 12, 1),
-    cone: new THREE.ConeGeometry(0.5, 1, 12, 1),
-    sphere: new THREE.SphereGeometry(0.5, 10, 7),
-    ico: new THREE.IcosahedronGeometry(0.5, 0),
-    arch: archGeometry
-  };
-  const segmentGeometries = {};
-  function geometryFor(partSpec) {
-    if (!partSpec.segments) return geometries[partSpec.shape] || geometries.box;
-    const key = partSpec.shape + ':' + partSpec.segments;
-    if (!segmentGeometries[key]) {
-      segmentGeometries[key] = partSpec.shape === 'cone'
-        ? new THREE.ConeGeometry(0.5, 1, partSpec.segments, 1)
-        : new THREE.CylinderGeometry(0.5, 0.5, 1, partSpec.segments, 1);
-    }
-    return segmentGeometries[key];
-  }
-
   const matrix = new THREE.Matrix4();
   const position = new THREE.Vector3();
   const quaternion = new THREE.Quaternion();
   const scale = new THREE.Vector3();
-  const euler = new THREE.Euler();
+  const upAxis = new THREE.Vector3(0, 1, 0);
 
   let meshes = [];
-  let animated = [];
-  let smoke = [];
 
   const state = {
     themeId: null,
@@ -85,48 +62,17 @@
 
   function disposeMeshes() {
     for (const mesh of meshes) {
+      // Geometry and materials are shared and stay; only the instance buffer goes.
       group.remove(mesh);
-      mesh.material.dispose();
       if (typeof mesh.dispose === 'function') mesh.dispose();
     }
     meshes = [];
-    animated = [];
-    smoke = [];
   }
 
-  function materialFor(partSpec) {
-    const opacity = Number.isFinite(partSpec.opacity) ? partSpec.opacity : 1;
-    const material = new THREE.MeshStandardMaterial({
-      color: partSpec.color,
-      emissive: partSpec.emissive || 0x000000,
-      emissiveIntensity: Number.isFinite(partSpec.emissiveIntensity) ? partSpec.emissiveIntensity : 1,
-      roughness: 0.88,
-      metalness: 0,
-      flatShading: true,
-      transparent: opacity < 1,
-      opacity,
-      depthWrite: opacity >= 1,
-      side: partSpec.shape === 'arch' ? THREE.DoubleSide : THREE.FrontSide
-    });
-    material.userData.baseEmissive = material.emissiveIntensity;
-    material.userData.baseOpacity = opacity;
-    return material;
-  }
-
-  function composePart(mesh, index, placement, partSpec, baseY, rise) {
-    const s = placement.scale;
-    const cos = Math.cos(placement.yaw), sin = Math.sin(placement.yaw);
-    const lx = partSpec.pos[0] * s, lz = partSpec.pos[2] * s;
-    position.set(
-      placement.x + lx * cos + lz * sin,
-      baseY + partSpec.pos[1] * s + (rise || 0),
-      placement.z - lx * sin + lz * cos
-    );
-    euler.set(partSpec.rot[0], placement.yaw + partSpec.rot[1], partSpec.rot[2], 'YXZ');
-    quaternion.setFromEuler(euler);
-    const grow = rise ? 1 + rise / 60 : 1;
-    scale.set(partSpec.size[0] * s * grow, partSpec.size[1] * s * grow, partSpec.size[2] * s * grow);
-    matrix.compose(position, quaternion, scale);
+  function setInstance(mesh, index, placement, baseY) {
+    position.set(placement.x, baseY, placement.z);
+    quaternion.setFromAxisAngle(upAxis, placement.yaw);
+    matrix.compose(position, quaternion, scale.setScalar(placement.scale));
     mesh.setMatrixAt(index, matrix);
   }
 
@@ -164,22 +110,26 @@
       for (const p of placements) if (!p.over) minClearance = Math.min(minClearance, p.courseDistance - p.radius);
 
       for (const partSpec of entry.prop.parts) {
-        const mesh = new THREE.InstancedMesh(geometryFor(partSpec), materialFor(partSpec), placements.length);
+        const own = placements.map((_, i) => i).filter(i => i % entry.prop.variants === partSpec.variant);
+        const geometry = own.length && Models.geometry(partSpec.model, partSpec.kind, {
+          variant: partSpec.variant, quality: (mobileLike ? 0.7 : 1) * (entry.prop.lod || 1)
+        });
+        if (!geometry) continue;
+        const mesh = new THREE.InstancedMesh(geometry, Models.material(partSpec.kind), own.length);
         mesh.name = `V01116Themed_${theme.id}_${entry.prop.id}`;
         mesh.castShadow = false;
         mesh.receiveShadow = false;
         mesh.frustumCulled = false;
-        if (partSpec.opacity < 1) mesh.renderOrder = 4;
-        for (let i = 0; i < placements.length; i++) composePart(mesh, i, placements[i], partSpec, baseYs[i], 0);
+        if (partSpec.kind === 'mist') mesh.renderOrder = 4;
+        own.forEach((i, k) => setInstance(mesh, k, placements[i], baseYs[i]));
         mesh.instanceMatrix.needsUpdate = true;
         group.add(mesh);
         meshes.push(mesh);
-        instances += placements.length;
-        if (partSpec.animate === 'smoke') smoke.push({ mesh, partSpec, placements, baseYs, phase: smoke.length * 0.37 });
-        else if (partSpec.animate) animated.push({ mesh, partSpec });
+        instances += own.length;
       }
     }
 
+    Models.setLight(theme.sky, theme.lit);
     state.themeId = theme.id;
     state.propCount = props;
     state.instanceCount = instances;
@@ -187,23 +137,6 @@
     state.minCourseClearance = minClearance;
     group.visible = shouldShow() && meshes.length > 0;
     state.visible = group.visible;
-  }
-
-  function animate(seconds) {
-    for (const item of animated) {
-      const m = item.mesh.material;
-      const kind = item.partSpec.animate;
-      if (kind === 'pulse') m.emissiveIntensity = m.userData.baseEmissive * (0.72 + 0.28 * Math.sin(seconds * 2.4));
-      else if (kind === 'blink') m.emissiveIntensity = (seconds % 1.6) < 0.8 ? m.userData.baseEmissive : 0.05;
-      else if (kind === 'shimmer') m.opacity = m.userData.baseOpacity * (0.86 + 0.14 * Math.sin(seconds * 7.0));
-    }
-    for (const item of smoke) {
-      const cycle = (seconds * 0.12 + item.phase) % 1;
-      const rise = cycle * 18;
-      for (let i = 0; i < item.placements.length; i++) composePart(item.mesh, i, item.placements[i], item.partSpec, item.baseYs[i], rise);
-      item.mesh.instanceMatrix.needsUpdate = true;
-      item.mesh.material.opacity = item.mesh.material.userData.baseOpacity * (1 - cycle * 0.6);
-    }
   }
 
   root.addEventListener('jetski:race-ready', rebuild);
@@ -217,7 +150,6 @@
   root.addEventListener('jetski:race-selected', hide);
 
   let lastVisibilityCheck = 0;
-  let lastAnimate = 0;
   function tick(now) {
     if (now - lastVisibilityCheck >= 500) {
       const visible = shouldShow() && meshes.length > 0;
@@ -225,11 +157,8 @@
       state.visible = visible;
       lastVisibilityCheck = now;
     }
-    // Small fixed cost: a few material uniforms and at most three smoke instances.
-    if (group.visible && now - lastAnimate >= 50) {
-      animate(now / 1000);
-      lastAnimate = now;
-    }
+    // One uniform moves the lava, smoke, spray and lamps.
+    if (group.visible) Models.setTime(now / 1000);
     root.requestAnimationFrame(tick);
   }
   root.requestAnimationFrame(tick);
