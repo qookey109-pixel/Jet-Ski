@@ -31,6 +31,7 @@
   const statusEl = statusRow.querySelector('#world-map-state');
 
   const attribution = document.createElement('div');
+  attribution.className = 'jet-osm-credit';
   attribution.textContent = '© OpenStreetMap contributors';
   attribution.style.cssText = 'position:fixed;right:10px;bottom:7px;z-index:12;padding:3px 7px;border-radius:7px;background:rgba(8,25,36,.58);color:#dceff4;font:11px/1.2 system-ui,sans-serif;pointer-events:none';
   document.body.appendChild(attribution);
