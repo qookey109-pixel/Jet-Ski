@@ -27,6 +27,8 @@ The four older tracks now have a 28 m lane (23 m on the others).
 
 Waikīkī and Qixingtan routes are written as `[along, offshore]` metres and fitted to the loaded OpenStreetMap coastline by `src/game/coast-route-core.js`, so the route follows the bay. If a point would come too close to land the route is pulled in; if no fit is safe, the race keeps the older offshore-relative placement.
 
+Waikīkī uses coastline data bundled with the game. Qixingtan asks the public Overpass servers once and keeps the answer on the device. When they do not answer, the race runs on a simplified bay (`simplifiedBay`), so the track and the final can always be reached.
+
 `src/real-world-coast.js` used to pick the wrong side at sharp coastline corners, which made thin strips of open water count as land. That is fixed in `nearestCoast`.
 
 ## Adding a track

@@ -74,7 +74,10 @@
   }
 
   function shouldShow() {
-    return Core.shouldShowForEvent(Manager.selectedEvent, realWorld3DActive());
+    // Scenery belongs to the track it was built for: nothing of the last track may show while
+    // the next one is still loading.
+    const event = Manager.selectedEvent;
+    return Boolean(event) && state.currentEventId === event.id && Core.shouldShowForEvent(event, realWorld3DActive());
   }
 
   function budgetScale() {

@@ -166,13 +166,12 @@
       });
       finishLoad(result);
     } catch (error) {
-      state.loading = false;
-      state.loaded = false;
-      state.active = false;
+      // The public map servers are often busy. Race on a simplified bay instead of refusing;
+      // the next visit tries the real coastline again.
+      console.warn('OSM 七星潭 coast unavailable, using the simplified bay:', error);
+      finishLoad({ coastlines: Coast.simplifiedBay(), endpoint: 'simplified-bay', fromCache: false });
       state.error = error;
-      worldGroup.visible = false;
-      setStatus('OSM 七星潭海岸載入失敗');
-      console.warn('OSM 七星潭 coast unavailable:', error);
+      setStatus(`${site.label} · 簡化海岸（地圖伺服器忙線）`);
     }
   }
 
