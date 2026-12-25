@@ -222,7 +222,7 @@ async function playTrack(page, r, id, finish) {
   assert(scene.artProfile, 'Sky/water profile not active: ' + JSON.stringify(scene));
   assert(scene.buoySegments === scene.segments, 'Buoys do not cover the route: ' + JSON.stringify(scene));
   assert(scene.lapHud === (event.format === 'loop'), 'Lap HUD mismatch: ' + JSON.stringify(scene));
-  assert(event.coastal || scene.archAtFinish < 12, 'Finish arch is not at the finish: ' + JSON.stringify(scene));
+  assert(scene.archAtFinish < 12, 'Finish arch is not at the finish: ' + JSON.stringify(scene));
   assert(!event.coastal || scene.shore, 'Coast route did not follow the coastline: ' + JSON.stringify(scene));
   pass(r, `race/${id}/scene`, scene);
   await shot(page, r, `${ALL.indexOf(id) + 1}-${id}-start`);

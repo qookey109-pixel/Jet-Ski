@@ -206,22 +206,29 @@
             { shape: 'box', color: 0x7fb4c9, emissive: 0x2c5a70, emissiveIntensity: 0.5, pos: [0, 25, 0], size: [12, 44, 13.6] },
             { shape: 'box', color: 0xe2cfa8, pos: [11, 9, 2], size: [13, 18, 12] }
           ] }),
-        prop({ id: 'beach-palm', placement: 'shore', desktop: 20, mobile: 11, radius: 4, inland: [20, 44], scale: [0.85, 1.3],
+        prop({ id: 'beach-palm', placement: 'shore', desktop: 18, mobile: 11, radius: 4, inland: [20, 44], scale: [0.85, 1.3],
           parts: [
             { shape: 'cylinder', color: 0x8a6238, pos: [0.4, 4.6, 0], size: [0.8, 9.6, 0.8], rot: [0, 0, -0.12] },
             { shape: 'sphere', color: 0x2f8a46, pos: [1.2, 9.8, 0], size: [6.8, 2.4, 6.8] }
           ] }),
-        prop({ id: 'beach-umbrella', placement: 'shore', desktop: 18, mobile: 9, radius: 2, inland: [12, 19], scale: [0.9, 1.2],
+        prop({ id: 'beach-umbrella', placement: 'shore', desktop: 14, mobile: 9, radius: 2, inland: [12, 19], scale: [0.9, 1.2],
           parts: [
             { shape: 'cylinder', color: 0xfff6e6, pos: [0, 1.6, 0], size: [0.18, 3.4, 0.18] },
             { shape: 'cone', color: 0xff6a4a, pos: [0, 3.5, 0], size: [4.4, 1.2, 4.4], segments: 8 }
           ] }),
-        prop({ id: 'diamond-head', placement: 'shore', end: true, desktop: 1, mobile: 1, radius: 150, inland: [230, 230], scale: [1, 1],
+        prop({ id: 'diamond-head', placement: 'shore', end: true, desktop: 1, mobile: 1, radius: 150, inland: [265, 265], scale: [1, 1],
           parts: [
             { shape: 'ico', color: 0x9a7f55, pos: [0, 10, 0], size: [330, 190, 230] },
             { shape: 'ico', color: 0x6f8a4c, pos: [-70, 4, 40], size: [220, 110, 170] }
           ] }),
-        prop({ id: 'catamaran', placement: 'side', seaSide: true, desktop: 6, mobile: 4, radius: 7, offset: [40, 78], scale: [0.9, 1.25], sink: 0.1,
+        prop({ id: 'surf-arch', placement: 'over', desktop: 2, mobile: 2, radius: 24, clearHalf: 18, at: [0.36, 0.7], scale: [1, 1],
+          parts: [
+            { shape: 'arch', color: 0xff6a4a, pos: [0, 0, 0], size: [21, 17, 5] },
+            { shape: 'arch', color: 0xffd65a, pos: [0, 0, 0], size: [23.5, 19.5, 3] },
+            { shape: 'box', color: 0xfffaf0, pos: [0, 21.5, 0], size: [17, 3.4, 2.4] },
+            { shape: 'sphere', color: 0x2fc3c9, pos: [0, 25.6, 0], size: [3.4, 6.6, 1.2] }
+          ] }),
+        prop({ id: 'catamaran', placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 7, offset: [40, 78], scale: [0.9, 1.25], sink: 0.1,
           parts: [
             { shape: 'box', color: 0xffffff, pos: [-2.4, 0.5, 0], size: [1.2, 1.2, 11] },
             { shape: 'box', color: 0xffffff, pos: [2.4, 0.5, 0], size: [1.2, 1.2, 11] },
@@ -257,7 +264,14 @@
             { shape: 'cylinder', color: 0x2f5f9a, pos: [0, 15, 0], size: [4.6, 3.6, 4.6] },
             { shape: 'sphere', color: 0xfff1b0, emissive: 0xffd34a, emissiveIntensity: 2.6, pos: [0, 24.4, 0], size: [3, 3, 3], animate: 'pulse' }
           ] }),
-        prop({ id: 'fishing-boat', placement: 'side', seaSide: true, desktop: 6, mobile: 4, radius: 8, offset: [42, 84], scale: [0.9, 1.25], sink: 0.2,
+        prop({ id: 'harbour-gate', placement: 'over', desktop: 2, mobile: 2, radius: 24, clearHalf: 18, at: [0.3, 0.8], scale: [1, 1],
+          parts: [
+            { shape: 'arch', color: 0x2f5f9a, pos: [0, 0, 0], size: [21.5, 18, 5] },
+            { shape: 'box', color: 0xf5f1e8, pos: [0, 22.6, 0], size: [20, 3.6, 2.6] },
+            { shape: 'box', color: 0xd8483a, pos: [0, 25.4, 0], size: [25, 1.4, 4.4] },
+            { shape: 'sphere', color: 0xff7a3a, emissive: 0xff5a1a, emissiveIntensity: 1.6, pos: [0, 19.2, 0], size: [2.6, 3.4, 2.6], animate: 'pulse' }
+          ] }),
+        prop({ id: 'fishing-boat', placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 8, offset: [42, 84], scale: [0.9, 1.25], sink: 0.2,
           parts: [
             { shape: 'box', color: 0x2f6fae, pos: [0, 1, 0], size: [4.4, 2.4, 13] },
             { shape: 'box', color: 0xf5f5f0, pos: [0, 3.4, -2.4], size: [3.2, 2.8, 4] },

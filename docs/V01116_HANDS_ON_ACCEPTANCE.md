@@ -30,7 +30,7 @@ Use the current V0.11.16 public release and keep the accepted **9-Point+ / V0.10
 
 1. Confirm boot/menu and normal overlays.
 2. Play Open Sea and confirm steering, GAS/BRAKE/REV, camera and Boost feel normal.
-3. Complete the full four-event Championship.
+3. Complete the full nine-track tour.
 4. Reload and verify persistence / Save-Recovery behavior.
 5. Listen for engine/Boost/race cues versus ambience/music and inspect visual readability.
 6. During representative gameplay, press **記錄 30 秒** and continue playing normally without switching tabs.

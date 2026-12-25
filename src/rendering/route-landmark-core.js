@@ -117,8 +117,7 @@
 
   function shouldShowForEvent(event, realWorld3DActive) {
     if (realWorld3DActive) return false;
-    const e = event || {};
-    return e.id === 'open-sea-circuit' || e.worldMode === 'open-sea';
+    return Race.hasVenue(event);
   }
 
   const api = {

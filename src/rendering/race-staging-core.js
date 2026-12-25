@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
 
+  const Race = root.JETSKI_RACE_COURSE ||
+    (typeof require === 'function' ? require('../game/race-course.js') : null);
+
   const VERSION = 'V0.11.16-T10';
   const DEFAULTS = Object.freeze({
     laneHalfWidth: 11.5,
@@ -96,8 +99,7 @@
 
   function shouldShow(event, realWorld3DActive) {
     if (realWorld3DActive) return false;
-    const e = event || {};
-    return e.worldMode === 'open-sea';
+    return Race.hasVenue(event);
   }
 
   const api = {

@@ -82,7 +82,7 @@ function buoySeeds(course,options){
 }
 function shouldShow(event,realWorld3DActive){
   if(realWorld3DActive)return false;
-  return Boolean(event&&event.worldMode==='open-sea');
+  return Race.hasVenue(event);
 }
 const api={
   VERSION,DEFAULTS,startPose,finishPose,finishSeed,flagSeeds,buoySeeds,shouldShow,

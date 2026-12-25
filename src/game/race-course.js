@@ -37,6 +37,11 @@
     return course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
   }
 
+  // Start line, finish arch and gate beacon stand on every tour track, open sea or coast.
+  function hasVenue(event) {
+    return Boolean(event && ['open-sea', 'hawaii-coast', 'taiwan-coast'].includes(event.worldMode));
+  }
+
   function isSprint(course) {
     return Boolean(course && course.format === 'sprint');
   }
@@ -188,6 +193,7 @@
     VERSION,
     OPEN_SEA_CIRCUIT,
     isSprint,
+    hasVenue,
     finishIndex,
     segmentCount,
     segmentAt,
