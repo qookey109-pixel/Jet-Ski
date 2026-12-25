@@ -272,7 +272,7 @@ async function playTrack(page, r, id, finish) {
   await shot(page, r, `${ALL.indexOf(id) + 1}-${id}-results`);
 }
 
-async function run(engine, browserType, profile, viewport, tracks) {
+async function run(engine, browserType, profile, viewport, tracks, mapServersDown) {
   const r = receipt(engine, profile);
   const browser = await browserType.launch({ headless: true });
   let page = null;
@@ -280,6 +280,11 @@ async function run(engine, browserType, profile, viewport, tracks) {
     const mobile = profile !== 'desktop';
     const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile });
     await prepare(context);
+    if (mapServersDown) {
+      await context.route(/^https:\/\/(?:overpass-api\.de|overpass\.kumi\.systems)\//, route => route.fulfill({
+        status: 504, headers: { 'access-control-allow-origin': '*' }, body: ''
+      }));
+    }
     page = await context.newPage();
     captureErrors(page, r);
     // No ?qa= query: the Traditional Chinese player UI only loads on the normal player URL.
@@ -290,6 +295,12 @@ async function run(engine, browserType, profile, viewport, tracks) {
     for (const id of tracks) {
       await playTrack(page, r, id, SPRINTS.includes(id));
       progress(r, id);
+    }
+    if (mapServersDown) {
+      const endpoint = await page.evaluate(() => window.V096_TAIWAN_COAST.state.endpoint);
+      assert(endpoint === 'simplified-bay', 'Qixingtan did not fall back to the simplified bay: ' + endpoint);
+      pass(r, 'coast/map-servers-down', endpoint);
+      r.consoleErrors = r.consoleErrors.filter(text => !/overpass|504/i.test(text));
     }
     assert(!r.consoleErrors.length, 'Console errors: ' + r.consoleErrors.join(' | '));
     assert(!r.pageErrors.length, 'Page errors: ' + r.pageErrors.join(' | '));
@@ -318,7 +329,7 @@ async function main() {
   try {
     results.push(await run('chromium', chromium, 'desktop', { width: 1280, height: 720 }, ALL));
     results.push(await run('webkit', webkit, 'desktop', { width: 1280, height: 720 }, ['jungle-canyon-run', 'waikiki-offshore']));
-    results.push(await run('webkit', webkit, 'mobile-landscape', { width: 844, height: 390 }, ['sunset-coast-cruise', 'qixingtan-bluewater', 'pacific-crown-final']));
+    results.push(await run('webkit', webkit, 'mobile-landscape', { width: 844, height: 390 }, ['sunset-coast-cruise', 'qixingtan-bluewater', 'pacific-crown-final'], true));
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
