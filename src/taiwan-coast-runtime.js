@@ -1,5 +1,5 @@
 // V0.9.6 Taiwan Coast runtime — Qixingtan / Hualien prototype.
-// OSM coastline is a local land boundary; the water side remains the existing infinite ocean.
+// The official coastline is a local land boundary; the water side remains the existing infinite ocean.
 (function () {
   'use strict';
 
@@ -13,12 +13,11 @@
     origin: { lat: 24.031426, lon: 121.62717 },
     bounds: { south: 23.990, west: 121.585, north: 24.075, east: 121.665 }
   };
-  const cacheKey = 'swimRing.osm.qixingtanCoast.v1';
+  // Official shoreline shipped with the game (source and licence: THIRD_PARTY_ASSETS.md).
+  // Nothing is requested when a race starts.
+  const snapshot = window.JETSKI_QIXINGTAN_COAST_SNAPSHOT;
+  const credit = '海岸線：內政部國土測繪中心 2020《村里界圖》';
   const shoreGuardRangeM = 1200;
-  const endpoints = [
-    'https://overpass-api.de/api/interpreter?data=',
-    'https://overpass.kumi.systems/api/interpreter?data='
-  ];
 
   const worldGroup = new THREE.Group();
   worldGroup.name = 'V096QixingtanCoastWorld';
@@ -28,21 +27,17 @@
   const hud = document.querySelector('.hud');
   const statusRow = document.createElement('div');
   statusRow.style.display = 'none';
-  statusRow.innerHTML = '海岸 <span id="coast-map-state">OSM 準備中…</span>';
+  statusRow.innerHTML = '海岸 <span id="coast-map-state">準備中…</span>';
   if (hud) hud.appendChild(statusRow);
   const statusEl = statusRow.querySelector('#coast-map-state');
 
   const state = {
     requested: false,
     active: false,
-    loading: false,
     loaded: false,
     error: null,
     coastlines: [],
     endpoint: null,
-    fromCache: false,
-    cacheFresh: null,
-    dataSavedAt: null,
     collisions: 0
   };
 
@@ -137,51 +132,28 @@
     syncWorldGroup();
   }
 
-  function finishLoad(result) {
-    const { coastlines, endpoint, fromCache, fresh, savedAt } = result;
-    renderCoastlines(coastlines);
-    state.coastlines = coastlines;
-    state.endpoint = endpoint;
-    state.fromCache = Boolean(fromCache);
-    state.cacheFresh = fromCache ? fresh : null;
-    state.dataSavedAt = savedAt;
-    state.loading = false;
+  function load() {
+    if (state.loaded) return;
+    const bundled = Coast.validatedCoastlines(snapshot, site.origin);
+    // The simplified bay only stands in if the bundled file is missing or damaged.
+    state.coastlines = bundled.length ? bundled : Coast.simplifiedBay();
+    state.endpoint = bundled.length ? 'bundled-moi' : 'simplified-bay';
+    state.error = bundled.length ? null : new Error('Bundled Qixingtan coastline unavailable');
+    if (state.error) console.warn('七星潭 coast data missing, using the simplified bay.');
+    renderCoastlines(state.coastlines);
     state.loaded = true;
-    state.error = null;
     state.active = state.requested;
     worldGroup.visible = state.active;
-    setStatus(`${site.label} · ${coastlines.length} coastline ways${fromCache ? (fresh ? ' · 快取' : ' · 舊快取備援') : ''}`);
-  }
-
-  async function load() {
-    if (state.loading || state.loaded) return;
-    state.loading = true;
-    state.error = null;
-    try {
-      let storage = null;
-      try { storage = window.localStorage; } catch (_) {}
-      const result = await Coast.loadCoastData({
-        site, endpoints, cacheKey, storage, fetcher: (url, options) => fetch(url, options),
-        onEndpoint: endpoint => setStatus(`OSM 七星潭海岸載入中… ${endpoint.includes('kumi') ? '備援' : '主站'}`)
-      });
-      finishLoad(result);
-    } catch (error) {
-      // The public map servers are often busy. Race on a simplified bay instead of refusing;
-      // the next visit tries the real coastline again.
-      console.warn('OSM 七星潭 coast unavailable, using the simplified bay:', error);
-      finishLoad({ coastlines: Coast.simplifiedBay(), endpoint: 'simplified-bay', fromCache: false });
-      state.error = error;
-      setStatus(`${site.label} · 簡化海岸（地圖伺服器忙線）`);
-    }
+    setStatus(`${site.label} · ${bundled.length ? '內建官方海岸線' : '簡化海岸'}`);
   }
 
   function setEnabled(enabled) {
     state.requested = Boolean(enabled);
+    if (enabled) load();
     state.active = Boolean(enabled && state.loaded && state.coastlines.length);
     worldGroup.visible = state.active;
     statusRow.style.display = enabled ? '' : 'none';
     syncWorldGroup();
-    if (enabled && !state.loading && !state.loaded) load();
   }
 
   function findSpawn(distanceFromShore) {
@@ -234,7 +206,7 @@
     site,
     state,
     worldGroup,
-    cacheKey,
+    credit,
     shoreGuardRangeM,
     load,
     setEnabled,
@@ -244,5 +216,5 @@
     syncWorldGroup
   };
 
-  // Load only when this coast is selected; Open Sea needs no coast request.
+  // Load only when this coast is selected; Open Sea builds no coast.
 })();
