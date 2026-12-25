@@ -256,7 +256,14 @@ async function collect(page) {
       vendorPwcSaveUntouched: vendorPwc && vendorPwc.saveUntouched,
       vendorPwcDataVertexCount: vendorPwcData && vendorPwcData.vertexCount,
       vendorPwcDataTriangleCount: vendorPwcData && vendorPwcData.triangleCount,
-      vendorPwcPlayerPresent: Boolean(playerVendorPwc && playerVendorPwc.visible),
+      // The baked shell still carries the livery buffer; the visible hull is the hero model.
+      vendorPwcPlayerPresent: Boolean(playerVendorPwc),
+      heroPlayerCraftVisible: Boolean(playerCraft && playerCraft.getObjectByName('HeroCraftBody') &&
+        playerCraft.getObjectByName('HeroCraft').visible && !(playerVendorPwc && playerVendorPwc.visible)),
+      heroPlayerRiderVisible: Boolean(ski.getObjectByName('HeroRiderUpperMesh') && ski.getObjectByName('HeroRider').visible),
+      heroRivalCount: ai && Array.isArray(ai.racers)
+        ? ai.racers.filter(entry => entry.visual && entry.visual.getObjectByName('HeroRival') &&
+          entry.visual.getObjectByName('HeroRiderUpperMesh')).length : 0,
       vendorPwcPlayerGeometryVertices: playerVendorPwc && playerVendorPwc.geometry && playerVendorPwc.geometry.attributes.position.count,
       vendorPwcAiCount: aiVendorPwcCount,
       vendorPwcHiddenPlayerShellParts: hiddenPlayerShellParts,
@@ -533,6 +540,8 @@ async function main() {
       assert(data.vendorPwcDataVertexCount === 398 && data.vendorPwcDataTriangleCount === 234 &&
         data.vendorPwcPlayerPresent === true && data.vendorPwcPlayerGeometryVertices === 398,
         `${profile.name}: T16 player PWC model missing`);
+      assert(data.heroPlayerCraftVisible && data.heroPlayerRiderVisible && data.heroRivalCount === 3,
+        `${profile.name}: hero craft/rider models missing ${JSON.stringify([data.heroPlayerCraftVisible, data.heroPlayerRiderVisible, data.heroRivalCount])}`);
       assert(data.vendorPwcAiCount === 3 && data.vendorPwcHiddenPlayerShellParts === 6 &&
         data.vendorPwcState && data.vendorPwcState.aiApplied === 3 &&
         data.vendorPwcState.meshCount === 4 && data.vendorPwcState.playerApplied === true,

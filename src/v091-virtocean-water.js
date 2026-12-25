@@ -64,7 +64,9 @@
     uRough: { value: 0.35 },
     uCraftPos: { value: new THREE.Vector2() },
     uCraftDir: { value: new THREE.Vector2(0, 1) },
-    uSpeedRatio: { value: 0 }
+    uSpeedRatio: { value: 0 },
+    uHazeColor: { value: new THREE.Color(0xb7dce4) },
+    uHazeRange: { value: new THREE.Vector2(170, 620) }
   };
 
   const vertexShader = `
@@ -142,6 +144,8 @@
     uniform vec2 uCraftPos;
     uniform vec2 uCraftDir;
     uniform float uSpeedRatio;
+    uniform vec3 uHazeColor;
+    uniform vec2 uHazeRange;
     varying vec4 mirrorCoord;
     varying vec4 worldPosition;
     varying vec3 vGeomNormal;
@@ -183,15 +187,29 @@
       vec3 reflectionSample = texture2D(mirrorSampler, mirrorUv).rgb;
 
       float theta = max(dot(eyeDirection, surfaceNormal), 0.0);
-      float rf0 = 0.30;
-      float reflectance = rf0 + (1.0 - rf0) * pow(1.0 - theta, 5.0);
-      vec3 scatter = max(0.0, dot(surfaceNormal, eyeDirection)) * waterColor;
-      vec3 base = sunColor * diffuseLight * 0.20 + scatter;
-      vec3 reflected = vec3(0.10) + reflectionSample * 0.92 + specularLight * 0.55;
+      float rf0 = 0.10;
+      float reflectance = rf0 + (0.86 - rf0) * pow(1.0 - theta, 4.0);
+      // Body colour: deep troughs, bright translucent crests. waterColor is the track palette.
+      // Swell height relative to the visual amplitude used by the giant-wave vertex pass.
+      float swell = vWaveHeight / (max(3.60, min(10.50, uHs * 4.60 + 2.40)) * 0.45);
+      float lift = smoothstep(-0.85, 0.95, swell + vWaveSlope * 0.45);
+      vec3 deep = waterColor * vec3(0.34, 0.50, 0.62);
+      vec3 shallow = waterColor * 1.28 + vec3(0.010, 0.060, 0.055);
+      vec3 body = mix(deep, shallow, lift * 0.85);
+      float facing = 0.55 + 0.45 * max(0.0, dot(surfaceNormal, eyeDirection));
+      vec3 base = body * facing + sunColor * waterColor * diffuseLight * 0.55;
+      // Light passing through a crest between the camera and the sun.
+      float backLit = pow(max(dot(-eyeDirection, normalize(vec3(sunDirection.x, 0.12, sunDirection.z))), 0.0), 3.0);
+      base += shallow * backLit * lift * 0.35;
+      vec3 reflected = reflectionSample * 0.94 + specularLight * 0.95;
       vec3 color = mix(base, reflected, reflectance);
 
-      float crest = smoothstep(max(0.14, uHs * 0.12), max(0.28, uHs * 0.34), vWaveHeight + vWaveSlope * 0.26);
-      color = mix(color, vec3(0.78, 0.91, 0.93), crest * mix(0.05, 0.22, uRough));
+      // Foam breaks up with the ripple texture, so crests and wakes never read as flat stripes.
+      float foamNoise = texture2D(normalSampler, worldPosition.xz / 9.0 + vec2(time * 0.030, -time * 0.022)).r * 0.55
+                      + texture2D(normalSampler, worldPosition.xz / 3.7 - vec2(time * 0.041, time * 0.018)).g * 0.45;
+      float foamMask = smoothstep(0.42, 0.64, foamNoise);
+      float crest = smoothstep(0.50, 1.05, swell + vWaveSlope * 0.30);
+      color = mix(color, vec3(0.90, 0.97, 0.98), crest * foamMask * mix(0.10, 0.70, uRough) * exp(-distanceToEye / 170.0));
 
       vec2 rel = worldPosition.xz - uCraftPos;
       vec2 d = normalize(uCraftDir);
@@ -199,14 +217,23 @@
       float along = dot(rel, d);
       float side = dot(rel, r);
       float behind = max(0.0, -along);
-      float arm = exp(-pow(abs(side) - behind * 0.54, 2.0) / 0.80)
-                * exp(-behind / 21.0) * step(0.3, behind) * uSpeedRatio;
-      float trail = exp(-(side * side) / 0.58) * exp(-behind / 12.0)
-                  * step(0.2, behind) * uSpeedRatio;
-      float wake = clamp(arm * 0.55 + trail * 0.18, 0.0, 0.65);
-      color = mix(color, vec3(0.86, 0.95, 0.96), wake);
+      float armWidth = 0.50 + behind * 0.055;
+      float arm = exp(-pow((abs(side) - 0.55 - behind * 0.30) / armWidth, 2.0))
+                * exp(-behind / 26.0) * smoothstep(0.2, 1.4, behind);
+      float churnWidth = 0.62 + behind * 0.045;
+      float trail = exp(-(side * side) / (churnWidth * churnWidth))
+                  * exp(-behind / 17.0) * smoothstep(0.6, 1.8, behind);
+      float wakePower = smoothstep(0.03, 0.62, uSpeedRatio);
+      float wakeFoam = arm * (0.40 + 0.75 * foamMask) + trail * (0.62 + 0.62 * foamMask);
+      float wake = clamp(wakeFoam * wakePower, 0.0, 0.93);
+      color = mix(color, vec3(0.92, 0.98, 0.99), wake);
+
+      // Same haze as the scenery, so the sea meets the sky without a hard seam.
+      color = mix(color, uHazeColor, smoothstep(uHazeRange.x, uHazeRange.y, distanceToEye) * 0.72);
 
       gl_FragColor = vec4(color, alpha);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
     }
   `;
 
@@ -324,6 +351,10 @@
     uniforms.uCraftPos.value.set(ski.position.x, ski.position.z);
     uniforms.uCraftDir.value.set(Math.sin(yaw), Math.cos(yaw));
     uniforms.uSpeedRatio.value = THREE.MathUtils.clamp(speed / physics.maxSpeed, 0, 1);
+    if (scene.fog) {
+      uniforms.uHazeColor.value.copy(scene.fog.color);
+      uniforms.uHazeRange.value.set(scene.fog.near, scene.fog.far);
+    }
     uniforms.waterColor.value.setHex(rough > 0.68 ? 0x4c7889 : 0x5b899b);
   };
 

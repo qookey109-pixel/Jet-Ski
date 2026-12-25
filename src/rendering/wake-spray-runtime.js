@@ -68,13 +68,30 @@
   wakeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   group.add(wakeMesh);
 
-  const sprayGeo = new THREE.SphereGeometry(0.12, 6, 5);
+  // Soft camera-facing mist puffs; the earlier solid spheres read as floating white dots.
+  function makePuffTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const blobs = [[32, 34, 26, 0.55], [22, 28, 14, 0.42], [43, 26, 13, 0.40], [36, 44, 15, 0.38], [24, 42, 11, 0.32]];
+    for (const [x, y, r, a] of blobs) {
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, `rgba(255,255,255,${a})`);
+      grad.addColorStop(0.55, `rgba(246,253,255,${a * 0.5})`);
+      grad.addColorStop(1, 'rgba(240,252,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+    }
+    return new THREE.CanvasTexture(canvas);
+  }
+  const puffTexture = makePuffTexture();
+  const sprayGeo = new THREE.PlaneGeometry(1, 1);
   const sprayMat = new THREE.MeshBasicMaterial({
-    color: 0xedfeff,
+    color: 0xf6feff,
+    map: puffTexture,
     transparent: true,
     opacity: cfg.sprayOpacity,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
+    depthWrite: false
   });
   const sprayMesh = new THREE.InstancedMesh(sprayGeo, sprayMat, maxSprayInstances);
   sprayMesh.name = 'V01116JetSprayT12';
@@ -225,10 +242,10 @@
     const x = tr.source.position.x - forwardX * back + rightX * lateral;
     const z = tr.source.position.z - forwardZ * back + rightZ * lateral;
     const lift = cfg.sprayBaseLift + cfg.sprayExtraLift * strength * (0.50 + 0.72 * wave);
-    pos.set(x, waterY(x, z) + lift, z);
-    quat.identity();
-    const s = (0.34 + 0.46 * strength) * (0.78 + 0.28 * wave);
-    scale.set(s * 0.86, s * 1.65, s * 1.08);
+    pos.set(x, waterY(x, z) + lift * 0.72, z);
+    if (typeof camera !== 'undefined') quat.copy(camera.quaternion); else quat.identity();
+    const s = (0.55 + 1.45 * strength) * (0.78 + 0.34 * wave) * (1 + particleIndex * 0.16);
+    scale.set(s, s * 0.92, 1);
     matrix.compose(pos, quat, scale);
     sprayMesh.setMatrixAt(index, matrix);
     return index + 1;

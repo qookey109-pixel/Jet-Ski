@@ -35,7 +35,9 @@
     uUpper: { value: new THREE.Color(0x73a9c8) },
     uHorizon: { value: new THREE.Color(0xc7dfe3) },
     uLowHorizon: { value: new THREE.Color(0x9fc7d0) },
-    uTurbidity: { value: 0.62 }
+    uTurbidity: { value: 0.30 },
+    uTime: { value: 0 },
+    uClouds: { value: 1 }
   };
 
   const skyMaterial = new THREE.ShaderMaterial({
@@ -49,7 +51,9 @@
       void main() {
         vec4 world = modelMatrix * vec4(position, 1.0);
         vDir = normalize(world.xyz - cameraPosition);
-        gl_Position = projectionMatrix * viewMatrix * world;
+        // The dome (r=1800) is larger than camera.far (1000). Pin it to the far plane so
+        // it is not clipped away and every track keeps its own sky colours.
+        gl_Position = (projectionMatrix * viewMatrix * world).xyww;
       }
     `,
     fragmentShader: `
@@ -61,9 +65,18 @@
       uniform vec3 uHorizon;
       uniform vec3 uLowHorizon;
       uniform float uTurbidity;
+      uniform float uTime;
+      uniform float uClouds;
       varying vec3 vDir;
 
       float sat(float x) { return clamp(x, 0.0, 1.0); }
+      float hash2(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
+                   mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
 
       void main() {
         vec3 d = normalize(vDir);
@@ -78,6 +91,16 @@
         sky = mix(sky, uZenith, zenithMix * 0.62);
         sky += vec3(0.08, 0.055, 0.035) * horizonBand * uTurbidity;
 
+        // Soft stylised trade-wind clouds: three octaves of value noise, no texture fetch.
+        if (uClouds > 0.0 && y > 0.015) {
+          vec2 cuv = d.xz / (y + 0.16) * 1.15 + vec2(uTime * 0.006, uTime * 0.0025);
+          float n = vnoise(cuv) * 0.55 + vnoise(cuv * 2.1 + 7.3) * 0.29 + vnoise(cuv * 4.3 + 2.1) * 0.16;
+          float cover = smoothstep(0.52, 0.72, n) * smoothstep(0.015, 0.11, y) * uClouds;
+          vec3 cloudLit = mix(vec3(1.0), uSunColor, 0.35) * 1.08;
+          vec3 cloudShade = mix(uUpper, uHorizon, 0.55);
+          sky = mix(sky, mix(cloudShade, cloudLit, smoothstep(0.55, 0.80, n)), cover * 0.86);
+        }
+
         float mu = max(dot(d, normalize(uSunDir)), 0.0);
         float sunDisc = smoothstep(0.99955, 0.99992, mu);
         float innerGlow = pow(mu, 350.0);
@@ -88,6 +111,8 @@
         sky += vec3(0.045, 0.065, 0.08) * pow(antiSun, 8.0) * horizonBand;
 
         gl_FragColor = vec4(sky, 1.0);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
       }
     `
   });
@@ -196,6 +221,7 @@
       .addScaledVector(upVector, 0.60);
     camera.lookAt(camLook);
     sky.position.copy(camera.position);
+    skyUniforms.uTime.value = uniforms.time.value;
     horizon.position.x = camera.position.x;
     horizon.position.z = camera.position.z;
   };
@@ -208,8 +234,20 @@
 
   // The original V0.5 particle wake is visually too bright beside the new reflective
   // water. Tone down only the long wake Points object; keep spray and landing splash.
+  // Round soft droplets instead of the default square point sprites.
+  const dropletCanvas = document.createElement('canvas');
+  dropletCanvas.width = dropletCanvas.height = 32;
+  const dropletCtx = dropletCanvas.getContext('2d');
+  const dropletGrad = dropletCtx.createRadialGradient(16, 16, 0, 16, 16, 15);
+  dropletGrad.addColorStop(0, 'rgba(255,255,255,1)');
+  dropletGrad.addColorStop(0.5, 'rgba(255,255,255,.72)');
+  dropletGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  dropletCtx.fillStyle = dropletGrad;
+  dropletCtx.fillRect(0, 0, 32, 32);
+  const dropletTexture = new THREE.CanvasTexture(dropletCanvas);
   for (const child of scene.children) {
     if (!child || !child.isPoints || !child.material) continue;
+    if (!child.material.map) child.material.map = dropletTexture;
     const size = Number(child.material.size) || 0;
     if (Math.abs(size - GAME_CONFIG.effects.wake.size) < 0.08) {
       child.material.size = mobileLike ? 0.27 : 0.31;
