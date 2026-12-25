@@ -14,11 +14,10 @@
   let profile = Core.createProfile();
   let selectedId = Core.EVENTS[0].id;
   let lastOutcome = null;
-  // V0.11.16 T17: the menu shows either the Championship or the themed tracks.
-  const THEMED = Array.isArray(Core.THEMED_EVENTS) ? Core.THEMED_EVENTS : [];
-  const THEME_ICONS = Object.freeze({ harbor: '⚓', jungle: '🌿', volcano: '🌋', sunset: '🌅', glacier: '🧊' });
-  function isThemedId(id) { return typeof Core.isThemed === 'function' && Core.isThemed(id); }
-  let view = 'championship';
+  const THEME_ICONS = Object.freeze({
+    harbor: '⚓', jungle: '🌿', volcano: '🌋', sunset: '🌅', glacier: '🧊',
+    waikiki: '🌺', qixingtan: '⛰️', crown: '🏆'
+  });
 
   function loadProfile() {
     try {
@@ -41,15 +40,15 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    .jr-event-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:18px 0 22px}
-    .jr-event-card{appearance:none;text-align:left;min-height:108px;padding:12px;border:1px solid rgba(255,255,255,.13);border-radius:16px;background:rgba(255,255,255,.05);color:#fff;cursor:pointer;transition:.18s transform,.18s border-color,.18s background}
+    .jr-event-select{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+    .jr-event-card{appearance:none;text-align:left;min-height:70px;padding:9px 11px;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:rgba(255,255,255,.05);color:#fff;cursor:pointer;transition:.18s transform,.18s border-color,.18s background}
     .jr-event-card:hover:not(:disabled),.jr-event-card:focus-visible:not(:disabled){transform:translateY(-2px);border-color:rgba(143,233,255,.5);outline:none}
     .jr-event-card.selected{border-color:#72e9ff;background:linear-gradient(145deg,rgba(28,175,227,.22),rgba(76,104,255,.12));box-shadow:inset 0 0 0 1px rgba(114,233,255,.12)}
     .jr-event-card.finale{background:linear-gradient(145deg,rgba(255,183,59,.10),rgba(255,255,255,.045))}
     .jr-event-card:disabled{cursor:not-allowed;opacity:.46;filter:saturate(.55)}
-    .jr-event-name{font-size:13px;font-weight:950;line-height:1.2;margin-bottom:6px}
-    .jr-event-sub{font-size:10px;line-height:1.35;opacity:.64;min-height:28px}
-    .jr-event-meta{display:flex;justify-content:space-between;gap:6px;margin-top:9px;font-size:10px;font-weight:850;color:#aeeeff}
+    .jr-event-name{font-size:13px;font-weight:950;line-height:1.2;margin-bottom:4px}
+    .jr-event-sub{font-size:10px;line-height:1.35;opacity:.64;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .jr-event-meta{display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:10px;font-weight:850;color:#aeeeff}
     .jr-tour-status{font-size:10px;font-weight:850;letter-spacing:.11em;color:#aeeeff;margin-top:-9px;margin-bottom:8px;text-transform:uppercase}
     .jr-progression-result{margin:4px 0 20px;padding:14px 15px;border-radius:16px;background:rgba(91,220,255,.07);border:1px solid rgba(126,229,255,.13);font-size:12px;line-height:1.65}
     .jr-progression-result strong{color:#b7f5ff}
@@ -61,13 +60,7 @@
     .jr-ending-tier{font-size:18px;font-weight:950;color:#aef4ff;margin:12px 0}
     .jr-ending-stats{font-size:13px;line-height:1.8;opacity:.76;margin:20px 0 26px}
     .jr-ending-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-    .jr-track-tabs{display:flex;gap:6px;margin:0 0 -8px}
-    .jr-track-tab{appearance:none;flex:0 0 auto;min-height:28px;padding:0 12px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.05);color:#dff7ff;font-size:11px;font-weight:900;letter-spacing:.04em;cursor:pointer}
-    .jr-track-tab[aria-selected="true"]{border-color:#72e9ff;background:linear-gradient(145deg,rgba(28,175,227,.28),rgba(76,104,255,.14));color:#fff}
-    .jr-event-select.themed{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .jr-event-card.themed{background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.035))}
-    @media(orientation:landscape) and (max-height:420px){.jr-track-tabs{gap:5px;margin:0 0 -2px}.jr-track-tab{min-height:22px;padding:0 9px;font-size:9.5px}}
-    @media(max-width:720px){.jr-event-select{grid-template-columns:1fr}.jr-event-select.themed{grid-template-columns:1fr}.jr-event-card{min-height:82px}.jr-event-sub{min-height:0}.jr-ending-card{padding:30px 20px}}
+    @media(max-width:720px){.jr-event-select{grid-template-columns:repeat(2,minmax(0,1fr))}.jr-ending-card{padding:30px 20px}}
   `;
   document.head.appendChild(style);
 
@@ -80,28 +73,10 @@
 
   const tourStatus = document.createElement('div');
   tourStatus.className = 'jr-tour-status';
-  const trackTabs = document.createElement('div');
-  trackTabs.className = 'jr-track-tabs';
-  trackTabs.setAttribute('role', 'tablist');
-  trackTabs.setAttribute('aria-label', 'track groups');
-  const tabButtons = {};
-  for (const [id, label] of [['championship', 'Championship'], ['themed', 'Themed Tracks']]) {
-    const tab = document.createElement('button');
-    tab.type = 'button';
-    tab.className = 'jr-track-tab';
-    tab.dataset.trackView = id;
-    tab.setAttribute('role', 'tab');
-    tab.textContent = label;
-    tab.addEventListener('click', () => setView(id));
-    tabButtons[id] = tab;
-    if (id === 'themed' && !THEMED.length) tab.style.display = 'none';
-    trackTabs.appendChild(tab);
-  }
   const eventSelect = document.createElement('div');
   eventSelect.className = 'jr-event-select';
   eventSelect.setAttribute('aria-label', 'race selection');
   if (menuCard && menuActions) {
-    menuCard.insertBefore(trackTabs, menuActions);
     menuCard.insertBefore(tourStatus, menuActions);
     menuCard.insertBefore(eventSelect, menuActions);
   }
@@ -142,45 +117,28 @@
   function updateSelectedCopy() {
     const event = Core.getEvent(selectedId);
     if (kicker) kicker.textContent = `${PUBLIC_RELEASE} · ${event.name}`;
-    if (subtitle) subtitle.textContent = `${event.subtitle}. ${event.laps} lap${event.laps === 1 ? '' : 's'} against three rivals. Finish to progress; place higher to earn more stars.`;
-  }
-
-  function setView(next) {
-    view = next === 'themed' && THEMED.length ? 'themed' : 'championship';
-    renderCards();
+    const run = event.format === 'sprint' ? 'One run from start to finish' : `${event.laps} lap${event.laps === 1 ? '' : 's'}`;
+    if (subtitle) subtitle.textContent = `${event.subtitle}. ${run} against three rivals. Finish to progress; place higher to earn more stars.`;
   }
 
   function renderCards() {
     if (!eventSelect) return;
     eventSelect.innerHTML = '';
-    const themedView = view === 'themed';
-    for (const [id, tab] of Object.entries(tabButtons)) tab.setAttribute('aria-selected', String(id === view));
-    eventSelect.classList.toggle('themed', themedView);
-    eventSelect.dataset.trackView = view;
-    if (themedView) {
-      const done = THEMED.filter(event => (profile.completions[event.id] || 0) > 0).length;
-      const themedStars = THEMED.reduce((sum, event) => sum + (profile.stars[event.id] || 0), 0);
-      tourStatus.textContent = `Themed Tracks ${done} / ${THEMED.length} · ★${themedStars}/${THEMED.length * 3}`;
-    } else {
-      const completed = Core.EVENTS.filter(event => (profile.completions[event.id] || 0) > 0).length;
-      const stars = Core.totalStars(profile);
-      tourStatus.textContent = `Championship ${completed} / ${Core.EVENTS.length} · ★${stars}/${Core.EVENTS.length * 3} · ${Core.championshipTier(profile)}`;
-    }
+    tourStatus.textContent = `Championship ${Core.completedCount(profile)} / ${Core.EVENTS.length} · ★${Core.totalStars(profile)}/${Core.MAX_STARS} · ${Core.championshipTier(profile)}`;
 
-    for (const event of themedView ? THEMED : Core.EVENTS) {
+    for (const event of Core.EVENTS) {
       const unlocked = Core.isUnlocked(profile, event.id);
       const selected = event.id === selectedId;
-      const eventStars = profile.stars[event.id] || 0;
-      const best = profile.bestTimes[event.id];
+      const missing = unlocked ? 0 : Core.tracksToUnlock(profile, event.id);
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `jr-event-card${selected ? ' selected' : ''}${event.finale ? ' finale' : ''}${event.themed ? ' themed' : ''}`;
+      button.className = `jr-event-card${selected ? ' selected' : ''}${event.finale ? ' finale' : ''}`;
       button.disabled = !unlocked;
       button.dataset.eventId = event.id;
       button.innerHTML = `
-        <div class="jr-event-name">${event.finale ? '🏆 ' : ''}${event.theme && THEME_ICONS[event.theme] ? THEME_ICONS[event.theme] + ' ' : ''}${unlocked ? '' : '🔒 '}${event.name}</div>
-        <div class="jr-event-sub">${event.subtitle}</div>
-        <div class="jr-event-meta"><span>${unlocked ? `★${eventStars}/3` : 'LOCKED'}</span><span>PB ${formatBest(best)}</span></div>`;
+        <div class="jr-event-name">${unlocked ? (THEME_ICONS[event.theme] || '🌊') : '🔒'} ${event.name}</div>
+        <div class="jr-event-sub">${unlocked ? event.subtitle : `Finish ${missing} more track${missing === 1 ? '' : 's'} to unlock`}</div>
+        <div class="jr-event-meta"><span>${unlocked ? `★${profile.stars[event.id] || 0}/3` : 'LOCKED'}</span><span>${event.format === 'sprint' ? '⇢ ONE WAY' : `↻ ${event.laps} LAPS`}</span><span>PB ${formatBest(profile.bestTimes[event.id])}</span></div>`;
       button.addEventListener('click', () => selectEvent(event.id));
       eventSelect.appendChild(button);
     }
@@ -200,7 +158,7 @@
     const tier = Core.championshipTier(profile);
     const stars = Core.totalStars(profile);
     endingTier.textContent = `CHAMPIONSHIP TIER · ${tier}`;
-    endingStats.innerHTML = `Total Stars <strong>${stars} / ${Core.EVENTS.length * 3}</strong><br>Total Finishes <strong>${profile.totalFinishes || 0}</strong><br>All four championship events completed`;
+    endingStats.innerHTML = `Total Stars <strong>${stars} / ${Core.MAX_STARS}</strong><br>Tracks Finished <strong>${Core.completedCount(profile)} / ${Core.EVENTS.length}</strong><br>Total Finishes <strong>${profile.totalFinishes || 0}</strong>`;
     ending.classList.add('show');
   }
 
@@ -223,7 +181,7 @@
       `${lastOutcome.newBest ? 'NEW PB' : 'PB'} ${formatBest(profile.bestTimes[event.id])}`
     ];
     if (unlock) lines.push(`🔓 Unlocked: <strong>${unlock.name}</strong>`);
-    if (Core.campaignComplete(profile)) lines.push(`🏆 <strong>CHAMPIONSHIP COMPLETE</strong> · ${Core.championshipTier(profile)} · ★${Core.totalStars(profile)}/${Core.EVENTS.length * 3}`);
+    if (Core.campaignComplete(profile)) lines.push(`🏆 <strong>CHAMPIONSHIP COMPLETE</strong> · ${Core.championshipTier(profile)} · ★${Core.totalStars(profile)}/${Core.MAX_STARS}`);
     resultSummary.innerHTML = lines.join('<br>');
     resultSummary.style.display = '';
 
@@ -237,7 +195,7 @@
       nextButton.dataset.nextEventId = '';
     }
 
-    if (event.finale && Core.campaignComplete(profile)) setTimeout(showEnding, 550);
+    if (event.finale) setTimeout(showEnding, 550);
   }
 
   nextButton.addEventListener('click', () => {
@@ -250,7 +208,6 @@
     const id = event && event.detail && event.detail.eventId;
     if (id && Core.EVENT_BY_ID[id]) {
       selectedId = id;
-      view = isThemedId(id) ? 'themed' : 'championship';
       persist();
       renderCards();
     }
@@ -270,7 +227,6 @@
       });
       profile = recorded.profile;
       selectedId = detail.eventId;
-      view = isThemedId(selectedId) ? 'themed' : 'championship';
       lastOutcome = {
         eventId: detail.eventId,
         placement,
@@ -286,7 +242,6 @@
 
   loadProfile();
   if (!Core.isUnlocked(profile, selectedId)) selectedId = Core.EVENTS[0].id;
-  view = isThemedId(selectedId) ? 'themed' : 'championship';
   Manager.selectEvent(selectedId);
   renderCards();
 
@@ -300,8 +255,6 @@
     get selectedId() { return selectedId; },
     selectEvent,
     renderCards,
-    setView,
-    get view() { return view; },
     showEnding,
     hideEnding,
     storageKey: PROFILE_KEY,
@@ -309,7 +262,6 @@
     resetProfile() {
       profile = Core.createProfile();
       selectedId = Core.EVENTS[0].id;
-      view = 'championship';
       lastOutcome = null;
       hideEnding();
       persist();

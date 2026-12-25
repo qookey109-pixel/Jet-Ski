@@ -257,7 +257,16 @@
   }
 
   root.addEventListener('jetski:race-ready', rebuild);
-  root.addEventListener('jetski:race-origin-shift', rebuild);
+  root.addEventListener('jetski:race-origin-shift', event => {
+    const shift = event && event.detail || {};
+    for (const entry of entries) {
+      entry.seed.x -= Number(shift.shiftX) || 0;
+      entry.seed.z -= Number(shift.shiftZ) || 0;
+      entry.group.position.x = entry.seed.x;
+      entry.group.position.z = entry.seed.z;
+    }
+    updateVisibility(true);
+  });
   root.addEventListener('jetski:race-selected', () => {
     group.visible = false;
     state.visible = false;

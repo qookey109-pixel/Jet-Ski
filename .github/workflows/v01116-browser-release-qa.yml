@@ -49,8 +49,6 @@ jobs:
         run: npm run test:hands-on-browser
       - name: Run Tropical Arcade visual QA
         run: npm run test:tropical-browser
-      - name: Run themed-track end-to-end QA
-        run: npm run test:themed-browser
       - name: Upload browser QA evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,6 +81,26 @@ jobs:
           path: artifacts/tropical-arcade-qa/
           if-no-files-found: warn
           retention-days: 14
+
+  # The nine-track tour takes about 13 minutes above, so the scenery and old-save checks run beside it.
+  themed-tracks-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build production output
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - name: Install Playwright 1.63.0 without changing repository manifests
+        run: |
+          npm install --no-save --package-lock=false playwright@1.63.0
+          npx playwright install --with-deps chromium webkit
+      - name: Run themed-track end-to-end QA
+        run: npm run test:themed-browser
       - name: Upload themed-track evidence
         if: always()
         uses: actions/upload-artifact@v4

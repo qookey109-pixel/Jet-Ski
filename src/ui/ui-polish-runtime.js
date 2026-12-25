@@ -39,13 +39,17 @@
     .uip-pointer{top:42%;padding:8px 13px;border-radius:999px;background:rgba(255,211,52,.95);color:#1b2530;font-weight:1000;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .15s}
     .uip-pointer.left{left:calc(14px + var(--jr-safe-left,0px))}.uip-pointer.right{right:calc(14px + var(--jr-safe-right,0px))}
     .uip-pointer.show{opacity:1}
+    /* The map credit sat on top of the throttle on phones. It now sits under the course map. */
+    body.v01114-compact-landscape .jet-osm-credit{bottom:auto!important;top:calc(110px + var(--jr-safe-top,0px))!important;right:calc(12px + var(--jr-safe-right,0px))!important;font-size:9px!important}
+    .jr-ui button:focus-visible,.mobile-controls button:focus-visible,[data-roster-screen] button:focus-visible{outline:3px solid #8ff3ff;outline-offset:2px}
     body.v01114-compact-landscape .uip-pointer{top:36%;font-size:13px}
     /* The start lights sit in the arch, not on top of the rider. */
     .jr-countdown{top:31%!important}
     body.v01114-compact-landscape .jr-countdown{top:42%!important}
     .jr-event-intro-meta{font-size:11px!important;letter-spacing:.05em!important;opacity:.9!important}
-    /* The gate toast already names the gate; the second banner only covered it. */
-    .v01116-feedback-banner[data-kind="checkpoint"]{display:none}
+    /* One message per gate: the banner sits under the HUD, and the toast that repeated it stays out of the way. */
+    .v01116-feedback-banner[data-kind="checkpoint"]{top:84px;font-size:20px}
+    .jr-toast[data-uip-gate]{display:none}
 
     /* ---- small text that was 8-9 px ---- */
     .jr-player-status-item small{font-size:10px!important;letter-spacing:.04em!important;opacity:.8!important}
@@ -158,6 +162,12 @@
   });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMore(); });
   root.addEventListener('resize', () => closeMore());
+
+  const toast = document.querySelector('[data-jr-toast]');
+  if (toast) {
+    new MutationObserver(() => toast.toggleAttribute('data-uip-gate', /^\s*(GATE|檢查點)/.test(toast.textContent)))
+      .observe(toast, { childList: true, characterData: true, subtree: true });
+  }
 
   // The race clock is wall time, so a call or an app switch would otherwise cost the race.
   document.addEventListener('visibilitychange', () => {

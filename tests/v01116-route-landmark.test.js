@@ -36,7 +36,7 @@ assert(seeds.every(s => s.outwardDistance <= Core.DEFAULTS.maxLandmarkOffset + 0
 assert.equal(JSON.stringify(course), before);
 
 assert.equal(Core.shouldShowForEvent({id:'open-sea-circuit',worldMode:'open-sea'}, false), true);
-assert.equal(Core.shouldShowForEvent({id:'waikiki-offshore',worldMode:'hawaii-coast'}, false), false);
+assert.equal(Core.shouldShowForEvent({id:'waikiki-offshore',worldMode:'hawaii-coast'}, false), true);
 assert.equal(Core.shouldShowForEvent({id:'open-sea-circuit',worldMode:'open-sea'}, true), false);
 
 for (let n=2;n<40;n++) {

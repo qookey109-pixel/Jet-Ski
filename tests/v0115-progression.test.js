@@ -1,85 +1,63 @@
 const assert = require('assert');
 const Core = require('../src/game/progression-core.js');
+const Race = require('../src/game/race-course.js');
 
-assert.equal(Core.EVENTS.length >= 4, true);
+// One tour: every track in one list, finale last.
+const ids = Core.EVENTS.map(event => event.id);
 assert.equal(Core.EVENTS[0].id, 'open-sea-circuit');
-assert.equal(Core.EVENTS[1].worldMode, 'hawaii-coast');
-assert.equal(Core.EVENTS[2].worldMode, 'taiwan-coast');
+assert.equal(new Set(ids).size, ids.length);
+assert.equal(Core.MAX_STARS, ids.length * 3);
+assert.deepEqual(Core.EVENTS.filter(event => event.finale).map(event => event.id), [ids[ids.length - 1]]);
+assert.equal(Core.getEvent('waikiki-offshore').worldMode, 'hawaii-coast');
+assert.equal(Core.getEvent('qixingtan-bluewater').worldMode, 'taiwan-coast');
+assert.deepEqual(new Set(Core.EVENTS.map(event => event.format)), new Set(['loop', 'sprint']), 'the tour mixes both formats');
 
 const open = Core.buildCourse('open-sea-circuit');
-assert.equal(open.checkpoints.length, 8);
-assert.equal(open.checkpoints[0].x, 0);
-assert.equal(open.checkpoints[0].z, 115);
 assert.equal(open.checkpointRadiusM, 16);
-const openLength = open.checkpoints.reduce((sum, cp, i) => {
-  const next = open.checkpoints[(i + 1) % open.checkpoints.length];
-  return sum + Math.hypot(next.x - cp.x, next.z - cp.z);
-}, 0);
-assert(openLength > 700 && openLength < 780, 'Open Sea event should be a larger grand loop');
+assert(Race.routeLengthM(open) > 900 && Race.routeLengthM(open) < 1200, 'Open Sea is a larger loop than the original 735 m');
 
+// Fallback layout of a coast track, without coastline data: starts at the anchor, stays rigid.
 const anchor = { x: 100, z: -50 };
-const north = Core.buildCourse('waikiki-offshore', anchor, 0);
-assert.equal(north.checkpoints[0].x, anchor.x);
-assert.equal(north.checkpoints[0].z, anchor.z);
-assert(north.checkpoints.slice(1).every(cp => cp.z >= anchor.z - 1e-9));
-
-const east = Core.buildCourse('qixingtan-bluewater', anchor, Math.PI / 2);
-assert(east.checkpoints.slice(1).every(cp => cp.x >= anchor.x - 1e-9));
-
-let profile = Core.createProfile();
-assert.equal(Core.isUnlocked(profile, 'open-sea-circuit'), true);
-assert.equal(Core.isUnlocked(profile, 'waikiki-offshore'), false);
-
-let recorded = Core.recordResult(profile, {
-  eventId: 'open-sea-circuit', elapsedMs: 91000, placement: 2, finished: true
-});
-profile = recorded.profile;
-assert.equal(recorded.unlockedEventId, 'waikiki-offshore');
-assert.equal(recorded.newBest, true);
-assert.equal(recorded.starsEarned, 2);
-assert.equal(profile.bestTimes['open-sea-circuit'], 91000);
-assert.equal(profile.stars['open-sea-circuit'], 2);
-assert.equal(Core.isUnlocked(profile, 'waikiki-offshore'), true);
-
-recorded = Core.recordResult(profile, {
-  eventId: 'open-sea-circuit', elapsedMs: 95000, placement: 1, finished: true
-});
-profile = recorded.profile;
-assert.equal(recorded.newBest, false);
-assert.equal(profile.bestTimes['open-sea-circuit'], 91000);
-assert.equal(profile.stars['open-sea-circuit'], 3);
-
-recorded = Core.recordResult(profile, {
-  eventId: 'waikiki-offshore', elapsedMs: 103000, placement: 3, finished: true
-});
-profile = recorded.profile;
-assert.equal(recorded.unlockedEventId, 'qixingtan-bluewater');
-assert.equal(Core.nextEventId(profile, 'waikiki-offshore'), 'qixingtan-bluewater');
-
-recorded = Core.recordResult(profile, {
-  eventId: 'qixingtan-bluewater', elapsedMs: 111000, placement: 1, finished: true
-});
-profile = recorded.profile;
-assert.equal(recorded.unlockedEventId, 'pacific-crown-final');
-assert.equal(Core.isUnlocked(profile, 'pacific-crown-final'), true);
-assert.equal(Core.campaignComplete(profile), false);
-assert.equal(profile.totalFinishes, 4);
-
-for (let i = 0; i < 20000; i++) {
-  const heading = (i * 0.017) % (Math.PI * 2) - Math.PI;
-  const a = { x: Math.sin(i * 0.013) * 10000, z: Math.cos(i * 0.011) * 10000 };
-  const event = i % 2 ? Core.EVENTS[1] : Core.EVENTS[2];
-  const course = Core.buildCourse(event, a, heading);
-  const fx = Math.sin(heading), fz = Math.cos(heading);
-  for (const cp of course.checkpoints) {
-    assert(Number.isFinite(cp.x));
-    assert(Number.isFinite(cp.z));
-    const forwardDot = (cp.x - a.x) * fx + (cp.z - a.z) * fz;
-    assert(forwardDot >= -1e-7);
-  }
+for (const heading of [0, 1, Math.PI / 2, -2.4]) {
+  const course = Core.buildCourse('waikiki-offshore', anchor, heading);
+  assert(Math.hypot(course.checkpoints[0].x - anchor.x, course.checkpoints[0].z - anchor.z) < 1e-9);
+  const flat = Core.buildCourse('waikiki-offshore', { x: 0, z: 0 }, 0);
+  assert(Math.abs(Race.routeLengthM(course) - Race.routeLengthM(flat)) < 1e-6);
 }
 
-console.log('V0.11.5 progression regression PASS');
+// Unlocks: three stops open, one more for every track finished for the first time, the
+// finale when all the others are finished.
+let profile = Core.createProfile();
+const stops = Core.EVENTS.filter(event => !event.finale);
+const finale = Core.EVENTS[Core.EVENTS.length - 1];
+assert.deepEqual(profile.unlocked, ids.slice(0, Core.OPEN_AT_START));
+assert.equal(Core.recordResult(profile, { eventId: finale.id, elapsedMs: 1, placement: 1, finished: true }).starsEarned, 0, 'locked tracks record nothing');
+stops.forEach((event, i) => {
+  assert(Core.isUnlocked(profile, event.id), `${event.id} open when reached`);
+  assert.equal(Core.isUnlocked(profile, finale.id), false);
+  assert.equal(Core.tracksToUnlock(profile, finale.id), stops.length - i);
+  const recorded = Core.recordResult(profile, { eventId: event.id, elapsedMs: 91000 + i, placement: 2, finished: true });
+  const opened = stops[Core.OPEN_AT_START + i];
+  assert.equal(recorded.unlockedEventId, opened ? opened.id : i === stops.length - 1 ? finale.id : null);
+  assert.equal(recorded.newBest, true);
+  assert.equal(recorded.starsEarned, 2);
+  profile = recorded.profile;
+  assert.equal(Core.nextEventId(profile, event.id), (stops[i + 1] || finale).id);
+  const replay = Core.recordResult(profile, { eventId: event.id, elapsedMs: 95000 + i, placement: 1, finished: true });
+  assert.equal(replay.unlockedEventId, null, 'a replay opens nothing');
+  assert.equal(replay.newBest, false);
+  assert.equal(replay.profile.bestTimes[event.id], 91000 + i);
+  assert.equal(replay.profile.stars[event.id], 3);
+});
+assert.equal(Core.isUnlocked(profile, finale.id), true);
+assert.equal(Core.campaignComplete(profile), false);
+assert.equal(Core.nextEventId(profile, finale.id), null);
+// The three open stops can be raced in any order.
+const third = Core.recordResult(Core.createProfile(), { eventId: ids[2], elapsedMs: 90000, placement: 4, finished: true });
+assert.equal(third.unlockedEventId, ids[3]);
+assert.equal(Core.nextEventId(third.profile, ids[2]), ids[3]);
+
+console.log('Tour progression regression PASS');
 
 
 // A1: test the shared real coast loader separately from synthetic race flow.

@@ -69,6 +69,11 @@
   function wrapIndex(i, n) { return ((i % n) + n) % n; }
   function smooth01(v) { const t = clamp(finite(v, 0), 0, 1); return t * t * (3 - 2 * t); }
 
+  // A sprint finishes at its last gate; a loop finishes back at checkpoint 0.
+  function finishIndex(course) {
+    return course.format === 'sprint' ? course.checkpoints.length - 1 : 0;
+  }
+
   // Metres to the right (+) or left (-) of the straight line between the last two gates.
   function offLineM(agent, course) {
     const points = course.checkpoints;
@@ -130,6 +135,8 @@
     const points = course.checkpoints;
     const n = points.length;
     const target = points[agent.nextCheckpointIndex] || points[0];
+    // Nothing follows the finish of a sprint: aim straight at it, at full pace.
+    if (agent.nextCheckpointIndex === finishIndex(course) && course.format === 'sprint') return { x: target.x, z: target.z, turn: 0 };
     const after = points[(agent.nextCheckpointIndex + 1) % n];
     const style = styleFor(agent.styleId) || PLAIN_STYLE;
     const span = distance2D(target, after);
@@ -219,7 +226,7 @@
       z: finite(c.z, 0),
       yaw: finite(c.yaw, 0),
       lap: 1,
-      totalLaps: Math.max(1, track.laps | 0),
+      totalLaps: track.format === 'sprint' ? 1 : Math.max(1, track.laps | 0),
       nextCheckpointIndex: 1,
       finished: false,
       finishMs: 0,
@@ -314,7 +321,7 @@
 
     const radius = Math.max(1, finite(c.checkpointRadiusM, 12));
     if (distance2D(agent, target) <= radius) {
-      if (agent.nextCheckpointIndex === 0) {
+      if (agent.nextCheckpointIndex === finishIndex(c)) {
         if (agent.lap >= agent.totalLaps) {
           agent.finished = true;
           agent.finishMs = Math.max(0, finite(nowMs, 0));

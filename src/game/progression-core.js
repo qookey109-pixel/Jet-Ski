@@ -3,224 +3,212 @@
   'use strict';
 
   const VERSION = 'V0.11.6';
-  const PROFILE_VERSION = 2;
+  const PROFILE_VERSION = 3;
 
-  function freezePoints(points) {
-    return Object.freeze(points.map(point => Object.freeze(Object.assign({}, point))));
+  // To add a track, add one track({...}) entry before the finale:
+  //   format 'loop'    laps around a closed route; the first point is start and finish
+  //   format 'sprint'  one run from the first point to the last point
+  //   route            [x, z] metres in open water, or [along, offshore] metres when coastal
+  //   theme            optional scenery id from src/rendering/themed-track-core.js
+  // Menu, unlocks, stars, tier, rules, AI, gates, scenery and records follow from the entry.
+  function track(spec) {
+    const sprint = spec.format === 'sprint';
+    const last = spec.route.length - 1;
+    const points = spec.route.map(([a, b], i) => {
+      const id = i === 0 ? 'start' : `cp${i}`;
+      const label = i === 0 ? (sprint ? 'START' : 'START / FINISH')
+        : sprint && i === last ? 'FINISH' : `${spec.gateLabel || 'GATE'} ${i}`;
+      return Object.freeze(spec.coastal
+        ? { id, label, along: a, offshore: b, right: a - spec.route[0][0], forward: b - spec.route[0][1] }
+        : { id, label, x: a, z: b });
+    });
+    const event = {
+      id: spec.id,
+      name: spec.name,
+      subtitle: spec.subtitle,
+      theme: spec.theme || null,
+      format: sprint ? 'sprint' : 'loop',
+      worldMode: spec.worldMode || 'open-sea',
+      seaState: spec.seaState || 'normal',
+      laps: sprint ? 1 : Math.max(1, spec.laps | 0),
+      checkpointRadiusM: 16,
+      laneHalfWidth: spec.laneHalfWidth || 11.5,
+      relative: Boolean(spec.coastal),
+      coastal: Boolean(spec.coastal),
+      finale: Boolean(spec.finale),
+      points: Object.freeze(points)
+    };
+    event.routeKey = routeKey(event);
+    return Object.freeze(event);
   }
 
+  // Fingerprint of what a lap time depends on. A personal best or ghost only counts for the
+  // route it was driven on, so changing a route retires its old record by itself.
+  function routeKey(event) {
+    const text = [event.format, event.laps, event.relative ? 'relative' : 'fixed']
+      .concat(event.points.map(p => event.relative
+        ? `${finite(p.along, p.right)},${finite(p.offshore, p.forward)}` : `${p.x},${p.z}`)).join('|');
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0;
+    return hash.toString(36);
+  }
+
+  // One tour, in order. The finale is always last.
   const EVENTS = Object.freeze([
-    Object.freeze({
+    track({
       id: 'open-sea-circuit',
       name: 'Open Sea Circuit',
-      subtitle: 'Grand ocean loop · 2 laps',
-      worldMode: 'open-sea',
-      seaState: 'normal',
+      subtitle: 'Island bay loop',
+      format: 'loop',
       laps: 2,
-      checkpointRadiusM: 16,
-      relative: false,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', x: 0, z: 115 },
-        { id: 'cp1', label: 'GATE 1', x: 70, z: 94 },
-        { id: 'cp2', label: 'GATE 2', x: 119, z: 34 },
-        { id: 'cp3', label: 'GATE 3', x: 106, z: -52 },
-        { id: 'cp4', label: 'GATE 4', x: 29, z: -119 },
-        { id: 'cp5', label: 'GATE 5', x: -65, z: -106 },
-        { id: 'cp6', label: 'GATE 6', x: -121, z: -31 },
-        { id: 'cp7', label: 'GATE 7', x: -92, z: 68 }
-      ])
-    }),
-    Object.freeze({
-      id: 'waikiki-offshore',
-      name: 'Waikīkī Offshore Sprint',
-      subtitle: 'Oʻahu coast · blue-water loop',
-      worldMode: 'hawaii-coast',
       seaState: 'normal',
-      laps: 2,
-      checkpointRadiusM: 16,
-      relative: true,
-      coastSpawnDistanceM: 220,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', right: 0, forward: 0 },
-        { id: 'cp1', label: 'GATE 1', right: 42, forward: 78 },
-        { id: 'cp2', label: 'GATE 2', right: 92, forward: 158 },
-        { id: 'cp3', label: 'GATE 3', right: 54, forward: 246 },
-        { id: 'cp4', label: 'GATE 4', right: -48, forward: 260 },
-        { id: 'cp5', label: 'GATE 5', right: -96, forward: 168 },
-        { id: 'cp6', label: 'GATE 6', right: -44, forward: 82 }
-      ])
+      laneHalfWidth: 14,
+      route: [
+        [0, 138], [85, 127], [145, 66], [125, -13], [164, -85], [103, -147], [13, -123],
+        [-72, -158], [-149, -99], [-127, -11], [-162, 66], [-88, 129]
+      ]
     }),
-    Object.freeze({
-      id: 'qixingtan-bluewater',
-      name: 'Qixingtan Bluewater Run',
-      subtitle: 'Hualien coast · long offshore arc',
-      worldMode: 'taiwan-coast',
-      seaState: 'normal',
-      laps: 2,
-      checkpointRadiusM: 16,
-      relative: true,
-      coastSpawnDistanceM: 180,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', right: 0, forward: 0 },
-        { id: 'cp1', label: 'GATE 1', right: 36, forward: 86 },
-        { id: 'cp2', label: 'GATE 2', right: 76, forward: 182 },
-        { id: 'cp3', label: 'GATE 3', right: 28, forward: 286 },
-        { id: 'cp4', label: 'GATE 4', right: -66, forward: 250 },
-        { id: 'cp5', label: 'GATE 5', right: -92, forward: 148 },
-        { id: 'cp6', label: 'GATE 6', right: -38, forward: 68 }
-      ])
-    }),
-    Object.freeze({
-      id: 'pacific-crown-final',
-      name: 'Pacific Crown Final',
-      subtitle: 'Rough ocean · championship · 3 laps',
-      worldMode: 'open-sea',
-      seaState: 'rough',
-      laps: 3,
-      checkpointRadiusM: 16,
-      relative: false,
-      finale: true,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', x: 0, z: 112 },
-        { id: 'cp1', label: 'CROWN 1', x: 84, z: 86 },
-        { id: 'cp2', label: 'CROWN 2', x: 124, z: 18 },
-        { id: 'cp3', label: 'CROWN 3', x: 96, z: -76 },
-        { id: 'cp4', label: 'CROWN 4', x: 18, z: -126 },
-        { id: 'cp5', label: 'CROWN 5', x: -82, z: -98 },
-        { id: 'cp6', label: 'CROWN 6', x: -126, z: -18 },
-        { id: 'cp7', label: 'CROWN 7', x: -96, z: 74 }
-      ])
-    })
-  ]);
-
-  // V0.11.16 T17 themed tracks. Separate from the four-event Championship so its
-  // unlock chain, 12-star tiers and Pacific Crown ending stay exactly as accepted.
-  // All themed tracks are open from the start and run on the open-sea world mode;
-  // their scenery is visual-only (src/rendering/themed-track-*.js).
-  const THEMED_VERSION = 'V0.11.16-T17';
-  const THEMED_EVENTS = Object.freeze([
-    Object.freeze({
+    track({
       id: 'harbor-city-sprint',
-      name: 'Harbor City Sprint',
-      subtitle: 'Breakwater chicanes · 2 laps',
+      name: 'Harbor City Circuit',
+      subtitle: 'Breakwater chicanes',
       theme: 'harbor',
-      worldMode: 'open-sea',
+      format: 'loop',
+      laps: 2,
       seaState: 'calm',
-      laps: 2,
-      checkpointRadiusM: 16,
-      relative: false,
-      themed: true,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', x: 0, z: 130 },
-        { id: 'cp1', label: 'GATE 1', x: 92, z: 118 },
-        { id: 'cp2', label: 'GATE 2', x: 150, z: 52 },
-        { id: 'cp3', label: 'GATE 3', x: 104, z: -12 },
-        { id: 'cp4', label: 'GATE 4', x: 152, z: -86 },
-        { id: 'cp5', label: 'GATE 5', x: 70, z: -142 },
-        { id: 'cp6', label: 'GATE 6', x: -56, z: -126 },
-        { id: 'cp7', label: 'GATE 7', x: -136, z: -40 },
-        { id: 'cp8', label: 'GATE 8', x: -96, z: 70 }
-      ])
+      route: [
+        [0, 130], [92, 118], [150, 52], [104, -12], [152, -86], [70, -142], [-56, -126],
+        [-136, -40], [-96, 70]
+      ]
     }),
-    Object.freeze({
-      id: 'jungle-canyon-run',
-      name: 'Jungle Canyon Run',
-      subtitle: 'Canyon switchbacks · 2 laps',
-      theme: 'jungle',
-      worldMode: 'open-sea',
-      seaState: 'calm',
-      laps: 2,
-      checkpointRadiusM: 16,
-      relative: false,
-      themed: true,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', x: -20, z: 160 },
-        { id: 'cp1', label: 'GATE 1', x: 70, z: 128 },
-        { id: 'cp2', label: 'GATE 2', x: 34, z: 54 },
-        { id: 'cp3', label: 'GATE 3', x: 112, z: -4 },
-        { id: 'cp4', label: 'GATE 4', x: 62, z: -92 },
-        { id: 'cp5', label: 'GATE 5', x: -38, z: -150 },
-        { id: 'cp6', label: 'GATE 6', x: -128, z: -82 },
-        { id: 'cp7', label: 'GATE 7', x: -72, z: 4 },
-        { id: 'cp8', label: 'GATE 8', x: -134, z: 82 }
-      ])
-    }),
-    Object.freeze({
-      id: 'volcano-isle-loop',
-      name: 'Volcano Isle Loop',
-      subtitle: 'Lava ring · 2 laps',
-      theme: 'volcano',
-      worldMode: 'open-sea',
-      seaState: 'normal',
-      laps: 2,
-      checkpointRadiusM: 16,
-      relative: false,
-      themed: true,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', x: 0, z: 150 },
-        { id: 'cp1', label: 'GATE 1', x: 112, z: 112 },
-        { id: 'cp2', label: 'GATE 2', x: 168, z: 8 },
-        { id: 'cp3', label: 'GATE 3', x: 118, z: -98 },
-        { id: 'cp4', label: 'GATE 4', x: 6, z: -164 },
-        { id: 'cp5', label: 'GATE 5', x: -110, z: -112 },
-        { id: 'cp6', label: 'GATE 6', x: -160, z: -6 },
-        { id: 'cp7', label: 'GATE 7', x: -104, z: 104 }
-      ])
-    }),
-    Object.freeze({
+    track({
       id: 'sunset-coast-cruise',
       name: 'Sunset Coast Cruise',
-      subtitle: 'Golden-hour sweepers · 2 laps',
+      subtitle: 'Sea arches into the setting sun',
       theme: 'sunset',
-      worldMode: 'open-sea',
+      format: 'sprint',
       seaState: 'calm',
-      laps: 2,
-      checkpointRadiusM: 16,
-      relative: false,
-      themed: true,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', x: 0, z: 104 },
-        { id: 'cp1', label: 'GATE 1', x: 118, z: 98 },
-        { id: 'cp2', label: 'GATE 2', x: 204, z: 38 },
-        { id: 'cp3', label: 'GATE 3', x: 178, z: -58 },
-        { id: 'cp4', label: 'GATE 4', x: 62, z: -100 },
-        { id: 'cp5', label: 'GATE 5', x: -72, z: -94 },
-        { id: 'cp6', label: 'GATE 6', x: -190, z: -44 },
-        { id: 'cp7', label: 'GATE 7', x: -182, z: 58 },
-        { id: 'cp8', label: 'GATE 8', x: -96, z: 108 }
-      ])
+      route: [
+        [0, 0], [75, 130], [207, 178], [272, 290], [186, 413], [41, 452], [-29, 573], [57, 696],
+        [169, 761], [194, 899], [86, 989], [24, 1169]
+      ]
     }),
-    Object.freeze({
+    track({
+      id: 'waikiki-offshore',
+      name: 'Waikīkī Offshore Sprint',
+      subtitle: 'Along the Oʻahu shore to Diamond Head',
+      theme: 'waikiki',
+      format: 'sprint',
+      worldMode: 'hawaii-coast',
+      seaState: 'normal',
+      coastal: true,
+      laneHalfWidth: 14,
+      route: [
+        [-820, 130], [-720, 170], [-640, 260], [-530, 300], [-430, 230], [-360, 140], [-250, 120],
+        [-170, 200], [-90, 290], [10, 270], [80, 170], [180, 140], [290, 220], [400, 130]
+      ]
+    }),
+    track({
       id: 'glacier-drift',
       name: 'Glacier Drift',
-      subtitle: 'Iceberg slalom · 2 laps',
+      subtitle: 'Iceberg slalom',
       theme: 'glacier',
-      worldMode: 'open-sea',
-      seaState: 'calm',
+      format: 'loop',
       laps: 2,
-      checkpointRadiusM: 16,
-      relative: false,
-      themed: true,
-      points: freezePoints([
-        { id: 'start', label: 'START / FINISH', x: 0, z: 140 },
-        { id: 'cp1', label: 'GATE 1', x: 96, z: 104 },
-        { id: 'cp2', label: 'GATE 2', x: 64, z: 28 },
-        { id: 'cp3', label: 'GATE 3', x: 150, z: -30 },
-        { id: 'cp4', label: 'GATE 4', x: 96, z: -118 },
-        { id: 'cp5', label: 'GATE 5', x: -12, z: -96 },
-        { id: 'cp6', label: 'GATE 6', x: -106, z: -146 },
-        { id: 'cp7', label: 'GATE 7', x: -158, z: -48 },
-        { id: 'cp8', label: 'GATE 8', x: -98, z: 54 }
-      ])
+      seaState: 'calm',
+      route: [
+        [0, 140], [96, 104], [64, 28], [150, -30], [96, -118], [-12, -96], [-106, -146],
+        [-158, -48], [-98, 54]
+      ]
+    }),
+    track({
+      id: 'jungle-canyon-run',
+      name: 'Jungle Canyon Run',
+      subtitle: 'Winding river down to the sea',
+      theme: 'jungle',
+      format: 'sprint',
+      seaState: 'calm',
+      route: [
+        [0, 0], [28, 106], [127, 142], [209, 85], [304, 140], [277, 241], [161, 272], [115, 372],
+        [196, 453], [316, 443], [371, 538], [289, 619], [186, 657], [186, 777], [237, 918]
+      ]
+    }),
+    track({
+      id: 'qixingtan-bluewater',
+      name: 'Qixingtan Bluewater Run',
+      subtitle: 'Hualien bay, deep water to the lighthouse',
+      theme: 'qixingtan',
+      format: 'sprint',
+      worldMode: 'taiwan-coast',
+      seaState: 'normal',
+      coastal: true,
+      laneHalfWidth: 14,
+      route: [
+        [-700, 120], [-590, 140], [-500, 230], [-420, 330], [-300, 350], [-220, 260], [-150, 160],
+        [-40, 130], [60, 200], [130, 300], [240, 320], [330, 230], [400, 140], [510, 150],
+        [620, 230], [740, 120]
+      ]
+    }),
+    track({
+      id: 'volcano-isle-loop',
+      name: 'Volcano Isle Loop',
+      subtitle: 'Lava ring',
+      theme: 'volcano',
+      format: 'loop',
+      laps: 2,
+      seaState: 'normal',
+      route: [
+        [0, 150], [112, 112], [168, 8], [118, -98], [6, -164], [-110, -112], [-160, -6],
+        [-104, 104]
+      ]
+    }),
+    track({
+      id: 'pacific-crown-final',
+      name: 'Pacific Crown Final',
+      subtitle: 'Rough ocean championship final',
+      theme: 'crown',
+      format: 'loop',
+      laps: 3,
+      seaState: 'rough',
+      laneHalfWidth: 14,
+      finale: true,
+      gateLabel: 'CROWN',
+      route: [
+        [0, 132], [86, 123], [146, 67], [84, 14], [150, -53], [104, -128], [12, -151], [-81, -123],
+        [-148, -56], [-84, 5], [-150, 72], [-81, 127]
+      ]
     })
   ]);
 
-  const ALL_EVENTS = Object.freeze(EVENTS.concat(THEMED_EVENTS));
-
-  const EVENT_BY_ID = Object.freeze(ALL_EVENTS.reduce((map, event) => {
+  const EVENT_BY_ID = Object.freeze(EVENTS.reduce((map, event) => {
     map[event.id] = event;
     return map;
   }, {}));
+
+  // This many tour stops are open from the start. Every other stop opens when one more
+  // track is finished for the first time, and the finale when all the others are finished.
+  const OPEN_AT_START = 3;
+  const MAX_STARS = EVENTS.length * 3;
+
+  // Saves from before the tour (profile version 1-2). These five tracks were always open,
+  // the other four had their own 12-star tier, and records carried no route key.
+  const LEGACY = Object.freeze({
+    alwaysOpen: Object.freeze(['harbor-city-sprint', 'jungle-canyon-run', 'volcano-isle-loop', 'sunset-coast-cruise', 'glacier-drift']),
+    championship: Object.freeze(['open-sea-circuit', 'waikiki-offshore', 'qixingtan-bluewater', 'pacific-crown-final']),
+    routeKeys: Object.freeze({
+      'open-sea-circuit': '8ut3tw',
+      'waikiki-offshore': 'g1pe71',
+      'qixingtan-bluewater': '1oiwa87',
+      'pacific-crown-final': 'rm1ivc',
+      'harbor-city-sprint': '1a6v0ab',
+      'jungle-canyon-run': '2e1crr',
+      'volcano-isle-loop': '6niuqi',
+      'sunset-coast-cruise': 'fl7kra',
+      'glacier-drift': 'yf7rf3'
+    })
+  });
+
+  const TIERS = Object.freeze(['QUALIFYING', 'BRONZE', 'SILVER', 'GOLD', 'PACIFIC CROWN']);
 
   function finite(value, fallback) {
     return Number.isFinite(value) ? Number(value) : fallback;
@@ -228,11 +216,6 @@
 
   function getEvent(id) {
     return EVENT_BY_ID[id] || EVENTS[0];
-  }
-
-  function isThemed(id) {
-    const event = EVENT_BY_ID[id];
-    return Boolean(event && event.themed);
   }
 
   function transformRelativePoint(point, anchor, heading) {
@@ -252,32 +235,68 @@
     };
   }
 
-  function buildCourse(eventOrId, anchor, heading) {
-    const event = typeof eventOrId === 'string' ? getEvent(eventOrId) : (eventOrId || EVENTS[0]);
-    const checkpoints = event.relative
-      ? event.points.map(point => transformRelativePoint(point, anchor, heading))
-      : event.points.map(point => ({ id: point.id, label: point.label, x: point.x, z: point.z }));
+  function courseFrom(event, checkpoints, shore) {
     return {
       id: event.id,
       name: event.name,
       subtitle: event.subtitle,
+      format: event.format,
       worldMode: event.worldMode,
       seaState: event.seaState,
       laps: event.laps,
       checkpointRadiusM: event.checkpointRadiusM,
-      finale: Boolean(event.finale),
-      theme: event.theme || null,
-      checkpoints
+      laneHalfWidth: event.laneHalfWidth,
+      finale: event.finale,
+      theme: event.theme,
+      checkpoints,
+      shore: shore || null
     };
+  }
+
+  function buildCourse(eventOrId, anchor, heading) {
+    const event = typeof eventOrId === 'string' ? getEvent(eventOrId) : (eventOrId || EVENTS[0]);
+    return courseFrom(event, event.relative
+      ? event.points.map(point => transformRelativePoint(point, anchor, heading))
+      : event.points.map(point => ({ id: point.id, label: point.label, x: point.x, z: point.z })));
+  }
+
+  // Coast tracks: route and shore line already fitted to the real coastline
+  // (src/game/coast-route-core.js), moved into the current floating-origin frame.
+  function buildCoastCourse(event, fitted, offset) {
+    const ox = finite(offset && offset.x, 0), oz = finite(offset && offset.z, 0);
+    return courseFrom(event,
+      event.points.map((point, i) => ({ id: point.id, label: point.label, x: fitted.points[i].x - ox, z: fitted.points[i].z - oz })),
+      fitted.shore.map(p => ({ x: p.x - ox, z: p.z - oz, nx: p.nx, nz: p.nz })));
+  }
+
+  function openEventIds(completions) {
+    const stops = EVENTS.filter(event => !event.finale);
+    const finished = stops.filter(event => (completions[event.id] || 0) > 0).length;
+    return EVENTS.filter(event => event.finale
+      ? finished === stops.length
+      : stops.indexOf(event) < OPEN_AT_START + finished).map(event => event.id);
+  }
+
+  // How many tracks still have to be finished for the first time before this one opens.
+  function tracksToUnlock(profile, eventId) {
+    if (isUnlocked(profile, eventId)) return 0;
+    const p = sanitizeProfile(profile);
+    const stops = EVENTS.filter(event => !event.finale);
+    const finished = stops.filter(event => p.completions[event.id]).length;
+    const index = stops.findIndex(event => event.id === eventId);
+    return index < 0 ? stops.length - finished : index + 1 - OPEN_AT_START - finished;
   }
 
   function createProfile() {
     return {
       version: PROFILE_VERSION,
-      unlocked: [EVENTS[0].id],
+      unlocked: openEventIds({}),
       bestTimes: {},
+      bestRoutes: {},
+      retiredTimes: {},
       completions: {},
       stars: {},
+      bestTier: TIERS[0],
       totalFinishes: 0
     };
   }
@@ -285,25 +304,38 @@
   function sanitizeProfile(input) {
     const base = createProfile();
     if (!input || typeof input !== 'object') return base;
-    const unlocked = Array.isArray(input.unlocked)
-      ? input.unlocked.filter(id => Boolean(EVENT_BY_ID[id]) && !isThemed(id))
-      : [];
-    if (!unlocked.includes(EVENTS[0].id)) unlocked.unshift(EVENTS[0].id);
-    base.unlocked = [...new Set(unlocked)];
-    for (const event of ALL_EVENTS) {
-      const best = Number(input.bestTimes && input.bestTimes[event.id]);
-      if (Number.isFinite(best) && best > 0) base.bestTimes[event.id] = best;
-      const completions = Math.max(0, Math.floor(Number(input.completions && input.completions[event.id]) || 0));
+    const legacy = !(Number(input.version) >= 3);
+    const read = (key, id) => Number(input[key] && input[key][id]);
+    for (const event of EVENTS) {
+      const best = read('bestTimes', event.id);
+      if (Number.isFinite(best) && best > 0) {
+        const key = legacy ? LEGACY.routeKeys[event.id] : String(input.bestRoutes && input.bestRoutes[event.id] || '');
+        if (key === event.routeKey) {
+          base.bestTimes[event.id] = best;
+          base.bestRoutes[event.id] = event.routeKey;
+        } else base.retiredTimes[event.id] = best;
+      }
+      const retired = read('retiredTimes', event.id);
+      if (Number.isFinite(retired) && retired > 0 && !base.retiredTimes[event.id]) base.retiredTimes[event.id] = retired;
+      const completions = Math.max(0, Math.floor(read('completions', event.id) || 0));
       if (completions) base.completions[event.id] = completions;
-      const stars = Math.max(0, Math.min(3, Math.floor(Number(input.stars && input.stars[event.id]) || 0)));
+      const stars = Math.max(0, Math.min(3, Math.floor(read('stars', event.id) || 0)));
       if (stars) base.stars[event.id] = stars;
     }
+    const open = new Set([
+      ...(Array.isArray(input.unlocked) ? input.unlocked : []),
+      ...(legacy ? LEGACY.alwaysOpen : []),
+      ...openEventIds(base.completions)
+    ]);
+    base.unlocked = EVENTS.filter(event => open.has(event.id)).map(event => event.id);
     base.totalFinishes = Math.max(0, Math.floor(Number(input.totalFinishes) || 0));
+    // A title that was already won stays won, also when tracks are added later.
+    base.bestTier = bestOf(TIERS.includes(input.bestTier) ? input.bestTier : TIERS[0],
+      legacy ? tierFor(base, LEGACY.championship) : TIERS[0]);
     return base;
   }
 
   function isUnlocked(profile, eventId) {
-    if (isThemed(eventId)) return true;
     const p = profile || createProfile();
     return Array.isArray(p.unlocked) && p.unlocked.includes(eventId);
   }
@@ -318,6 +350,23 @@
     return EVENTS.reduce((sum, event) => sum + (p.stars[event.id] || 0), 0);
   }
 
+  function completedCount(profile) {
+    const p = sanitizeProfile(profile);
+    return EVENTS.filter(event => (p.completions[event.id] || 0) > 0).length;
+  }
+
+  function bestOf(a, b) {
+    return TIERS.indexOf(a) >= TIERS.indexOf(b) ? a : b;
+  }
+
+  // Tier over a set of events, as a share of its stars: 11/12, 9/12 and 6/12.
+  function tierFor(profile, ids) {
+    const finale = ids.find(id => EVENT_BY_ID[id].finale);
+    if (!(profile.completions[finale] > 0)) return TIERS[0];
+    const share = ids.reduce((sum, id) => sum + (profile.stars[id] || 0), 0) / (ids.length * 3);
+    return share >= 11 / 12 ? TIERS[4] : share >= 9 / 12 ? TIERS[3] : share >= 6 / 12 ? TIERS[2] : TIERS[1];
+  }
+
   function recordResult(profile, result) {
     const p = sanitizeProfile(profile);
     const r = result || {};
@@ -327,69 +376,60 @@
     const elapsedMs = Math.max(1, finite(r.elapsedMs, Infinity));
     const previousBest = p.bestTimes[event.id];
     const newBest = Number.isFinite(elapsedMs) && (!previousBest || elapsedMs < previousBest);
-    if (newBest) p.bestTimes[event.id] = elapsedMs;
+    if (newBest) {
+      p.bestTimes[event.id] = elapsedMs;
+      p.bestRoutes[event.id] = event.routeKey;
+    }
     p.completions[event.id] = (p.completions[event.id] || 0) + 1;
     p.totalFinishes += 1;
     const starsEarned = starsForPlacement(r.placement);
     p.stars[event.id] = Math.max(p.stars[event.id] || 0, starsEarned);
 
-    const index = EVENTS.findIndex(item => item.id === event.id);
-    const next = index >= 0 ? EVENTS[index + 1] : null;
-    let unlockedEventId = null;
-    if (next && !p.unlocked.includes(next.id)) {
-      p.unlocked.push(next.id);
-      unlockedEventId = next.id;
-    }
-    return { profile: p, unlockedEventId, newBest, starsEarned };
+    const unlockedEventId = openEventIds(p.completions).find(id => !p.unlocked.includes(id)) || null;
+    p.bestTier = championshipTier(p);
+    return { profile: sanitizeProfile(p), unlockedEventId, newBest, starsEarned };
   }
 
+  // The next open stop after this one; from the end of the tour, the first unfinished stop.
   function nextEventId(profile, currentId) {
-    if (isThemed(currentId)) {
-      const themedIndex = THEMED_EVENTS.findIndex(item => item.id === currentId);
-      const nextThemed = THEMED_EVENTS[themedIndex + 1];
-      return nextThemed ? nextThemed.id : null;
-    }
     const p = sanitizeProfile(profile);
     const index = EVENTS.findIndex(item => item.id === currentId);
-    for (let i = index + 1; i < EVENTS.length; i++) {
-      if (p.unlocked.includes(EVENTS[i].id)) return EVENTS[i].id;
-    }
-    return null;
+    const next = EVENTS.slice(index + 1).find(event => p.unlocked.includes(event.id)) ||
+      EVENTS.find(event => event.id !== currentId && p.unlocked.includes(event.id) && !p.completions[event.id]);
+    return next ? next.id : null;
   }
 
   function campaignComplete(profile) {
-    const p = sanitizeProfile(profile);
-    return EVENTS.every(event => (p.completions[event.id] || 0) > 0);
+    return completedCount(profile) === EVENTS.length;
   }
 
   function championshipTier(profile) {
     const p = sanitizeProfile(profile);
-    const final = EVENTS[EVENTS.length - 1];
-    if (!(p.completions[final.id] > 0)) return 'QUALIFYING';
-    const stars = totalStars(p);
-    if (stars >= 11) return 'PACIFIC CROWN';
-    if (stars >= 9) return 'GOLD';
-    if (stars >= 6) return 'SILVER';
-    return 'BRONZE';
+    return bestOf(p.bestTier, tierFor(p, EVENTS.map(event => event.id)));
   }
 
   const api = {
     VERSION,
     PROFILE_VERSION,
     EVENTS,
-    THEMED_VERSION,
-    THEMED_EVENTS,
-    ALL_EVENTS,
     EVENT_BY_ID,
+    OPEN_AT_START,
+    MAX_STARS,
+    TIERS,
+    LEGACY,
     getEvent,
-    isThemed,
+    track,
+    routeKey,
     transformRelativePoint,
     buildCourse,
+    buildCoastCourse,
     createProfile,
     sanitizeProfile,
     isUnlocked,
+    tracksToUnlock,
     starsForPlacement,
     totalStars,
+    completedCount,
     recordResult,
     nextEventId,
     campaignComplete,

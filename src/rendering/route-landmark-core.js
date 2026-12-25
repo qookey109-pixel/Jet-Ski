@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
 
+  const Race = root.JETSKI_RACE_COURSE ||
+    (typeof require === 'function' ? require('../game/race-course.js') : null);
+
   const VERSION = 'V0.11.16-T14';
   const DEFAULTS = Object.freeze({
     landmarkOffset: 20,
@@ -46,6 +49,22 @@
     return out.sort((a, b) => a - b);
   }
 
+  // On a sprint the course centre says nothing about which side is free: stand on the outside
+  // of the bend at this gate.
+  function outsideOfBend(course, index) {
+    const cps = course.checkpoints;
+    const cp = cps[index] || {}, prev = cps[index - 1], next = cps[index + 1];
+    const unit = to => {
+      const dx = finite(to.x, 0) - finite(cp.x, 0), dz = finite(to.z, 0) - finite(cp.z, 0);
+      const len = Math.max(0.001, Math.hypot(dx, dz));
+      return { x: dx / len, z: dz / len };
+    };
+    const a = prev ? unit(prev) : null, b = next ? unit(next) : null;
+    if (a && b && Math.hypot(a.x + b.x, a.z + b.z) > 0.08) return { x: -(a.x + b.x), z: -(a.z + b.z) };
+    const along = b || a || { x: 0, z: 1 };
+    return { x: along.z, z: -along.x };
+  }
+
   function landmarkSeeds(course, options) {
     const cfg = Object.assign({}, DEFAULTS, options || {});
     const cps = course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
@@ -62,8 +81,9 @@
     return indices.map((index, order) => {
       const cp = cps[index] || {};
       const next = cps[(index + 1) % cps.length] || cp;
-      let ox = finite(cp.x, 0) - center.x;
-      let oz = finite(cp.z, 0) - center.z;
+      const away = Race.isSprint(course) ? outsideOfBend(course, index) : null;
+      let ox = away ? away.x : finite(cp.x, 0) - center.x;
+      let oz = away ? away.z : finite(cp.z, 0) - center.z;
       let len = Math.hypot(ox, oz);
       if (len < 0.001) {
         const dx = finite(next.x, 0) - finite(cp.x, 0);
@@ -97,8 +117,7 @@
 
   function shouldShowForEvent(event, realWorld3DActive) {
     if (realWorld3DActive) return false;
-    const e = event || {};
-    return e.id === 'open-sea-circuit' || e.worldMode === 'open-sea';
+    return Race.hasVenue(event);
   }
 
   const api = {

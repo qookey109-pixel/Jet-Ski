@@ -4,8 +4,9 @@
 
   const Core = root.JETSKI_ARCADE_FEEDBACK_CORE;
   const Manager = root.JETSKI_RACE_MANAGER;
+  const Race = root.JETSKI_RACE_COURSE;
   const THREE = root.THREE;
-  if (!Core || !Manager || !THREE || typeof scene === 'undefined') return;
+  if (!Core || !Manager || !Race || !THREE || typeof scene === 'undefined') return;
   if (typeof getWaveHeight !== 'function') return;
 
   const mobileLike = Math.min(root.innerWidth || 9999, root.innerHeight || 9999) < 620
@@ -139,16 +140,6 @@
     }, hold);
   }
 
-  function checkpointYaw(index) {
-    const course = Manager.course;
-    const cps = course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
-    if (!cps.length) return 0;
-    const i = ((Number(index) || 0) % cps.length + cps.length) % cps.length;
-    const cp = cps[i] || {};
-    const next = cps[(i + 1) % cps.length] || cp;
-    return Math.atan2((Number(next.x) || 0) - (Number(cp.x) || 0), (Number(next.z) || 0) - (Number(cp.z) || 0));
-  }
-
   function spawnWorldBurst(index, type) {
     const course = Manager.course;
     const cps = course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
@@ -165,7 +156,7 @@
     feedback.startedAt = performance.now();
     feedback.duration = type === 'finish' ? 760 : Core.DEFAULTS.worldBurstMs;
     mesh.position.set(x, y, z);
-    mesh.rotation.set(0, checkpointYaw(i), 0);
+    mesh.rotation.set(0, Race.gateYaw(course, i), 0);
     mesh.scale.setScalar(type === 'finish' ? 0.72 : 0.82);
     mesh.material.color.setHex(type === 'finish' || type === 'final-lap' ? 0xffd334 : 0xfff2a8);
     mesh.material.opacity = type === 'finish' ? 0.96 : 0.8;
@@ -190,7 +181,7 @@
     flashScreen(type);
     if (type !== 'boost') showBanner(event);
     if (type === 'checkpoint' || type === 'lap' || type === 'final-lap' || type === 'finish') {
-      if (motionAllowed()) spawnWorldBurst(type === 'checkpoint' ? event.checkpointIndex : 0, type);
+      if (motionAllowed()) spawnWorldBurst(event.checkpointIndex, type);
     }
   }
 

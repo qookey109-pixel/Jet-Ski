@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
 
+  const Race = root.JETSKI_RACE_COURSE ||
+    (typeof require === 'function' ? require('../game/race-course.js') : null);
+
   const VERSION = 'V0.11.16-T1';
   const DEFAULTS = Object.freeze({
     cameraExtraDistance: 2.65,
@@ -18,8 +21,8 @@
     gateNearDistance: 22,
     gateFarDistance: 52,
     gateActiveScale: 1.03,
-    maxBuoysDesktop: 60,
-    maxBuoysMobile: 40
+    maxBuoysDesktop: 96,
+    maxBuoysMobile: 64
   });
 
   const COURSE_PALETTES = Object.freeze({
@@ -74,31 +77,28 @@
     return (nearScale + (1 - nearScale) * t) * activeScale;
   }
 
-  function gatePose(checkpoint, nextCheckpoint) {
-    const cp = checkpoint || {};
-    const next = nextCheckpoint || cp;
-    const dx = finite(next.x) - finite(cp.x);
-    const dz = finite(next.z) - finite(cp.z);
-    return {
-      x: finite(cp.x),
-      z: finite(cp.z),
-      yaw: Math.atan2(dx, dz)
-    };
+  function gatePose(course, index) {
+    const cp = course && course.checkpoints && course.checkpoints[index] || {};
+    return { x: finite(cp.x), z: finite(cp.z), yaw: Race.gateYaw(course, index) };
+  }
+
+  function laneHalfWidthOf(course) {
+    return Math.max(DEFAULTS.laneHalfWidth, finite(course && course.laneHalfWidth, DEFAULTS.laneHalfWidth));
   }
 
   function sampleLaneMarkers(course, options) {
-    const cfg = Object.assign({}, DEFAULTS, options || {});
+    const cfg = Object.assign({}, DEFAULTS, { laneHalfWidth: laneHalfWidthOf(course) }, options || {});
     const checkpoints = course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
     if (checkpoints.length < 2) return [];
 
     const laneHalfWidth = Math.max(2, finite(cfg.laneHalfWidth, DEFAULTS.laneHalfWidth));
     const spacing = Math.max(5, finite(cfg.buoySpacing, DEFAULTS.buoySpacing));
     const maxBuoys = Math.max(2, Math.floor(finite(cfg.maxBuoys, cfg.maxBuoysDesktop)));
-    // Allocate complete left/right pairs across the whole closed course.
+    // Allocate complete left/right pairs across the whole route.
     // Preserve one pair per non-degenerate segment if the budget allows it.
     const segments = [];
-    for (let i = 0; i < checkpoints.length; i++) {
-      const a = checkpoints[i] || {}, b = checkpoints[(i + 1) % checkpoints.length] || a;
+    for (let i = 0; i < Race.segmentCount(course); i++) {
+      const { a, b } = Race.segmentAt(course, i);
       const ax = finite(a.x), az = finite(a.z), bx = finite(b.x), bz = finite(b.z);
       const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz);
       if (length < 1) continue;
@@ -148,6 +148,7 @@
     cameraOffsets,
     gateVisualScale,
     gatePose,
+    laneHalfWidthOf,
     sampleLaneMarkers,
     visualOnly: true,
     checkpointRulesUntouched: true,

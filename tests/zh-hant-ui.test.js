@@ -39,13 +39,24 @@ const samples = new Map([
   ['HORIZON', '海平線'],
   ['CHAMPIONSHIP COMPLETE · PACIFIC CROWN', '冠軍賽完成 · 太平洋皇冠'],
   ['LAP 2 · GATE 4', '第 2 圈 · 檢查點 4'],
-  ['Pure ocean · 2 laps. 2 laps against three rivals. Finish to progress; place higher to earn more stars.', '純外海 · 2 圈。 2 圈，與三名對手競速。完成賽事即可推進進度；名次越高可獲得更多星星。'],
+  ['Island bay loop. 2 laps against three rivals. Finish to progress; place higher to earn more stars.', '群島海灣環線。2 圈，與三名對手競速。完成賽事即可推進進度；名次越高可獲得更多星星。'],
+  ['Winding river down to the sea. One run from start to finish against three rivals. Finish to progress; place higher to earn more stars.', '沿蜿蜒河道騎到出海口。從起點一路騎到終點，與三名對手競速。完成賽事即可推進進度；名次越高可獲得更多星星。'],
+  ['⇢ ONE WAY', '⇢ 單程'],
+  ['↻ 2 LAPS', '↻ 2 圈'],
+  ['POINT TO POINT · 4 RACERS · P1 = 3★', '起點到終點 · 4 位選手 · 第 1 名 = 3★'],
+  ['Finish 2 more tracks to unlock', '再完成 2 條新賽道即可解鎖'],
+  ['Finish 1 more track to unlock', '再完成 1 條新賽道即可解鎖'],
   ['3★ required', '需 3★'],
   ['Next: Lagoon Cyan in 2★', '下一個：潟湖青，還差 2★'],
   ['AUTO → HIGH · reflection 512 · shadows', '自動 → 高 · 反射解析度 512 · 陰影']
 ]);
 for (const [source, expected] of samples) {
   assert.strictEqual(I18N.translateText(source), expected, source);
+}
+
+// Every tour stop has a Traditional Chinese name and subtitle.
+for (const event of require('../src/game/progression-core.js').EVENTS) {
+  for (const source of [event.name, event.subtitle]) assert(!/[A-Za-z]{2}/.test(I18N.translateText(source)), `${event.id}: untranslated "${source}"`);
 }
 
 const beforeFastSkip = I18N.stats.fastSkipped;

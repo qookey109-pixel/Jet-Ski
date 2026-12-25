@@ -39,7 +39,7 @@
     }
 
     if (prev.phase === 'racing' && now.phase === 'finished') {
-      return { type: 'finish', lap: now.lap, totalLaps: now.totalLaps, checkpointIndex: 0 };
+      return { type: 'finish', lap: now.lap, totalLaps: now.totalLaps, checkpointIndex: prev.nextCheckpointIndex };
     }
 
     if (prev.phase !== 'racing' || now.phase !== 'racing') return null;

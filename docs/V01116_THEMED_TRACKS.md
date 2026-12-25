@@ -1,5 +1,7 @@
 # V0.11.16 T17 — Themed Tracks
 
+> Superseded: these five tracks are now part of the single tour in `docs/TOUR_TRACKS.md`. The text below records the original T17 delivery.
+
 Goal: the product spec's scene list (熱帶島嶼、海港城市、叢林峽谷、火山島嶼、夕陽海岸、極地冰川) asks for distinct scenes, each with its own landmarks, palette and route character, on wider and more exploratory tracks. The tropical island is already the Open Sea Circuit; T17 adds the other five.
 
 ## What ships

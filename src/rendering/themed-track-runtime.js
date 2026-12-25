@@ -1,6 +1,6 @@
 // V0.11.16 T17 themed-track scenery runtime: harbor, jungle, volcano, sunset, glacier.
 // Visual-only instanced dressing built from Three.js primitives. One InstancedMesh per
-// prop part; rebuilt on race-ready / floating-origin shift like the T2 island layer.
+// prop part; rebuilt on race-ready and moved with the floating origin.
 (function (root) {
   'use strict';
 
@@ -140,6 +140,7 @@
     const theme = Core.themeFor(event);
     state.currentEventId = event.id || null;
     disposeMeshes();
+    group.position.set(0, 0, 0);
     state.rebuilds += 1;
     if (!theme || !Core.shouldShowForEvent(event, false)) {
       state.themeId = null;
@@ -159,8 +160,8 @@
       if (!placements.length) continue;
       props += placements.length;
       const sink = Number.isFinite(entry.prop.sink) ? entry.prop.sink : 0.8;
-      const baseYs = placements.map(p => getWaveHeight(p.x, p.z, t) - sink);
-      for (const p of placements) minClearance = Math.min(minClearance, p.courseDistance - p.radius);
+      const baseYs = placements.map(p => Number.isFinite(p.baseY) ? p.baseY : getWaveHeight(p.x, p.z, t) - sink);
+      for (const p of placements) if (!p.over) minClearance = Math.min(minClearance, p.courseDistance - p.radius);
 
       for (const partSpec of entry.prop.parts) {
         const mesh = new THREE.InstancedMesh(geometryFor(partSpec), materialFor(partSpec), placements.length);
@@ -206,7 +207,13 @@
   }
 
   root.addEventListener('jetski:race-ready', rebuild);
-  root.addEventListener('jetski:race-origin-shift', rebuild);
+  // Scenery does not change when the floating origin moves, and a long route crosses it many
+  // times: slide the finished group instead of rebuilding meshes and shaders mid-race.
+  root.addEventListener('jetski:race-origin-shift', event => {
+    const shift = event && event.detail || {};
+    group.position.x -= Number(shift.shiftX) || 0;
+    group.position.z -= Number(shift.shiftZ) || 0;
+  });
   root.addEventListener('jetski:race-selected', hide);
 
   let lastVisibilityCheck = 0;

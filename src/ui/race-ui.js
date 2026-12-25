@@ -41,6 +41,7 @@
       .jr-stat strong{font-size:18px}
       .jr-controls{display:none;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;line-height:1.8;opacity:.82}
       .jr-controls.show{display:block}
+      .jr-ui[data-race-format="sprint"] .jr-loop-only{display:none}
       @media(max-width:720px){.jr-card{padding:24px 20px 20px}.jr-hud{top:8px;gap:9px;padding:7px 10px}.jr-hud-label{display:none}.jr-hud-value{font-size:12px}.jr-result-grid{grid-template-columns:1fr 1fr}.jr-screen{align-items:flex-start;padding-top:8vh;overflow:auto}}
     `;
     document.head.appendChild(style);
@@ -52,7 +53,7 @@
         <div class="jr-card">
           <div class="jr-kicker">V0.11.16 · Open Sea Circuit</div>
           <h1 class="jr-title">JET SKI<br>RACING</h1>
-          <div class="jr-sub">Two laps through eight ocean gates. Read the water, carry momentum, and keep the craft planted through rough sections.</div>
+          <div class="jr-sub">Pass every gate in order. Read the water, carry momentum, and keep the craft planted through rough sections.</div>
           <div class="jr-actions">
             <button class="jr-btn primary" data-jr-action="start">Start Race</button>
             <button class="jr-btn" data-jr-action="free">Free Ride</button>
@@ -70,10 +71,10 @@
       </div>
 
       <div class="jr-hud" data-jr-hud>
-        <div class="jr-hud-item"><span class="jr-hud-label">LAP</span><span class="jr-hud-value" data-jr-lap>1 / 2</span></div>
+        <div class="jr-hud-item jr-loop-only"><span class="jr-hud-label">LAP</span><span class="jr-hud-value" data-jr-lap>1 / 2</span></div>
         <div class="jr-hud-item"><span class="jr-hud-label">GATE</span><span class="jr-hud-value jr-target" data-jr-gate>1 / 7</span></div>
         <div class="jr-hud-item"><span class="jr-hud-label">TIME</span><span class="jr-hud-value" data-jr-time>0:00.000</span></div>
-        <div class="jr-hud-item"><span class="jr-hud-label">BEST</span><span class="jr-hud-value" data-jr-best>—</span></div>
+        <div class="jr-hud-item jr-loop-only"><span class="jr-hud-label">BEST</span><span class="jr-hud-value" data-jr-best>—</span></div>
       </div>
 
       <button type="button" class="jr-btn jr-touch-pause" data-jr-action="pause" aria-label="暫停比賽" hidden>
@@ -101,7 +102,7 @@
           <h2 class="jr-title" style="font-size:clamp(36px,7vw,64px)">FINISH</h2>
           <div class="jr-result-grid">
             <div class="jr-stat"><small>TOTAL</small><strong data-jr-result-total>0:00.000</strong></div>
-            <div class="jr-stat"><small>BEST LAP</small><strong data-jr-result-best>—</strong></div>
+            <div class="jr-stat jr-loop-only"><small>BEST LAP</small><strong data-jr-result-best>—</strong></div>
             <div class="jr-stat"><small>GATES</small><strong data-jr-result-gates>0</strong></div>
           </div>
           <div class="jr-actions">
@@ -175,6 +176,7 @@
       hud.classList.remove('show');
       screens.results.classList.add('show');
       const d = data || {};
+      uiRoot.dataset.raceFormat = d.format || 'loop';
       resultTotal.textContent = formatTime(d.elapsedMs || 0);
       resultBest.textContent = d.bestLapMs == null ? '—' : formatTime(d.bestLapMs);
       resultGates.textContent = String(d.checkpointsPassed || 0);
@@ -184,8 +186,11 @@
       const d = data || {};
       const hidePause = d.phase !== 'racing';
       if (touchPause.hidden !== hidePause) touchPause.hidden = hidePause;
+      const finish = d.finishIndex || 0;
+      if (uiRoot.dataset.raceFormat !== (d.format || 'loop')) uiRoot.dataset.raceFormat = d.format || 'loop';
       lapEl.textContent = `${d.lap || 1} / ${d.totalLaps || 1}`;
-      const gate = d.nextCheckpointIndex === 0 ? 'FINISH' : `${d.nextCheckpointIndex || 1} / ${(d.checkpointCount || 8) - 1}`;
+      const gates = (finish || d.checkpointCount || 8) - 1;
+      const gate = d.nextCheckpointIndex === finish ? 'FINISH' : `${d.nextCheckpointIndex || 1} / ${gates}`;
       gateEl.textContent = gate;
       timeEl.textContent = formatTime(d.elapsedMs || 0);
       bestEl.textContent = d.bestLapMs == null ? '—' : formatTime(d.bestLapMs);

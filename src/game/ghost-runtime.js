@@ -7,6 +7,13 @@
   const THREE = root.THREE;
   if (!Core || !Manager || !THREE || typeof document === 'undefined' || typeof scene === 'undefined' || typeof ski === 'undefined') return;
 
+  const Tour = root.JETSKI_PROGRESSION_CORE;
+  // Current route of an event, and the route its ghosts were driven on before keys existed.
+  function ghostFor(value, eventId) {
+    const event = Tour && Tour.EVENT_BY_ID[eventId];
+    return Core.sanitizeGhost(value, eventId, event && event.routeKey, Tour && Tour.LEGACY.routeKeys[eventId]);
+  }
+
   const VERSION = 'V0.11.9';
   const STORAGE = 'swimRing.ghosts.v0119';
   const ENABLED_KEY = 'swimRing.ghosts.enabled.v0119';
@@ -29,7 +36,7 @@
     const raw = JSON.parse(localStorage.getItem(STORAGE) || '{}');
     if (raw && typeof raw === 'object') {
       for (const [eventId, value] of Object.entries(raw)) {
-        const ghost = Core.sanitizeGhost(value, eventId);
+        const ghost = ghostFor(value, eventId);
         if (ghost) ghosts[eventId] = ghost;
       }
     }
@@ -118,7 +125,7 @@
 
   function loadGhostFor(eventId) {
     activeEventId = eventId || selectedEventId();
-    activeGhost = activeEventId ? Core.sanitizeGhost(ghosts[activeEventId], activeEventId) : null;
+    activeGhost = activeEventId ? ghostFor(ghosts[activeEventId], activeEventId) : null;
     ghostGroup.visible = false;
     if (!enabled) setDeltaText('OFF', 'neutral');
     else if (activeGhost) setDeltaText('0.00', 'neutral');
@@ -138,7 +145,8 @@
   function beginRecording() {
     const eventId = activeEventId || selectedEventId();
     if (!eventId || !activeFrame) return;
-    recording = Core.createRecording(eventId, SAMPLE_INTERVAL_MS);
+    const event = Tour && Tour.EVENT_BY_ID[eventId];
+    recording = Core.createRecording(eventId, SAMPLE_INTERVAL_MS, event && event.routeKey);
     lastSampleAt = -Infinity;
   }
 
@@ -242,10 +250,18 @@
     prepareCourse(detail.course || Manager.course, detail.eventId || selectedEventId());
   });
 
+  // The course moved with the floating origin; the ghost's reference frame moves with it.
+  root.addEventListener('jetski:race-origin-shift', event => {
+    const shift = event && event.detail;
+    if (!activeFrame || !shift) return;
+    activeFrame.x -= Number(shift.shiftX) || 0;
+    activeFrame.z -= Number(shift.shiftZ) || 0;
+  });
+
   root.addEventListener('jetski:race-selected', event => {
     const detail = event && event.detail || {};
     activeEventId = detail.eventId || selectedEventId();
-    activeGhost = activeEventId ? Core.sanitizeGhost(ghosts[activeEventId], activeEventId) : null;
+    activeGhost = activeEventId ? ghostFor(ghosts[activeEventId], activeEventId) : null;
   });
 
   root.addEventListener('jetski:race-finished', event => {
