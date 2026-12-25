@@ -11,7 +11,10 @@ const airStateEl = document.querySelector('#air-state');
 const seaButtons = [...document.querySelectorAll('[data-sea]')];
 versionEl.textContent = GAME_CONFIG.version;
 
-const { physics, water: waterConfig, camera: cameraConfig } = GAME_CONFIG;
+const { water: waterConfig, camera: cameraConfig } = GAME_CONFIG;
+// Working copy of the accepted values. Only the craft choice changes it (roster-runtime.js),
+// and Wave Dart puts every number back to GAME_CONFIG.physics.
+const physics = Object.assign({}, GAME_CONFIG.physics);
 const seaStates = waterConfig.seaStates;
 
 const scene = new THREE.Scene();

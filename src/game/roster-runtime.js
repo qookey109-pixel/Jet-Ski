@@ -1,9 +1,10 @@
 // V0.11.16 Rider & Craft Select runtime.
 // Flow: Main Menu "Start Race" -> Rider & Craft screen -> existing race start.
-// Visual-only: recolors the existing T7 player rider materials, adds tiny
-// accessory meshes, and rescales the T11/T16 player craft visual group within a
-// narrow band. The `ski` movement parent, physics, AI, checkpoints and scoring
-// are never written.
+// Looks: recolors the existing T7 player rider materials, adds tiny accessory
+// meshes, and rescales the T11/T16 player craft visual group within a narrow band.
+// Handling (T18): loads the chosen craft's numbers from roster-core. The `ski`
+// movement parent, live speed and position, AI, checkpoints and scoring are never
+// written.
 (function (root) {
   'use strict';
 
@@ -24,7 +25,7 @@
     screenOpens: 0,
     racesStartedFromSelect: 0,
     accessoryMeshes: 0,
-    physicsWrites: false,
+    handlingApplied: null,
     aiWrites: false,
     raceRuleWrites: false,
     networkAssetFetches: 0
@@ -154,6 +155,20 @@
     return craft;
   }
 
+  // ------------------------------------------------------------- handling ----
+  // Both sources stay as shipped; each craft is computed from them, never from the last craft.
+  const calibration = root.V0101_CALIBRATION;
+  const acceptedContract = calibration && calibration.contract;
+
+  function applyHandling(id) {
+    if (typeof physics !== 'undefined' && root.GAME_CONFIG) {
+      Object.assign(physics, Core.craftPhysics(root.GAME_CONFIG.physics, id));
+    }
+    // The yaw and planar layers cache on the contract's identity, so swapping it is enough.
+    if (calibration && acceptedContract) calibration.contract = Core.craftContract(acceptedContract, id);
+    state.handlingApplied = Core.sanitizeCraft(id);
+  }
+
   function persist() {
     try { localStorage.setItem(STORAGE, Core.serialize(selection)); } catch (_) {}
   }
@@ -162,6 +177,7 @@
     selection = Core.sanitizeSelection(Object.assign({}, selection, next || {}));
     applyRider(selection.riderId);
     applyCraft(selection.craftId);
+    applyHandling(selection.craftId);
     persist();
     render();
     return selection;
@@ -220,6 +236,9 @@
     .rcs-art.craft{width:84px;height:40px}
     .rcs-name{font-size:11px;font-weight:950;line-height:1.2}
     .rcs-tag{font-size:9px;opacity:.62;line-height:1.25}
+    .rcs-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;margin-top:auto}
+    .rcs-stat{font-size:9px;font-weight:800;line-height:1.2;white-space:nowrap;opacity:.86}
+    .rcs-stat i{display:block;height:3px;margin-top:2px;border-radius:2px;background:linear-gradient(90deg,#8ff3ff var(--v),rgba(255,255,255,.16) var(--v))}
     .rcs-summary{margin-top:14px;font-size:12px;line-height:1.5;opacity:.78}
     .rcs-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
     @media(max-height:480px){.rcs-art.craft{width:68px;height:32px}.rcs-card{padding:12px 16px}.rcs-kicker{margin-bottom:2px}.rcs-title{font-size:22px;margin-bottom:2px}.rcs-option{min-height:62px;padding:4px;gap:2px}.rcs-art{width:34px;height:34px}.rcs-tag{display:none}.rcs-label{margin:6px 0 4px}.rcs-summary{margin-top:6px;font-size:11px}.rcs-actions{margin-top:6px}}
@@ -252,6 +271,26 @@
   const craftGrid = panel.querySelector('[data-roster-crafts]');
   const summary = panel.querySelector('[data-roster-summary]');
 
+  // Top speed, acceleration and turning out of 5, so the trade-off shows before the race.
+  function statRow(craftId) {
+    const row = document.createElement('span');
+    row.className = 'rcs-stats';
+    const stats = Core.handlingFor(craftId).stats;
+    for (const { key, label } of Core.STATS) {
+      const cell = document.createElement('span');
+      cell.className = 'rcs-stat';
+      cell.dataset.craftStat = key;
+      const name = document.createElement('span');
+      name.textContent = label;
+      const bar = document.createElement('i');
+      bar.setAttribute('aria-hidden', 'true');
+      bar.style.setProperty('--v', `${stats[key] * 20}%`);
+      cell.append(name, document.createTextNode(` ${stats[key]}`), bar);
+      row.appendChild(cell);
+    }
+    return row;
+  }
+
   function optionButton(kind, item, selected, art) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -263,6 +302,7 @@
     // Text nodes stay exact strings so the zh-Hant layer can translate them.
     button.querySelector('.rcs-name').textContent = item.name;
     button.querySelector('.rcs-tag').textContent = item.tagline;
+    if (kind === 'craft') button.appendChild(statRow(item.id));
     button.addEventListener('click', () => select(kind === 'rider' ? { riderId: item.id } : { craftId: item.id }));
     return button;
   }
@@ -359,6 +399,7 @@
   installMenuButton();
   applyRider(selection.riderId);
   applyCraft(selection.craftId);
+  applyHandling(selection.craftId);
 
   root.JETSKI_ROSTER = {
     version: VERSION,
@@ -372,8 +413,9 @@
     open,
     close,
     confirmAndRace,
-    visualOnly: true,
-    physicsUntouched: true,
+    ridersVisualOnly: true,
+    craftHandling: true,
+    defaultCraftHandlingUnchanged: true,
     massUntouched: true,
     collisionAdded: false,
     aiMovementUntouched: true,
