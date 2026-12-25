@@ -1,7 +1,7 @@
 // V0.11.16 Rider & Craft Select: pure roster data + selection policy.
 // Riders are looks only. Crafts also trade top speed, acceleration and turning (T18).
-// Wave Dart is the accepted V0.10.4 handling, number for number; the other three are
-// multipliers around it. Mass, buoyancy, collision, Boost and AI are the same for all.
+// Wave Dart drives on GAME_CONFIG.physics as it stands; the other three are multipliers
+// around it. All four share the launch surge, scaled by accel. Mass, buoyancy, collision, Boost and AI are the same for all.
 (function (root) {
   'use strict';
 
@@ -147,6 +147,7 @@
       maxSpeed: h.top,
       launchAcceleration: h.accel,
       highSpeedAcceleration: h.accel,
+      launchSurge: h.accel,
       brakeDeceleration: h.brake,
       lowSpeedSteerRate: h.turn,
       midSpeedSteerRate: h.turn,

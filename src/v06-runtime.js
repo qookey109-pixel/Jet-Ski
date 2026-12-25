@@ -76,7 +76,11 @@
         lateralSlip -= hydroModel.lateralDamping(lateralSlip, speedRatio) * dt;
         lateralSlip = THREE.MathUtils.clamp(lateralSlip, -physics.slipMax, physics.slipMax);
 
-        const accelerationPitch = -throttleValue * physics.throttlePitch * (1 - speedRatio * 0.45);
+        // The nose lifts while the launch surge pushes and settles as it fades (V0992).
+        const planar = window.V0992_PLANAR_3DOF;
+        const launchLift = planar ? THREE.MathUtils.clamp(planar.state.launchAcceleration / Math.max(1, physics.launchSurge), 0, 1) : 0;
+        const accelerationPitch = -throttleValue * physics.throttlePitch * (1 - speedRatio * 0.45)
+          - launchLift * physics.launchPitch;
         const brakingPitch = input.brake ? physics.brakingPitch * (0.35 + speedRatio * 0.65) : 0;
         const slipLean = lateralSlip / physics.slipMax;
         const dynamicRoll = THREE.MathUtils.clamp(
