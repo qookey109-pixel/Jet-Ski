@@ -21,15 +21,37 @@ if (!fs.existsSync(indexPath)) {
 const html = fs.readFileSync(indexPath, 'utf8');
 if (!html.includes(expectedVersion)) fail(`index.html does not contain ${expectedVersion}`);
 if (!html.includes('viewport-fit=cover')) fail('viewport-fit=cover missing');
-if (!html.includes('./src/ui/save-recovery-core.js')) fail('save-recovery core script missing from index');
-if (!html.includes('./src/ui/save-recovery-runtime.js')) fail('save-recovery runtime script missing from index');
-if (!html.includes('./src/ui/release-marker-runtime.js')) fail('release marker script missing from index');
+
+// dist/ ships combined files; its manifest lists the sources in the order they run.
+const manifestPath = path.join(rootDir, 'bundle', 'manifest.json');
+const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : null;
+const graph = manifest ? manifest.bundles.flatMap(item => item.sources).map(file => './' + file).join('\n') : html;
+if (!graph.includes('./src/ui/save-recovery-core.js')) fail('save-recovery core script missing from index');
+if (!graph.includes('./src/ui/save-recovery-runtime.js')) fail('save-recovery runtime script missing from index');
+if (!graph.includes('./src/ui/release-marker-runtime.js')) fail('release marker script missing from index');
+if (manifest) {
+  const { parsePage } = require('./bundle.js');
+  const page = parsePage(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'));
+  const start = manifest.bundles.filter(item => item.file !== 'bundle/later.js');
+  const shipped = [manifest.engine, ...start.flatMap(item => item.sources)];
+  const expected = page.files.filter(file => !manifest.onDemand.includes(file));
+  if (JSON.stringify(shipped) !== JSON.stringify(expected)) fail('bundled scripts differ from index.html in content or order');
+  const later = manifest.bundles.find(item => item.file === 'bundle/later.js');
+  if (!later || !later.sources.includes(page.zh.file)) fail('Traditional Chinese runtime missing from bundle');
+  for (const file of manifest.onDemand) if (!html.includes('./' + file)) fail(`on-demand script has no loader: ${file}`);
+  let position = html.indexOf(manifest.engine);
+  for (const item of start) {
+    const next = html.indexOf('./' + item.file);
+    if (next < position) fail(`bundle missing or out of order: ${item.file}`);
+    position = next;
+  }
+}
 
 // The shipped engine must remain byte-identical to upstream Three.js r152
 // (package version 0.152.2) and load before any game scripts.
 const engineRef = './assets/third-party/three-r152/three.min.js';
 const engineTag = '<script src="' + engineRef + '"></script>';
-if (!html.includes(engineTag) || html.indexOf(engineTag) > html.indexOf('./src/config.js')) {
+if (!html.includes(engineTag) || html.indexOf(engineTag) > html.indexOf(manifest ? './bundle/game-1.js' : './src/config.js')) {
   fail('pinned local Three.js engine missing or loaded out of order');
 }
 if (/<script\b[^>]*src=["']https?:[^"']*three(?:\.min)?\.js/i.test(html)) {
@@ -67,9 +89,9 @@ for (const ref of refs) {
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) fail(`missing local asset: ${ref}`);
 }
 
-const coreIndex = html.indexOf('./src/ui/save-recovery-core.js');
-const runtimeIndex = html.indexOf('./src/ui/save-recovery-runtime.js');
-const releaseIndex = html.indexOf('./src/ui/release-marker-runtime.js');
+const coreIndex = graph.indexOf('./src/ui/save-recovery-core.js');
+const runtimeIndex = graph.indexOf('./src/ui/save-recovery-runtime.js');
+const releaseIndex = graph.indexOf('./src/ui/release-marker-runtime.js');
 if (coreIndex < 0 || runtimeIndex < 0 || coreIndex > runtimeIndex) fail('save recovery script order is invalid');
 if (releaseIndex < runtimeIndex) fail('release marker must load after save recovery runtime');
 
