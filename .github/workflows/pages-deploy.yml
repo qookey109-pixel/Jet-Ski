@@ -1,0 +1,66 @@
+name: Deploy production build to Pages
+
+# Publishes dist/ instead of the raw repository. It only acts when Settings > Pages > Source is
+# "GitHub Actions". With the older "Deploy from a branch" setting it stops without publishing, and the
+# site keeps being served from main as before.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      enabled: ${{ steps.source.outputs.enabled }}
+    steps:
+      - name: Check the Pages source setting
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TYPE=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          if [ "$TYPE" = "workflow" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Pages source is '$TYPE'. Set Settings > Pages > Source to 'GitHub Actions' to publish the faster build."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.source.outputs.enabled == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.source.outputs.enabled == 'true'
+        with:
+          node-version: '22'
+      - name: Build and check production output
+        if: steps.source.outputs.enabled == 'true'
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          node scripts/release-smoke.js dist V0.11.16
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.source.outputs.enabled == 'true'
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

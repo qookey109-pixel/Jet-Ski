@@ -26,7 +26,13 @@ function walk(dir) {
 }
 walk(path.join(dist, 'src'));
 
-console.log(`Production build ready: dist/ (${jsFiles.length} JS runtime files)`);
+// dist/src keeps the readable files for reference and on-demand loading; players download dist/bundle.
+require('./bundle.js').bundle(root, dist).then(manifest => {
+  console.log(`Production build ready: dist/ (${jsFiles.length} JS runtime files in ${manifest.bundles.length} bundles)`);
 
-// Enforce Award Edition size budget against the actual production output.
-require('./release-budget.js').enforceRelease(dist);
+  // Enforce Award Edition size budget against the actual production output.
+  require('./release-budget.js').enforceRelease(dist);
+}).catch(error => {
+  console.error(error && error.stack || error);
+  process.exitCode = 1;
+});

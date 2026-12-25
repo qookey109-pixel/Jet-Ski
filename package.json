@@ -43,6 +43,7 @@
     "test:hands-on-acceptance": "node tests/v01116-hands-on-acceptance.test.js",
     "test:zh-hant": "node tests/zh-hant-ui.test.js",
     "test:release-smoke": "node scripts/release-smoke.js . V0.11.16",
+    "test:load": "node scripts/load-benchmark.js",
     "test:browser-release": "node -r ./scripts/browser-release-overpass-stub.js scripts/browser-release-qa-v2.js",
     "test:zh-hant-browser": "node scripts/zh-hant-browser-qa.js && node scripts/mobile-landscape-menu-qa.js",
     "test:hands-on-browser": "node -r ./scripts/browser-release-overpass-stub.js scripts/hands-on-acceptance-qa.js && node scripts/waikiki-player-entry-qa.js",
@@ -52,6 +53,9 @@
     "test:vendor-venue": "node tests/v01116-vendor-venue.test.js",
     "test:vendor-pwc": "node tests/v01116-vendor-pwc.test.js",
     "test:roster": "node tests/v01116-roster-select.test.js"
+  },
+  "devDependencies": {
+    "terser": "5.51.4"
   },
   "engines": {
     "node": ">=18"
