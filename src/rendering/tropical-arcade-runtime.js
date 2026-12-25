@@ -109,8 +109,8 @@
     state.gateCount = 0;
   }
 
-  function buildGate(checkpoint, nextCheckpoint, index) {
-    const pose = Core.gatePose(checkpoint, nextCheckpoint);
+  function buildGate(course, index) {
+    const pose = Core.gatePose(course, index);
     const group = new THREE.Group();
     group.name = `V01116TropicalGate${index}`;
     group.position.set(pose.x, 0, pose.z);
@@ -146,7 +146,7 @@
 
     if (checkpoints.length >= 2) {
       for (let i = 0; i < checkpoints.length; i++) {
-        buildGate(checkpoints[i], checkpoints[(i + 1) % checkpoints.length], i);
+        buildGate(course, i);
       }
       markers.push(...Core.sampleLaneMarkers(course, { maxBuoys }));
     }

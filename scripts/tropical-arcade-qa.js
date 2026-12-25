@@ -462,12 +462,12 @@ async function main() {
           `${profile.name}: nearby non-target start/finish gate still obstructs the launch view`);
       }
       assert(data.buoyCount >= 12, `${profile.name}: too few lane buoys ${data.buoyCount}`);
-      assert(data.buoyCount <= (profile.mobile ? 40 : 60), `${profile.name}: lane buoy density exceeded visual budget ${data.buoyCount}`);
+      assert(data.buoyCount <= (profile.mobile ? 64 : 96), `${profile.name}: lane buoy density exceeded visual budget ${data.buoyCount}`);
       assert(data.coreDefaults.gateRadius >= 7 && data.coreDefaults.gateRadius <= 7.5 &&
         data.coreDefaults.laneHalfWidth >= 11 && data.coreDefaults.laneHalfWidth <= 12 &&
         data.coreDefaults.buoySpacing >= 16,
         `${profile.name}: T5 widened course defaults outside guarded range`);
-      assert(data.courseLengthM > 700 && data.courseLengthM < 780,
+      assert(data.courseLengthM > 900 && data.courseLengthM < 1200,
         `${profile.name}: T6 Open Sea grand-loop length outside guarded range ${data.courseLengthM}`);
       assert(data.courseSpanX >= 230 && data.courseSpanZ >= 220,
         `${profile.name}: T6 Open Sea course footprint is still too compact ${data.courseSpanX}x${data.courseSpanZ}`);

@@ -40,12 +40,14 @@
     const eventId = safeText(e.id, 'open-sea-circuit', 48);
     const worldMode = safeText(e.worldMode, 'open-sea', 32);
     const finale = Boolean(e.finale) || eventId === 'pacific-crown-final';
+    // Coast and finale themes have no accent of their own; they keep the world mode's.
     const theme = typeof e.theme === 'string' && Object.prototype.hasOwnProperty.call(ACCENTS, e.theme) && !['open', 'hawaii', 'taiwan', 'final'].includes(e.theme) ? e.theme : '';
     const key = finale ? 'final' : theme ? theme : worldMode === 'hawaii-coast' ? 'hawaii' : worldMode === 'taiwan-coast' ? 'taiwan' : 'open';
     return {
       id: eventId,
       name: safeText(e.name, 'Open Sea Circuit', 64),
       subtitle: safeText(e.subtitle, 'Championship Event', 96),
+      format: e.format === 'sprint' ? 'sprint' : 'loop',
       laps: Math.max(1, Math.min(9, Math.floor(finite(e.laps, 1)))),
       finale,
       accent: ACCENTS[key]

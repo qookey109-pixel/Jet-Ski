@@ -84,7 +84,7 @@ for (const event of Progression.EVENTS) {
     assert(Math.abs(fine - coarse) / fine < 0.06, 'style frame-step drift');
   });
 }
-console.log('Award A5 rival styles: all four courses, three rivals, two step sizes PASS');
+console.log('Award A5 rival styles: every course, three rivals, two step sizes PASS');
 
 // ---- Racecraft (T18) ----
 const runtime = require('fs').readFileSync(require('path').join(__dirname, '../src/ai/race-ai-runtime.js'), 'utf8');
@@ -119,7 +119,7 @@ function raceAgainst(event, pace) {
       player.x += Math.sin(player.yaw) * player.speedMps * dt;
       player.z += Math.cos(player.yaw) * player.speedMps * dt;
       if (AI.distance2D(player, target) < 5) {
-        if (player.nextCheckpointIndex === 0) {
+        if (player.nextCheckpointIndex === Race.finishIndex(c)) {
           if (player.lap >= c.laps) { player.finished = true; player.finishMs = now; } else { player.lap += 1; player.nextCheckpointIndex = 1; }
         } else player.nextCheckpointIndex = (player.nextCheckpointIndex + 1) % c.checkpoints.length;
       }
@@ -147,7 +147,7 @@ function raceAgainst(event, pace) {
   const times = Object.fromEntries(rivals.map(r => [r.id, r.finishMs / 1000]));
   return { you: player.finishMs / 1000, times, place: 1 + rivals.filter(r => r.finishMs < player.finishMs).length, overlaps, off };
 }
-for (const event of Progression.ALL_EVENTS) {
+for (const event of Progression.EVENTS) {
   const slow = raceAgainst(event, 16);
   const steady = raceAgainst(event, 23);
   const quick = raceAgainst(event, 33);

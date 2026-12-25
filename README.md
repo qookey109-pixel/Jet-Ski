@@ -1,6 +1,6 @@
 # Jet Ski Racing — V0.11.16
 
-Mobile-landscape-first 3D Web water racing game built with Three.js. The player drives a stylized PWC / watercraft across an irregular ocean, real-world coast modes and a four-event Pacific championship.
+Mobile-landscape-first 3D Web water racing game built with Three.js. The player drives a stylized PWC / watercraft across an irregular ocean, real-world coast modes and a nine-track Pacific tour that mixes laps and start-to-finish routes.
 
 - Repository: `qookey109-pixel/Jet-Ski`
 - GitHub Pages: `https://qookey109-pixel.github.io/Jet-Ski/`
@@ -20,38 +20,33 @@ Start / How to Play
 → Rider & Craft Select
 → Countdown
 → Checkpoints
-→ Laps
+→ Laps or one-way finish
 → AI Rivals
 → Finish / Podium
 → Stars / Personal Best
-→ Unlock Next Event
+→ Unlock Next Track
 → Pacific Crown Final
 → Journey Complete
 → Ghost / Garage / Challenges / Replay
 ```
 
-### Championship events
+### Tour tracks
 
-1. Open Sea Circuit
-2. Waikīkī Offshore Sprint
-3. Qixingtan Bluewater Run
-4. Pacific Crown Final — Rough Sea / 3 laps
+One tour, nine tracks. Three are open at the start, each first finish opens one more, and the final opens when the other eight are done.
 
-Waikīkī and Qixingtan race routes are materialized relative to the existing OSM-safe offshore spawn instead of using guessed fixed coordinates.
+| Track | Format | Length |
+| --- | --- | --- |
+| Open Sea Circuit | 2 laps | 1064 m per lap |
+| Harbor City Circuit | 2 laps | 921 m per lap |
+| Sunset Coast Cruise | start to finish | 1610 m |
+| Waikīkī Offshore Sprint | start to finish, real coast | about 1540 m |
+| Glacier Drift | 2 laps | 968 m per lap |
+| Jungle Canyon Run | start to finish | 1599 m |
+| Qixingtan Bluewater Run | start to finish, real coast | about 1890 m |
+| Volcano Isle Loop | 2 laps | 965 m per lap |
+| Pacific Crown Final | 3 laps, rough sea | 1070 m per lap |
 
-### Themed tracks (V0.11.16 T17)
-
-A second menu tab, **主題賽道 / Themed Tracks**, holds five original themed tracks. They are open from the start, keep their own PB / stars / PB Ghost, and do not change the Championship unlock chain, 12-star tiers or ending.
-
-| Track | Theme | Laps | Lap length | Landmarks |
-| --- | --- | --- | --- | --- |
-| Harbor City Sprint 海港城市衝刺賽 | Harbor city | 2 | 922 m | breakwaters, container piers, cranes, lighthouses, skyline |
-| Jungle Canyon Run 叢林峽谷賽 | Jungle canyon | 2 | 945 m | canyon walls, jungle trees, waterfalls, green peaks |
-| Volcano Isle Loop 火山島環島賽 | Volcano island | 2 | 965 m | central volcano with lava and smoke, lava rocks, ash isles |
-| Sunset Coast Cruise 夕陽海岸巡航賽 | Sunset coast | 2 | 1006 m | sandstone cliffs, sea arches, palms, beach houses, headlands |
-| Glacier Drift 極地冰川漂移賽 | Polar glacier | 2 | 968 m | icebergs, ice floes, ice shelves, snow peaks |
-
-Each track has its own sky/water/fog profile, gate and buoy colors, race-intro accent and ambience mix. All scenery is visual-only and built from Three.js primitives (no downloaded assets); see `docs/V01116_THEMED_TRACKS.md`.
+Coast routes are fitted to the loaded OpenStreetMap coastline. Scenery is visual-only and built from Three.js primitives. Rules, old-save handling and how to add a track: `docs/TOUR_TRACKS.md`.
 
 ## Major V0.11 Systems
 
@@ -200,7 +195,7 @@ On compact mobile landscape, secondary actions are grouped under `More` to prese
 
 - placement stars per event
 - persistent Personal Bests
-- event unlock chain
+- track unlocks: one more per track finished
 - Pacific Crown championship tier
 - 5 cosmetic liveries
 - 8 Challenge medals

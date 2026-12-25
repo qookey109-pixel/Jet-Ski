@@ -133,7 +133,7 @@
     if (!statusStrip) return;
     const s = statusSnapshot();
     statusStrip.innerHTML = `
-      <div class="jr-player-status-item"><small>CHAMPIONSHIP</small><strong>★ ${s.stars} / 12</strong></div>
+      <div class="jr-player-status-item"><small>CHAMPIONSHIP</small><strong>★ ${s.stars} / ${ProgressionCore ? ProgressionCore.MAX_STARS : s.stars}</strong></div>
       <div class="jr-player-status-item"><small>CHALLENGES</small><strong>🏅 ${s.medals} / 8</strong></div>
       <div class="jr-player-status-item"><small>PB GHOST</small><strong>${s.ghostEnabled ? 'ON' : 'OFF'}</strong></div>
       <div class="jr-player-status-item"><small>LIVERY</small><strong>${s.livery}</strong></div>`;

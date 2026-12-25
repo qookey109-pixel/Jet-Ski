@@ -1,67 +1,98 @@
 const assert = require('assert');
 const Core = require('../src/game/progression-core.js');
+const Ghost = require('../src/game/ghost-core.js');
 
 assert.equal(Core.VERSION, 'V0.11.6');
-assert.equal(Core.EVENTS.length, 4);
 const finalEvent = Core.getEvent('pacific-crown-final');
 assert.equal(finalEvent.finale, true);
 assert.equal(finalEvent.worldMode, 'open-sea');
 assert.equal(finalEvent.seaState, 'rough');
+assert.equal(finalEvent.format, 'loop');
 assert.equal(finalEvent.laps, 3);
+assert.equal(Core.buildCourse(finalEvent).finale, true);
 
-const finalCourse = Core.buildCourse(finalEvent);
-assert.equal(finalCourse.finale, true);
-assert.equal(finalCourse.checkpoints.length, 8);
-assert(finalCourse.checkpoints.every(cp => Number.isFinite(cp.x) && Number.isFinite(cp.z)));
-
-let profile = Core.createProfile();
-const finishes = [
-  ['open-sea-circuit', 90000, 1],
-  ['waikiki-offshore', 100000, 2],
-  ['qixingtan-bluewater', 110000, 1]
-];
-for (const [eventId, elapsedMs, placement] of finishes) {
-  profile = Core.recordResult(profile, { eventId, elapsedMs, placement, finished: true }).profile;
-}
-assert.equal(Core.isUnlocked(profile, 'pacific-crown-final'), true);
-assert.equal(Core.campaignComplete(profile), false);
-assert.equal(Core.championshipTier(profile), 'QUALIFYING');
-assert.equal(Core.totalStars(profile), 8);
-
-let result = Core.recordResult(profile, {
-  eventId: 'pacific-crown-final', elapsedMs: 145000, placement: 2, finished: true
-});
-profile = result.profile;
-assert.equal(result.newBest, true);
-assert.equal(result.starsEarned, 2);
-assert.equal(Core.campaignComplete(profile), true);
-assert.equal(Core.totalStars(profile), 10);
-assert.equal(Core.championshipTier(profile), 'GOLD');
-
-result = Core.recordResult(profile, {
-  eventId: 'pacific-crown-final', elapsedMs: 139000, placement: 1, finished: true
-});
-profile = result.profile;
-assert.equal(result.newBest, true);
-assert.equal(Core.totalStars(profile), 11);
-assert.equal(Core.championshipTier(profile), 'PACIFIC CROWN');
-assert.equal(profile.bestTimes['pacific-crown-final'], 139000);
-
-for (let i = 0; i < 20000; i++) {
-  const p = Core.sanitizeProfile({
-    unlocked: Core.EVENTS.map(e => e.id),
-    stars: {
-      'open-sea-circuit': i % 4,
-      'waikiki-offshore': (i + 1) % 4,
-      'qixingtan-bluewater': (i + 2) % 4,
-      'pacific-crown-final': (i + 3) % 4
-    },
-    completions: { 'pacific-crown-final': i % 3 ? 1 : 0 }
+// Tier follows the share of all stars, once the finale is finished.
+function tour(places) {
+  let profile = Core.createProfile();
+  Core.EVENTS.forEach((event, i) => {
+    profile = Core.recordResult(profile, { eventId: event.id, elapsedMs: 100000, placement: places[i % places.length], finished: true }).profile;
+    if (!event.finale) assert.equal(Core.championshipTier(profile), 'QUALIFYING');
   });
-  const stars = Core.totalStars(p);
-  assert(Number.isFinite(stars));
-  assert(stars >= 0 && stars <= 12);
-  assert(['QUALIFYING', 'BRONZE', 'SILVER', 'GOLD', 'PACIFIC CROWN'].includes(Core.championshipTier(p)));
+  assert.equal(Core.campaignComplete(profile), true);
+  return profile;
+}
+assert.equal(Core.championshipTier(tour([1])), 'PACIFIC CROWN');
+assert.equal(Core.championshipTier(tour([1, 1, 2, 1])), 'PACIFIC CROWN');
+assert.equal(Core.championshipTier(tour([2, 1])), 'GOLD');
+assert.equal(Core.championshipTier(tour([2])), 'SILVER');
+assert.equal(Core.championshipTier(tour([4])), 'BRONZE');
+
+// --- Saves from before the tour (profile version 2, four-race Championship) ---
+const oldSave = {
+  version: 2,
+  unlocked: ['open-sea-circuit', 'waikiki-offshore', 'qixingtan-bluewater', 'pacific-crown-final'],
+  bestTimes: {
+    'open-sea-circuit': 61000, 'waikiki-offshore': 62000, 'qixingtan-bluewater': 63000, 'pacific-crown-final': 99000,
+    'harbor-city-sprint': 71000, 'jungle-canyon-run': 72000, 'volcano-isle-loop': 73000, 'sunset-coast-cruise': 74000, 'glacier-drift': 75000
+  },
+  completions: { 'open-sea-circuit': 3, 'waikiki-offshore': 1, 'qixingtan-bluewater': 1, 'pacific-crown-final': 2, 'harbor-city-sprint': 1 },
+  stars: { 'open-sea-circuit': 3, 'waikiki-offshore': 3, 'qixingtan-bluewater': 3, 'pacific-crown-final': 2, 'harbor-city-sprint': 2 },
+  totalFinishes: 8
+};
+const migrated = Core.sanitizeProfile(JSON.parse(JSON.stringify(oldSave)));
+assert.deepEqual(migrated.unlocked, Core.EVENTS.map(event => event.id), 'everything that was open stays open');
+assert.deepEqual(migrated.stars, oldSave.stars);
+assert.deepEqual(migrated.completions, oldSave.completions);
+assert.equal(migrated.totalFinishes, 8);
+assert.equal(Core.championshipTier(migrated), 'PACIFIC CROWN', 'a crown won before the tour is kept');
+// Records survive exactly on the tracks whose route did not change.
+const unchanged = ['harbor-city-sprint', 'volcano-isle-loop', 'glacier-drift'];
+for (const event of Core.EVENTS) {
+  const kept = unchanged.includes(event.id);
+  assert.equal(event.routeKey === Core.LEGACY.routeKeys[event.id], kept, `${event.id} route change`);
+  assert.equal(migrated.bestTimes[event.id], kept ? oldSave.bestTimes[event.id] : undefined, `${event.id} record`);
+  assert.equal(migrated.retiredTimes[event.id], kept ? undefined : oldSave.bestTimes[event.id], `${event.id} old time is archived`);
+}
+// A slower first run on a new route is a new record, and the save survives a reload.
+const rerun = Core.recordResult(migrated, { eventId: 'open-sea-circuit', elapsedMs: 88000, placement: 1, finished: true });
+assert.equal(rerun.newBest, true);
+const reloaded = Core.sanitizeProfile(JSON.parse(JSON.stringify(rerun.profile)));
+assert.deepEqual(reloaded, rerun.profile);
+assert.equal(reloaded.bestTimes['open-sea-circuit'], 88000);
+assert.equal(reloaded.retiredTimes['open-sea-circuit'], 61000);
+// The next route change retires that record without any extra bookkeeping.
+const stale = JSON.parse(JSON.stringify(rerun.profile));
+stale.bestRoutes['open-sea-circuit'] = 'older-route';
+assert.equal(Core.sanitizeProfile(stale).bestTimes['open-sea-circuit'], undefined);
+
+// A beginner's old save keeps the five tracks that were always open.
+const beginner = Core.sanitizeProfile({ version: 2, unlocked: ['open-sea-circuit'] });
+for (const id of Core.LEGACY.alwaysOpen) assert(Core.isUnlocked(beginner, id));
+assert.equal(Core.isUnlocked(beginner, 'pacific-crown-final'), false);
+assert.equal(Core.championshipTier(beginner), 'QUALIFYING');
+
+// Ghosts follow the same rule.
+const samples = [[0, 0, 0, 0, 1, 1], [80, 1, 1, 0, 1, 1]];
+const load = (eventId, extra) => Ghost.sanitizeGhost({ eventId, timeMs: 60000, samples, ...extra }, eventId,
+  Core.getEvent(eventId).routeKey, Core.LEGACY.routeKeys[eventId]);
+assert.equal(load('waikiki-offshore'), null, 'an old loop ghost never races on the new route');
+assert(load('volcano-isle-loop'), 'a ghost on an unchanged route is kept');
+const key = Core.getEvent('waikiki-offshore').routeKey;
+assert(load('waikiki-offshore', { routeKey: key }));
+assert.equal(Ghost.createRecording('waikiki-offshore', 80, key).routeKey, key);
+
+// Corrupt or hostile saves never crash and never leave the valid range.
+for (const junk of [null, 7, [], { unlocked: 'x' }, { version: 'x', stars: { 'open-sea-circuit': 'NaN' } }, { bestTier: 'EMPEROR' }, { unlocked: ['nope'], bestTimes: { nope: 1 } }]) {
+  const p = Core.sanitizeProfile(junk);
+  assert.equal(Core.totalStars(p), 0);
+  assert.equal(Core.championshipTier(p), 'QUALIFYING');
+}
+for (let i = 0; i < 2000; i++) {
+  const stars = {}, completions = {};
+  Core.EVENTS.forEach((event, k) => { stars[event.id] = (i + k) % 5; completions[event.id] = (i >> k) & 1; });
+  const p = Core.sanitizeProfile({ version: 3, stars, completions });
+  assert(Core.totalStars(p) >= 0 && Core.totalStars(p) <= Core.MAX_STARS);
+  assert(Core.TIERS.includes(Core.championshipTier(p)));
 }
 
-console.log('V0.11.6 championship regression PASS');
+console.log('Championship tour, old-save migration and record keeping PASS');

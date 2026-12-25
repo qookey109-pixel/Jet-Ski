@@ -25,6 +25,11 @@
       }
     }
 
+    for (const point of course && Array.isArray(course.shore) ? course.shore : []) {
+      point.x = finite(point.x) - dx;
+      point.z = finite(point.z) - dz;
+    }
+
     let gates = 0;
     for (const group of Array.isArray(gateGroups) ? gateGroups : []) {
       if (!group || !group.position) continue;
@@ -69,6 +74,12 @@
     accumulatedShiftZ: 0,
     lastShift: null
   };
+
+  // The race manager has just rebuilt the course in the current frame: nothing to shift.
+  function rebase() {
+    lastOffsetX = finite(Ocean.worldOffset.x);
+    lastOffsetZ = finite(Ocean.worldOffset.y);
+  }
 
   function liveGateGroups() {
     if (typeof scene === 'undefined' || !scene || typeof scene.getObjectByName !== 'function') return [];
@@ -117,6 +128,7 @@
     state,
     shiftRaceLocalFrame,
     syncFromOceanOffset,
+    rebase,
     observesExistingFloatingOrigin: true,
     oceanAuthorityUntouched: true,
     checkpointRulesUntouched: true,

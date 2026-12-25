@@ -40,6 +40,6 @@ assert.equal(buoys.length,12);
 assert(buoys.every(s=>Number.isFinite(s.x)&&Number.isFinite(s.z)&&Math.abs(s.side)===1));
 assert.equal(JSON.stringify(course),before,'T15 placement must not mutate race course');
 assert.equal(Core.shouldShow({worldMode:'open-sea'},false),true);
-assert.equal(Core.shouldShow({worldMode:'hawaii-coast'},false),false);
+assert.equal(Core.shouldShow({worldMode:'hawaii-coast'},false),true);
 assert.equal(Core.shouldShow({worldMode:'open-sea'},true),false);
 console.log('V0.11.16 T15 vendored venue regression PASS');

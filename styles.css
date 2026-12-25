@@ -201,21 +201,16 @@ body { background: linear-gradient(#87d7ff, #0c5c7d); }
     margin: 6px 0 8px;
   }
   body.v01114-compact-landscape[data-v01114-phase="menu"] .jr-screen[data-jr-screen="menu"] .jr-event-card {
-    min-height: 66px;
-    padding: 7px 9px;
-    border-radius: 13px;
+    min-height: 44px;
+    padding: 5px 9px;
+    border-radius: 11px;
   }
   body.v01114-compact-landscape[data-v01114-phase="menu"] .jr-screen[data-jr-screen="menu"] .jr-event-name {
     margin-bottom: 2px;
     font-size: 11px;
   }
   body.v01114-compact-landscape[data-v01114-phase="menu"] .jr-screen[data-jr-screen="menu"] .jr-event-sub {
-    min-height: 0;
-    font-size: 8.5px;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none;
   }
   body.v01114-compact-landscape[data-v01114-phase="menu"] .jr-screen[data-jr-screen="menu"] .jr-event-meta {
     margin-top: 4px;

@@ -1,6 +1,8 @@
 # Changelog
 
 ## V0.11.16
+- Joined the Championship and Themed Tracks into one nine-track tour that mixes laps with start-to-finish routes (Sunset Coast, Waikīkī, Jungle Canyon, Qixingtan). Six routes are new and longer, the older tracks are wider and have their own scenery, and new tracks need one catalogue entry. Old saves keep stars, unlocks and liveries; best times and ghosts stay on the three unchanged tracks and start afresh on the new routes. See `docs/TOUR_TRACKS.md`.
+- Fixed thin strips of open water near sharp coastline corners that counted as land.
 - Added T18 rival racecraft: CORAL / TIDE / MANGO now race at the player's pace, take the inside line, avoid and pass other craft, defend, draft and burst, and ease off or push depending on how the player is doing. They never exceed the standard craft's top speed and never move the player. See `docs/V01116_RIVAL_RACECRAFT.md`.
 - Added T18 craft handling: Reef Cruiser (acceleration, grip), Storm Fin (top speed) and Lagoon Hopper (turning) now drive differently, with 1-5 bars on the select screen. Wave Dart, the default, keeps the accepted V0.10.4 handling number for number.
 - Added T17 themed tracks: Harbor City Sprint, Jungle Canyon Run, Volcano Isle Loop, Sunset Coast Cruise and Glacier Drift in a new Themed Tracks menu tab. Each is a 922–1006 m open-sea lap with its own procedural visual-only landmarks, sky/water profile, gate palette, intro accent and ambience. Themed results keep PB/stars/Ghost but never change the four-event Championship unlock chain, stars or ending. No external assets were added.

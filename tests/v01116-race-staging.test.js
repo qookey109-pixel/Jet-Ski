@@ -42,7 +42,7 @@ assert.equal(Staging.countdownStage('', 'racing'), 'green');
 assert.equal(Staging.countdownStage('', 'menu'), 'idle');
 
 assert.equal(Staging.shouldShow({ worldMode: 'open-sea' }, false), true);
-assert.equal(Staging.shouldShow({ worldMode: 'hawaii-coast' }, false), false);
+assert.equal(Staging.shouldShow({ worldMode: 'hawaii-coast' }, false), true);
 assert.equal(Staging.shouldShow({ worldMode: 'open-sea' }, true), false);
 
 console.log('V0.11.16 T10 race venue staging regression PASS');

@@ -55,7 +55,7 @@ assert.equal(firstPair.length, 2);
 const separation = Math.hypot(firstPair[0].x - firstPair[1].x, firstPair[0].z - firstPair[1].z);
 assert(Math.abs(separation - Arcade.DEFAULTS.laneHalfWidth * 2) < 0.001, 'lane pair must preserve widened configured width');
 
-const pose = Arcade.gatePose(course.checkpoints[0], course.checkpoints[1]);
+const pose = Arcade.gatePose(course, 0);
 assert.equal(pose.x, 0);
 assert.equal(pose.z, 0);
 assert(Number.isFinite(pose.yaw));
@@ -64,6 +64,7 @@ const empty = Arcade.sampleLaneMarkers({ checkpoints: [] });
 assert.deepEqual(empty, []);
 
 const Progression = require('../src/game/progression-core.js');
+const Race = require('../src/game/race-course.js');
 const palettes = new Set();
 for (const event of Progression.EVENTS) {
   const c = Progression.buildCourse(event, { x: 400, z: -600 }, 0.7);
@@ -74,14 +75,14 @@ for (const event of Progression.EVENTS) {
   for (const maxBuoys of [15, 16, 40, 60]) {
     const sampled = Arcade.sampleLaneMarkers(c, { maxBuoys });
     assert(sampled.length <= maxBuoys && sampled.length % 2 === 0);
-    assert.equal(new Set(sampled.map(marker => marker.segment)).size, Math.min(c.checkpoints.length, Math.floor(maxBuoys / 2)));
+    assert.equal(new Set(sampled.map(marker => marker.segment)).size, Math.min(Race.segmentCount(c), Math.floor(maxBuoys / 2)));
     for (let i = 0; i < sampled.length; i += 2) {
       const a = sampled[i], b = sampled[i + 1];
       assert(a.segment === b.segment && a.t === b.t && a.side === -1 && b.side === 1);
-      assert(Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 23) < 1e-6);
+      assert(Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 2 * event.laneHalfWidth) < 1e-6);
     }
     assert.equal(JSON.stringify(c), before);
   }
 }
-assert.equal(palettes.size, 4);
+assert.equal(palettes.size, Progression.EVENTS.length);
 console.log('V0.11.16 Tropical Arcade visual core regression PASS');

@@ -78,7 +78,7 @@
     const identity = selectedIdentity();
     applyAccent(identity);
     introName.textContent = identity.name;
-    introMeta.textContent = `${identity.laps} LAP${identity.laps === 1 ? '' : 'S'} · 4 RACERS · P1 = 3★${identity.finale ? ' · CHAMPIONSHIP FINAL' : ''}`;
+    introMeta.textContent = `${identity.format === 'sprint' ? 'POINT TO POINT' : `${identity.laps} LAP${identity.laps === 1 ? '' : 'S'}`} · 4 RACERS · P1 = 3★${identity.finale ? ' · CHAMPIONSHIP FINAL' : ''}`;
     intro.classList.add('show');
     introTimer = setTimeout(() => intro.classList.remove('show'), 1650);
   }
@@ -87,7 +87,9 @@
     const status = Core.standingStatus(entry);
     if (status.type === 'time') return Race.formatRaceTime(status.value);
     if (status.type === 'finished') return 'FINISHED';
-    return status.gate === 0 ? `LAP ${status.lap} · FINAL GATE` : `LAP ${status.lap} · GATE ${status.gate}`;
+    const course = Manager.course;
+    const gate = status.gate === Race.finishIndex(course) ? 'FINAL GATE' : `GATE ${status.gate}`;
+    return Race.isSprint(course) ? gate : `LAP ${status.lap} · ${gate}`;
   }
 
   function renderStandings(entries) {

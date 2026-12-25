@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
 
+  const Race = root.JETSKI_RACE_COURSE ||
+    (typeof require === 'function' ? require('../game/race-course.js') : null);
+
   const VERSION = 'V0.11.16-T2';
   const DEFAULTS = Object.freeze({
     maxIslandsDesktop: 4,
@@ -38,9 +41,8 @@
     const checkpoints = course && Array.isArray(course.checkpoints) ? course.checkpoints : [];
     if (checkpoints.length < 2) return Infinity;
     let best = Infinity;
-    for (let i = 0; i < checkpoints.length; i++) {
-      const a = checkpoints[i] || {};
-      const b = checkpoints[(i + 1) % checkpoints.length] || a;
+    for (let i = 0; i < Race.segmentCount(course); i++) {
+      const { a, b } = Race.segmentAt(course, i);
       const d = distancePointToSegment(
         finite(x), finite(z),
         finite(a.x), finite(a.z), finite(b.x), finite(b.z)
@@ -73,9 +75,8 @@
     const attempts = Math.max(1, Math.floor(finite(cfg.offsetAttempts, DEFAULTS.offsetAttempts)));
 
     for (let slot = 0; slot < maxIslands; slot++) {
-      const segment = Math.floor(((slot + 0.5) / maxIslands) * checkpoints.length) % checkpoints.length;
-      const a = checkpoints[segment] || {};
-      const b = checkpoints[(segment + 1) % checkpoints.length] || a;
+      const segment = Math.floor(((slot + 0.5) / maxIslands) * Race.segmentCount(course));
+      const { a, b } = Race.segmentAt(course, segment);
       const ax = finite(a.x), az = finite(a.z), bx = finite(b.x), bz = finite(b.z);
       const dx = bx - ax, dz = bz - az;
       const length = Math.hypot(dx, dz);
