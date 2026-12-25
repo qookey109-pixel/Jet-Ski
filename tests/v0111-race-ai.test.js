@@ -54,9 +54,9 @@ for (const id of Object.keys(AI.STYLES)) {
 
 const Progression = require('../src/game/progression-core.js');
 const configs = [
-  { id: 'coral', speedMps: 10.1, steeringResponse: 2.8, lane: -6.4 },
-  { id: 'tide', speedMps: 10.7, steeringResponse: 3.0, lane: 0 },
-  { id: 'mango', speedMps: 9.7, steeringResponse: 2.65, lane: 6.4 }
+  { id: 'coral', speedMps: 32.8, steeringResponse: 2.8, lane: -6.4 },
+  { id: 'tide', speedMps: 34.2, steeringResponse: 3.0, lane: 0 },
+  { id: 'mango', speedMps: 31.0, steeringResponse: 2.65, lane: 6.4 }
 ];
 function runStyle(event, config, index, dt) {
   const c = Progression.buildCourse(event, { x: 400, z: -600 }, 0.7);
@@ -71,7 +71,7 @@ function runStyle(event, config, index, dt) {
   for (let i = 0; i < 600 / dt && !a.finished; i++) {
     AI.advanceAgent(a, dt, c, i * dt * 1000);
     assert(Number.isFinite(a.x) && Number.isFinite(a.z) && Number.isFinite(a.yaw));
-    assert(a.currentSpeedMps >= 0 && a.currentSpeedMps <= config.speedMps * 1.035 + 1e-9);
+    assert(a.currentSpeedMps >= 0 && a.currentSpeedMps <= AI.RACECRAFT.topSpeedMps + 1e-9);
   }
   assert(a.finished && a.lap === c.laps, event.id + '/' + config.id + ' failed to finish');
   assert.equal(JSON.stringify(c), before);
@@ -85,4 +85,105 @@ for (const event of Progression.EVENTS) {
   });
 }
 console.log('Award A5 rival styles: all four courses, three rivals, two step sizes PASS');
+
+// ---- Racecraft (T18) ----
+const runtime = require('fs').readFileSync(require('path').join(__dirname, '../src/ai/race-ai-runtime.js'), 'utf8');
+for (const c of configs) assert(runtime.includes(`id: '${c.id}'`) && runtime.includes(`speedMps: ${c.speedMps.toFixed(1)}, steeringResponse`), `test speeds match the runtime for ${c.id}`);
+global.window = {};
+require('../src/config.js');
+assert.equal(AI.RACECRAFT.topSpeedMps, window.GAME_CONFIG.physics.maxSpeed, 'rivals must not outrun the standard craft');
+delete global.window;
+
+function legDistance(p, a, b) {
+  const len = (b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / len));
+  return Math.hypot(p.x - a.x - t * (b.x - a.x), p.z - a.z - t * (b.z - a.z));
+}
+
+// A stand-in player who follows the gates at a steady pace, with three rivals around it.
+function raceAgainst(event, pace) {
+  const c = Progression.buildCourse(event, { x: 400, z: -600 }, 0.7);
+  const start = c.checkpoints[0], yaw0 = AI.targetYaw(start, c.checkpoints[1]);
+  const player = { id: 'player', x: start.x, z: start.z, yaw: yaw0, speedMps: 0, lap: 1, nextCheckpointIndex: 1, finished: false, finishMs: 0 };
+  const rivals = configs.map((config, i) => AI.createAgent({ ...config, styleId: config.id, yaw: yaw0,
+    x: start.x - Math.sin(yaw0) * (5 + i * 2.6) + Math.cos(yaw0) * config.lane,
+    z: start.z - Math.cos(yaw0) * (5 + i * 2.6) - Math.sin(yaw0) * config.lane }, c));
+  const dt = 1 / 60;
+  let overlaps = 0, off = 0, known = null, paceEstimate = AI.RACECRAFT.goodPaceMps;
+  for (let i = 0; i < 400 * 60 && !(player.finished && rivals.every(r => r.finished)); i++) {
+    const now = i * dt * 1000;
+    if (!player.finished) {
+      const target = c.checkpoints[player.nextCheckpointIndex];
+      player.speedMps = Math.min(pace, player.speedMps + 6 * dt);
+      player.yaw = AI.targetYaw(player, target);
+      player.x += Math.sin(player.yaw) * player.speedMps * dt;
+      player.z += Math.cos(player.yaw) * player.speedMps * dt;
+      if (AI.distance2D(player, target) < 5) {
+        if (player.nextCheckpointIndex === 0) {
+          if (player.lap >= c.laps) { player.finished = true; player.finishMs = now; } else { player.lap += 1; player.nextCheckpointIndex = 1; }
+        } else player.nextCheckpointIndex = (player.nextCheckpointIndex + 1) % c.checkpoints.length;
+      }
+    }
+    const covered = AI.courseDistanceM(player, c);
+    if (known != null && !player.finished) paceEstimate += (Math.max(0, covered - known) / dt - paceEstimate) * (1 - Math.exp(-dt / 11));
+    known = covered;
+    const before = { x: player.x, z: player.z, yaw: player.yaw };
+    const field = [{ id: 'player', x: player.x, z: player.z, yaw: player.yaw, speedMps: player.finished ? 0 : player.speedMps, distanceM: covered, paceMps: paceEstimate },
+      ...rivals.map(r => ({ id: r.id, x: r.x, z: r.z, yaw: r.yaw, speedMps: r.currentSpeedMps }))];
+    for (const r of rivals) AI.advanceAgent(r, dt, c, now, field);
+    assert.deepEqual({ x: player.x, z: player.z, yaw: player.yaw }, before, 'rivals never move the player');
+    const all = [player, ...rivals];
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+      if (all[a].finished || all[b].finished) continue;
+      const dx = all[b].x - all[a].x, dz = all[b].z - all[a].z, f = [Math.sin(all[a].yaw), Math.cos(all[a].yaw)];
+      if (Math.abs(dx * f[0] + dz * f[1]) < 2.2 && Math.abs(dx * f[1] - dz * f[0]) < 1.1) overlaps += 1;
+    }
+    if (i > 300) for (const r of rivals) if (!r.finished) {
+      const n = c.checkpoints.length, k = (r.nextCheckpointIndex - 1 + n) % n;
+      off = Math.max(off, Math.min(legDistance(r, c.checkpoints[k], c.checkpoints[(k + 1) % n]), legDistance(r, c.checkpoints[(k - 1 + n) % n], c.checkpoints[k])));
+    }
+  }
+  assert(player.finished && rivals.every(r => r.finished), `${event.id}@${pace} did not finish`);
+  const times = Object.fromEntries(rivals.map(r => [r.id, r.finishMs / 1000]));
+  return { you: player.finishMs / 1000, times, place: 1 + rivals.filter(r => r.finishMs < player.finishMs).length, overlaps, off };
+}
+for (const event of Progression.ALL_EVENTS) {
+  const slow = raceAgainst(event, 16);
+  const steady = raceAgainst(event, 23);
+  const quick = raceAgainst(event, 33);
+  // A beginner is never doomed to last, and a good player still has someone to race.
+  assert(slow.place <= 3, `${event.id}: beginner finished P${slow.place}`);
+  assert(steady.place <= 3, `${event.id}: steady player finished P${steady.place}`);
+  assert(Math.min(...Object.values(quick.times)) < quick.you * 1.08 && Math.min(...Object.values(quick.times)) > quick.you * 0.9,
+    `${event.id}: no contest for a quick player ${JSON.stringify(quick)}`);
+  for (const run of [slow, steady, quick]) {
+    assert(run.overlaps < 45, `${event.id}: rivals drove through someone (${run.overlaps} frames)`);
+    // Themed scenery starts 19.5 m from the line.
+    assert(run.off < 18, `${event.id}: rival strayed ${run.off.toFixed(1)} m`);
+  }
+}
+
+// Progress in metres only needs ordered gates: a loop, or a course that ends elsewhere.
+const open = { laps: 1, checkpoints: [{ x: 0, z: 0 }, { x: 0, z: 100 }, { x: 0, z: 250 }] };
+assert.equal(AI.courseDistanceM({ x: 0, z: 0, lap: 1, nextCheckpointIndex: 1 }, open), 0);
+assert.equal(AI.courseDistanceM({ x: 0, z: 40, lap: 1, nextCheckpointIndex: 1 }, open), 40);
+assert.equal(AI.courseDistanceM({ x: 0, z: 200, lap: 1, nextCheckpointIndex: 2 }, open), 200);
+assert.equal(AI.courseDistanceM({ x: 0, z: 0, lap: 2, nextCheckpointIndex: 1 }, open), 500);
+assert.equal(AI.courseDistanceM(null, open), 0);
+
+// Traffic: pull out behind a slower craft, lean away when alongside, ignore the empty sea.
+const mover = AI.createAgent({ id: 'm', styleId: 'coral', speedMps: 30 }, course);
+mover.currentSpeedMps = 30;
+assert.equal(AI.readTraffic(mover, []).steer, 0);
+assert(AI.readTraffic(mover, [{ id: 'x', x: 1, z: 14, yaw: 0, speedMps: 15 }]).steer < 0);
+assert(AI.readTraffic(mover, [{ id: 'x', x: -1, z: 14, yaw: 0, speedMps: 15 }]).steer > 0);
+assert(AI.readTraffic(mover, [{ id: 'x', x: 1.5, z: 0, yaw: 0, speedMps: 30 }]).steer < 0);
+assert.equal(AI.readTraffic(mover, [{ id: 'x', x: 60, z: 60, yaw: 0, speedMps: 30 }]).steer, 0);
+// Ahead of the player rivals ease off, and sooner for a slower player.
+for (const id of Object.keys(AI.STYLES)) {
+  assert(AI.paceAssist(id, 200, 31) < 1 && AI.paceAssist(id, -200, 31) > 1);
+  assert(AI.paceAssist(id, 20, 15) < AI.paceAssist(id, 20, 31));
+  assert(AI.paceAssist(id, 500, 5) >= 0.4 - 1e-9);
+}
+console.log('T18 racecraft: every course, three player paces, traffic and yielding PASS');
 console.log('V0.11.1 race AI regression PASS');

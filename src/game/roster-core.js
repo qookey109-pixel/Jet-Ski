@@ -1,6 +1,7 @@
 // V0.11.16 Rider & Craft Select: pure roster data + selection policy.
-// Visual identity only: no rider or craft entry carries mass, thrust, drag,
-// steering, buoyancy, collision or AI authority.
+// Riders are looks only. Crafts also trade top speed, acceleration and turning (T18).
+// Wave Dart is the accepted V0.10.4 handling, number for number; the other three are
+// multipliers around it. Mass, buoyancy, collision, Boost and AI are the same for all.
 (function (root) {
   'use strict';
 
@@ -40,17 +41,37 @@
       parts: 'none', scale: Object.freeze({ x: 1, y: 1, z: 1 })
     }),
     Object.freeze({
-      id: 'reef-cruiser', name: 'Reef Cruiser', tagline: 'Wide hull with side floats',
+      id: 'reef-cruiser', name: 'Reef Cruiser', tagline: 'Fast launch, steady grip',
       parts: 'floats', scale: Object.freeze({ x: 1.08, y: 0.96, z: 1.05 })
     }),
     Object.freeze({
-      id: 'storm-fin', name: 'Storm Fin', tagline: 'Long nose, tail fin and spoiler',
+      id: 'storm-fin', name: 'Storm Fin', tagline: 'Highest top speed, wide turns',
       parts: 'fin', scale: Object.freeze({ x: 0.94, y: 1, z: 1.1 })
     }),
     Object.freeze({
-      id: 'lagoon-hopper', name: 'Lagoon Hopper', tagline: 'Short, tall and twin lights',
+      id: 'lagoon-hopper', name: 'Lagoon Hopper', tagline: 'Sharpest turns, lower top speed',
       parts: 'lights', scale: Object.freeze({ x: 1.02, y: 1.06, z: 0.92 })
     })
+  ]);
+
+  // Multipliers on the accepted values. top = maxSpeed; accel = engine push; turn = steering
+  // force and turn-rate limit; grip = how quickly a slide settles; brake; landing = share of
+  // the usual speed loss after a jump. stats are the 1-5 bars on the select screen.
+  const HANDLING = Object.freeze({
+    'wave-dart': Object.freeze({ top: 1, accel: 1, turn: 1, grip: 1, brake: 1, landing: 1,
+      stats: Object.freeze({ top: 3, accel: 3, turn: 3 }) }),
+    'reef-cruiser': Object.freeze({ top: 0.965, accel: 1.28, turn: 0.94, grip: 1.25, brake: 1.12, landing: 0.7,
+      stats: Object.freeze({ top: 2, accel: 5, turn: 2 }) }),
+    'storm-fin': Object.freeze({ top: 1.06, accel: 0.88, turn: 0.92, grip: 1.05, brake: 0.94, landing: 1.1,
+      stats: Object.freeze({ top: 5, accel: 2, turn: 2 }) }),
+    'lagoon-hopper': Object.freeze({ top: 0.95, accel: 1.08, turn: 1.18, grip: 0.9, brake: 1, landing: 1,
+      stats: Object.freeze({ top: 1, accel: 4, turn: 5 }) })
+  });
+
+  const STATS = Object.freeze([
+    Object.freeze({ key: 'top', label: 'SPEED' }),
+    Object.freeze({ key: 'accel', label: 'ACCEL' }),
+    Object.freeze({ key: 'turn', label: 'TURN' })
   ]);
 
   function indexById(list) {
@@ -109,10 +130,51 @@
     return Object.freeze({ x: clampScale(craft.scale.x), y: clampScale(craft.scale.y), z: clampScale(craft.scale.z) });
   }
 
+  function handlingFor(id) { return HANDLING[sanitizeCraft(id)]; }
+
+  function scaled(source, factors) {
+    const out = Object.assign({}, source);
+    for (const [key, factor] of Object.entries(factors)) {
+      if (Number.isFinite(source[key])) out[key] = source[key] * factor;
+    }
+    return out;
+  }
+
+  // GAME_CONFIG.physics in, the chosen craft's values out. The input is never changed.
+  function craftPhysics(base, id) {
+    const h = handlingFor(id);
+    return scaled(base, {
+      maxSpeed: h.top,
+      launchAcceleration: h.accel,
+      highSpeedAcceleration: h.accel,
+      brakeDeceleration: h.brake,
+      lowSpeedSteerRate: h.turn,
+      midSpeedSteerRate: h.turn,
+      highSpeedSteerRate: h.turn,
+      slipGripLowSpeed: h.grip,
+      slipGripHighSpeed: h.grip,
+      landingSpeedLoss: h.landing,
+      hardLandingSpeedLoss: h.landing
+    });
+  }
+
+  // The 9-Point+ yaw model reads its steering numbers from the calibration contract. The
+  // default craft gets the accepted contract object itself; others get a scaled copy.
+  function craftContract(base, id) {
+    const h = handlingFor(id);
+    if (!base || h.turn === 1) return base;
+    return Object.assign({}, base, {
+      steering: scaled(base.steering || {}, { maxSteeringForceN: h.turn, maxYawMomentNm: h.turn }),
+      responseLimits: scaled(base.responseLimits || {}, { maxYawRate: h.turn, maxYawAcceleration: h.turn })
+    });
+  }
+
   const api = {
     VERSION,
     RIDERS,
     CRAFTS,
+    HANDLING,
+    STATS,
     RIDER_BY_ID,
     CRAFT_BY_ID,
     RESERVED_AI_IDS,
@@ -125,8 +187,12 @@
     nextRider,
     nextCraft,
     craftScale,
-    visualOnly: true,
-    physicsUntouched: true,
+    handlingFor,
+    craftPhysics,
+    craftContract,
+    ridersVisualOnly: true,
+    craftHandling: true,
+    defaultCraftHandlingUnchanged: true,
     massUntouched: true,
     collisionAdded: false,
     aiMovementUntouched: true,

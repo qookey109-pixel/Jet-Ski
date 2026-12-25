@@ -7,10 +7,12 @@
   if (!THREE || !Core || !Manager || typeof scene === 'undefined' || typeof getWaveHeight !== 'function') return;
 
   const VERSION = 'V0.11.5';
+  // Cruise speeds sit just under what a good player averages with Boost (about 32 m/s of a
+  // 36 m/s top speed). The core adapts them to the race; see docs/V01116_RIVAL_RACECRAFT.md.
   const configs = [
-    { id: 'coral', name: 'CORAL', speedMps: 10.1, steeringResponse: 2.8, color: 0xff6b6b, trim: 0xffdfb0, helmet: 0x963a45, lane: -6.4 },
-    { id: 'tide', name: 'TIDE', speedMps: 10.7, steeringResponse: 3.0, color: 0x67e8f9, trim: 0xe5faff, helmet: 0x246780, lane: 0 },
-    { id: 'mango', name: 'MANGO', speedMps: 9.7, steeringResponse: 2.65, color: 0xffc857, trim: 0x233a4d, helmet: 0xf0a423, lane: 6.4 }
+    { id: 'coral', name: 'CORAL', speedMps: 32.8, steeringResponse: 2.8, color: 0xff6b6b, trim: 0xffdfb0, helmet: 0x963a45, lane: -6.4 },
+    { id: 'tide', name: 'TIDE', speedMps: 34.2, steeringResponse: 3.0, color: 0x67e8f9, trim: 0xe5faff, helmet: 0x246780, lane: 0 },
+    { id: 'mango', name: 'MANGO', speedMps: 31.0, steeringResponse: 2.65, color: 0xffc857, trim: 0x233a4d, helmet: 0xf0a423, lane: 6.4 }
   ];
 
   const group = new THREE.Group();
@@ -30,6 +32,7 @@
 
   function makeVisual(config) {
     const g = new THREE.Group();
+    g.rotation.order = 'YXZ'; // tilt around the craft's own axes, whichever way it is heading
     const craftVisual = root.JETSKI_CRAFT_VISUAL && typeof root.JETSKI_CRAFT_VISUAL.build === 'function'
       ? root.JETSKI_CRAFT_VISUAL.build(g, {
           kind: 'ai',
@@ -143,6 +146,8 @@
     const next = course.checkpoints[1];
     const baseYaw = Math.atan2(next.x - start.x, next.z - start.z);
     racers.length = 0;
+    field.length = 0;
+    playerPaceMps = Core.RACECRAFT.goodPaceMps;
     group.clear();
     for (let i = 0; i < configs.length; i++) {
       const cfg = configs[i];
@@ -172,7 +177,7 @@
     lastCourseId = course.id || null;
   }
 
-  function wavePose(entry, t) {
+  function wavePose(entry, t, dt) {
     const a = entry.agent;
     const fX = Math.sin(a.yaw), fZ = Math.cos(a.yaw);
     const rX = fZ, rZ = -fX;
@@ -181,10 +186,19 @@
     const rear = getWaveHeight(a.x - fX * 2.1, a.z - fZ * 2.1, t);
     const right = getWaveHeight(a.x + rX * 1.8, a.z + rZ * 1.8, t);
     const left = getWaveHeight(a.x - rX * 1.8, a.z - rZ * 1.8, t);
+    // At race speed the raw wave slope would shake the craft, so tilt settles over a moment
+    // and the craft leans into its turns.
+    const safeDt = Math.max(1e-3, Math.min(Number(dt) || 0, 0.05));
+    const yawRate = Core.normalizeAngle(a.yaw - (Number.isFinite(entry.lastYaw) ? entry.lastYaw : a.yaw)) / safeDt;
+    entry.lastYaw = a.yaw;
+    const lean = Math.max(-0.3, Math.min(0.3, yawRate * a.currentSpeedMps * 0.009));
+    const settle = 1 - Math.exp(-9 * safeDt);
+    const pitch = -Math.atan2(front - rear, 4.2) * 0.72;
+    const roll = Math.atan2(right - left, 3.6) * 0.64 - lean;
     entry.visual.position.set(a.x, center + 0.78, a.z);
     entry.visual.rotation.y = a.yaw;
-    entry.visual.rotation.x = Math.atan2(front - rear, 4.2) * 0.72;
-    entry.visual.rotation.z = -Math.atan2(right - left, 3.6) * 0.64;
+    entry.visual.rotation.x += (pitch - entry.visual.rotation.x) * settle;
+    entry.visual.rotation.z += (roll - entry.visual.rotation.z) * settle;
   }
 
   function playerSnapshot() {
@@ -194,6 +208,36 @@
       lap: s.lap, nextCheckpointIndex: s.nextCheckpointIndex,
       finished: s.finished, finishMs: s.finishMs ? s.finishMs - startedAtMs : 0
     };
+  }
+
+  // Every craft on the water, reused each frame so racing allocates nothing here.
+  const field = [];
+  let playerPaceMps = Core.RACECRAFT.goodPaceMps;
+  function readField(course, dt) {
+    const player = playerSnapshot();
+    const slot = field[0] || (field[0] = { id: 'player' });
+    slot.x = player.x;
+    slot.z = player.z;
+    slot.yaw = typeof yaw === 'number' ? yaw : 0;
+    slot.speedMps = typeof speed === 'number' ? speed : 0;
+    const covered = Core.courseDistanceM(player, course);
+    if (Number.isFinite(slot.distanceM) && dt > 0 && !player.finished) {
+      const pace = Math.max(0, Math.min(Core.RACECRAFT.topSpeedMps * 2, (covered - slot.distanceM) / dt));
+      playerPaceMps += (pace - playerPaceMps) * (1 - Math.exp(-dt / 11));
+    }
+    slot.distanceM = covered;
+    slot.paceMps = playerPaceMps;
+    for (let i = 0; i < racers.length; i++) {
+      const agent = racers[i].agent;
+      const item = field[i + 1] || (field[i + 1] = {});
+      item.id = agent.id;
+      item.x = agent.x;
+      item.z = agent.z;
+      item.yaw = agent.yaw;
+      item.speedMps = agent.currentSpeedMps;
+    }
+    field.length = racers.length + 1;
+    return field;
   }
 
   function rankedEntries() {
@@ -240,11 +284,13 @@
     }
     group.visible = phase === 'countdown' || phase === 'racing' || phase === 'paused' || phase === 'finished';
     if (!group.visible || !course) return;
-    if (phase === 'racing') {
+    // Rivals race on to the line after the player finishes instead of freezing in place.
+    if (phase === 'racing' || phase === 'finished') {
       const now = performance.now() - startedAtMs;
-      for (const entry of racers) Core.advanceAgent(entry.agent, dt, course, now);
+      const craft = readField(course, dt);
+      for (const entry of racers) Core.advanceAgent(entry.agent, dt, course, now, craft);
     }
-    for (const entry of racers) wavePose(entry, t);
+    for (const entry of racers) wavePose(entry, t, dt);
     updateRanking();
   }
 
@@ -264,6 +310,7 @@
     getPlayerRank,
     rankedEntries,
     reducedOrderAI: true,
+    readsPlayerPosition: true,
     playerPhysicsRewritten: false,
     riderVisuals: true,
     riderVisualVersion: 'V0.11.16-T7',
