@@ -5,6 +5,10 @@ window.GAME_CONFIG = freeze({
   physics: freeze({
     maxSpeed: 36.0,                // m/s ~= 130 km/h (arcade top speed)
     launchAcceleration: 20.0,
+    launchSurge: 9.0,              // m/s2 of extra push off the line, for real (see V0992)
+    launchSurgeFadeStart: 5.0,     // m/s: full push up to here
+    launchSurgeFadeEnd: 25.0,      // m/s: no extra push from here up, so cruising is unchanged
+    launchPitch: 0.07,             // rad the nose lifts at full push
     highSpeedAcceleration: 7.2,
     throttleResponse: 6.5,
     brakeDeceleration: 27.0,

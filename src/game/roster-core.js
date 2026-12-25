@@ -147,6 +147,7 @@
       maxSpeed: h.top,
       launchAcceleration: h.accel,
       highSpeedAcceleration: h.accel,
+      launchSurge: h.accel,
       brakeDeceleration: h.brake,
       lowSpeedSteerRate: h.turn,
       midSpeedSteerRate: h.turn,
