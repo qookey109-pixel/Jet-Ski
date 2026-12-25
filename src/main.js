@@ -255,31 +255,64 @@ const keyMap = {
   ArrowRight: 'right', KeyD: 'right'
 };
 
-addEventListener('keydown', e => {
-  if (e.code === 'Digit1') { selectSeaState('calm'); return; }
-  if (e.code === 'Digit2') { selectSeaState('normal'); return; }
-  if (e.code === 'Digit3') { selectSeaState('rough'); return; }
-  const k = keyMap[e.code];
-  if (k) { input[k] = true; e.preventDefault(); }
-});
-addEventListener('keyup', e => {
-  const k = keyMap[e.code];
-  if (k) { input[k] = false; e.preventDefault(); }
-});
-
+// Keyboard aliases and touch contacts are independent owners of a control.
+const drivingControls = new Map();
 function bindHold(id, key) {
   const el = document.querySelector(id);
-  const on = e => { e.preventDefault(); input[key] = true; el.classList.add('active'); };
-  const off = e => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
-  el.addEventListener('pointerdown', on);
-  el.addEventListener('pointerup', off);
-  el.addEventListener('pointercancel', off);
-  el.addEventListener('pointerleave', off);
+  const fingers = new Set();
+  const keys = new Set();
+  function sync() {
+    input[key] = fingers.size > 0 || keys.size > 0;
+    el.classList.toggle('active', fingers.size > 0);
+  }
+  drivingControls.set(key, {
+    keyDown(code) { keys.add(code); sync(); },
+    keyUp(code) { keys.delete(code); sync(); },
+    clear() { fingers.clear(); keys.clear(); sync(); }
+  });
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    fingers.add(e.pointerId);
+    sync();
+  });
+  const off = e => {
+    if (!fingers.delete(e.pointerId)) return;
+    if (e.cancelable) e.preventDefault();
+    sync();
+  };
+  for (const event of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
+    el.addEventListener(event, off);
+  }
 }
 bindHold('#gas', 'gas');
 bindHold('#brake', 'brake');
 bindHold('#left', 'left');
 bindHold('#right', 'right');
+
+function clearDrivingControls() {
+  for (const control of drivingControls.values()) control.clear();
+}
+
+addEventListener('blur', clearDrivingControls);
+addEventListener('pagehide', clearDrivingControls);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearDrivingControls();
+});
+addEventListener('keydown', e => {
+  if (e.code === 'Digit1') { selectSeaState('calm'); return; }
+  if (e.code === 'Digit2') { selectSeaState('normal'); return; }
+  if (e.code === 'Digit3') { selectSeaState('rough'); return; }
+  const control = drivingControls.get(keyMap[e.code]);
+  if (control) {
+    // Ignore key repeat from a press invalidated by pause or loss of focus.
+    if (!e.repeat) control.keyDown(e.code);
+    e.preventDefault();
+  }
+});
+addEventListener('keyup', e => {
+  const control = drivingControls.get(keyMap[e.code]);
+  if (control) { control.keyUp(e.code); e.preventDefault(); }
+});
 
 let speed = 0;
 let yaw = Math.PI;

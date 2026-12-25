@@ -24,6 +24,8 @@
       .jr-btn.danger{background:rgba(255,76,76,.15)}
       .jr-hud{position:fixed;top:14px;left:50%;z-index:25;transform:translateX(-50%);display:none;align-items:center;gap:18px;padding:9px 15px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(2,18,31,.52);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(0,0,0,.2);pointer-events:none}
       .jr-hud.show{display:flex}
+      .jr-ui .jr-btn.jr-touch-pause{display:none;position:fixed;z-index:29;top:calc(6px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));min-width:48px;min-height:44px;padding:0 9px;background:#102c40;touch-action:manipulation}
+      @media (any-pointer:coarse){.jr-ui .jr-btn.jr-touch-pause:not([hidden]){display:inline-flex;align-items:center;justify-content:center}}
       .jr-hud-item{display:flex;gap:7px;align-items:baseline;white-space:nowrap}
       .jr-hud-label{font-size:9px;opacity:.55;font-weight:900;letter-spacing:.18em}
       .jr-hud-value{font-size:14px;font-weight:950}
@@ -74,6 +76,9 @@
         <div class="jr-hud-item"><span class="jr-hud-label">BEST</span><span class="jr-hud-value" data-jr-best>—</span></div>
       </div>
 
+      <button type="button" class="jr-btn jr-touch-pause" data-jr-action="pause" aria-label="暫停比賽" hidden>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg>
+      </button>
       <div class="jr-countdown" data-jr-countdown>3</div>
       <div class="jr-toast" data-jr-toast></div>
 
@@ -115,6 +120,17 @@
       results: uiRoot.querySelector('[data-jr-screen="results"]')
     };
     const hud = uiRoot.querySelector('[data-jr-hud]');
+    const touchPause = uiRoot.querySelector('[data-jr-action="pause"]');
+    // Secondary contacts need not produce clicks. Keep primary clicks and accessibility actions intact.
+    function secondaryTouch(button, handler) {
+      button.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch' || event.isPrimary || button.hidden) return;
+        event.preventDefault();
+        handler?.();
+      });
+    }
+    secondaryTouch(touchPause, opts.onPause);
+    secondaryTouch(screens.pause.querySelector('[data-jr-action="resume"]'), opts.onResume);
     const countdown = uiRoot.querySelector('[data-jr-countdown]');
     const toastEl = uiRoot.querySelector('[data-jr-toast]');
     const controls = uiRoot.querySelector('[data-jr-controls]');
@@ -132,6 +148,7 @@
     let toastTimer = 0;
 
     function hideScreens() {
+      touchPause.hidden = true;
       Object.values(screens).forEach(el => el.classList.remove('show'));
     }
 
@@ -165,6 +182,8 @@
 
     function updateHud(data) {
       const d = data || {};
+      const hidePause = d.phase !== 'racing';
+      if (touchPause.hidden !== hidePause) touchPause.hidden = hidePause;
       lapEl.textContent = `${d.lap || 1} / ${d.totalLaps || 1}`;
       const gate = d.nextCheckpointIndex === 0 ? 'FINISH' : `${d.nextCheckpointIndex || 1} / ${(d.checkpointCount || 8) - 1}`;
       gateEl.textContent = gate;

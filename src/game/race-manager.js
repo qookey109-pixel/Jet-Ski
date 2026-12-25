@@ -66,6 +66,7 @@
     onStart: startRace,
     onRecoveryOpenSea: () => startRace('open-sea-circuit'),
     onFree: enterFreeRide,
+    onPause: pauseRace,
     onResume: resumeRace,
     onRestart: startRace,
     onMenu: showMainMenu
@@ -209,6 +210,7 @@
   }
 
   function resetCraftToGrid() {
+    clearDrivingControls();
     const start = course.checkpoints[0];
     const next = course.checkpoints[1];
     ski.position.x = start.x;
@@ -299,6 +301,7 @@
   }
 
   function enterFreeRide() {
+    clearDrivingControls();
     stopPreparingTimer();
     ui.clearPreparationNotice();
     raceState.phase = 'free-ride';
@@ -309,6 +312,7 @@
   }
 
   function showMainMenu() {
+    clearDrivingControls();
     stopPreparingTimer();
     ui.clearPreparationNotice();
     raceState.phase = 'menu';
@@ -322,6 +326,8 @@
 
   function pauseRace() {
     if (raceState.phase !== 'racing') return;
+    clearDrivingControls();
+    steeringValue = 0;
     raceState.phase = 'paused';
     pauseStartedMs = performance.now();
     ui.showPause();
@@ -329,6 +335,7 @@
 
   function resumeRace() {
     if (raceState.phase !== 'paused') return;
+    clearDrivingControls();
     const now = performance.now();
     const pausedFor = Math.max(0, now - pauseStartedMs);
     raceState.raceStartMs += pausedFor;
