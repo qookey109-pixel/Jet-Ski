@@ -200,6 +200,7 @@
       const nearest = coastApi.nearestCoast(spawn, coastRuntime.state.coastlines);
       if (nearest && nearest.waterNormal) heading = Math.atan2(nearest.waterNormal.x, nearest.waterNormal.z);
     }
+    moveOceanOrigin(offset, spawn);
     return Progression.buildCourse(selectedEvent, { x: spawn.x - offset.x, z: spawn.z - offset.y }, heading);
   }
 
@@ -210,8 +211,8 @@
     return ocean && ocean.worldOffset || { x: 0, y: 0 };
   }
 
-  // A coast route can start far from the spawn point. Put the local origin beside its start
-  // first, because the main loop holds the craft within 310 m of that origin.
+  // A coast route can start far from where the last race ended. Put the local origin beside its
+  // start first, because the main loop holds the craft within 310 m of that origin.
   function moveOceanOrigin(offset, start) {
     const ocean = root.V093_IRREGULAR_INFINITE_OCEAN;
     const quantum = ocean && ocean.recenterQuantum || 160;
