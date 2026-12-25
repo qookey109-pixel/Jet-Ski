@@ -222,6 +222,9 @@
     camera.lookAt(camLook);
     sky.position.copy(camera.position);
     skyUniforms.uTime.value = uniforms.time.value;
+    // The Low preset keeps the sky colours but skips the cloud noise.
+    const quality = window.JETSKI_QUALITY && window.JETSKI_QUALITY.state;
+    skyUniforms.uClouds.value = quality && quality.appliedLevel === 'low' ? 0 : 1;
     horizon.position.x = camera.position.x;
     horizon.position.z = camera.position.z;
   };

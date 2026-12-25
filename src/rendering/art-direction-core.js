@@ -7,7 +7,7 @@
     'hawaii-coast':Object.freeze({waterCalm:0x2accc0,waterNormal:0x12b0b2,waterRough:0x0c8399,zenith:0x1478d0,upper:0x58bcec,horizon:0xffe8c4,low:0xf8d8b0,fog:0xd8e4d8,sun:0xffd09a,sunIntensity:2.35,hemiSky:0xfff0cf,hemiGround:0x285e65,hemiIntensity:2.3,exposure:1.04,fogNear:250,fogFar:980,dressing:1}),
     'taiwan-coast':Object.freeze({waterCalm:0x2ba3cc,waterNormal:0x1484bd,waterRough:0x0d5e94,zenith:0x1b5fb4,upper:0x5ba6dc,horizon:0xe2f0f2,low:0xb4d6e2,fog:0xb4d4e0,sun:0xffe5c5,sunIntensity:1.9,hemiSky:0xe4f2f7,hemiGround:0x284f57,hemiIntensity:2.05,exposure:1.00,fogNear:210,fogFar:780,dressing:.8}),
     'sun-moon-lake':Object.freeze({waterCalm:0x89ada0,waterNormal:0x608d83,waterRough:0x47695f,zenith:0x4f7593,upper:0x98b9bd,horizon:0xdce5d5,low:0xb8c9ae,fog:0xc1d1c4,sun:0xffe0ad,sunIntensity:1.75,hemiSky:0xeaf3dc,hemiGround:0x355442,hemiIntensity:1.95,exposure:.94,fogNear:150,fogFar:620,dressing:.55}),
-    'pacific-crown-final':Object.freeze({waterCalm:0x1f7299,waterNormal:0x165a84,waterRough:0x10446c,zenith:0x16305c,upper:0x44699c,horizon:0xffd8a4,low:0xb4b4c4,fog:0x9caabc,sun:0xffc986,sunIntensity:1.55,hemiSky:0xb9d1dc,hemiGround:0x162d35,hemiIntensity:1.55,exposure:0.98,fogNear:120,fogFar:560,dressing:.35})
+    'pacific-crown-final':Object.freeze({waterCalm:0x1f7299,waterNormal:0x165a84,waterRough:0x10446c,zenith:0x12275c,upper:0x2c56a4,horizon:0xffc676,low:0x6f8cc0,fog:0x7c94bc,sun:0xffc986,sunIntensity:1.55,hemiSky:0xb9d1dc,hemiGround:0x162d35,hemiIntensity:1.55,exposure:0.98,fogNear:120,fogFar:560,dressing:.35})
   });
   // V0.11.16 T17 themed tracks, keyed by event id (kept apart from the five world profiles).
   const EVENT_PROFILES=Object.freeze({
