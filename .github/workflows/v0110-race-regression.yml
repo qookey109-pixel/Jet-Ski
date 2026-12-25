@@ -13,6 +13,7 @@ on:
       - 'tests/v011*.test.js'
       - 'scripts/**'
       - 'package.json'
+      - 'package-lock.json'
       - 'index.html'
       - '.github/workflows/v0110-race-regression.yml'
   push:
@@ -28,6 +29,7 @@ on:
       - 'tests/v011*.test.js'
       - 'scripts/**'
       - 'package.json'
+      - 'package-lock.json'
       - 'index.html'
       - '.github/workflows/v0110-race-regression.yml'
 
@@ -43,6 +45,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install pinned build tool
+        run: npm ci --ignore-scripts
       - name: Syntax check gameplay and delivery runtime
         run: |
           node --check src/game/race-course.js
@@ -106,6 +110,8 @@ jobs:
           node --check scripts/static-server.js
           node --check scripts/dev-server.js
           node --check scripts/build.js
+          node --check scripts/bundle.js
+          node --check scripts/load-benchmark.js
           node --check scripts/preview.js
           node --check scripts/release-smoke.js
           node --check scripts/asset-server-cli.js
@@ -124,6 +130,8 @@ jobs:
         run: |
           npm run build
           test -f dist/index.html
+          test -f dist/bundle/manifest.json
+          for file in dist/bundle/*.js; do node --check "$file"; done
           test -f dist/src/game/race-manager.js
           test -f dist/src/game/progression-core.js
           test -f dist/src/game/progression-runtime.js
