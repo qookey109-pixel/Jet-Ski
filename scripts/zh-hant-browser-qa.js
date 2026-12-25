@@ -169,8 +169,11 @@ async function verifyControls(page, receipt, engine, profile) {
   recordPanel(receipt, 'controls', text);
   receipt.screenshots.push(await shot(page, engine, profile, 'controls'));
 
-  await controlsButton.click();
+  // Choosing an item closes the More sheet, so open it again to fold the key list away.
   await more.click();
+  await controlsButton.click();
+  await page.waitForFunction(() => !document.querySelector('[data-v01114-more-panel="menu"]').classList.contains('show') &&
+    !document.querySelector('[data-jr-controls]').classList.contains('show'), null, { timeout: 5000 });
 }
 
 async function verifyOnboarding(page, receipt, engine, profile) {

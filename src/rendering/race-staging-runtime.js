@@ -205,7 +205,9 @@
   if (phase === 'countdown' || phase === 'racing' || phase === 'paused') root.setTimeout(rebuild, 0);
   else group.visible = false;
 
-  const timer = root.setInterval(update, 100);
+  // Follow the swell every frame; a 10 Hz timer made the start line visibly stutter.
+  let frame = 0;
+  (function loop() { update(); frame = root.requestAnimationFrame(loop); })();
 
   root.JETSKI_RACE_STAGING = {
     version: Core.VERSION,
@@ -221,6 +223,6 @@
     gameplayUntouched: true,
     raceRulesUntouched: true,
     checkpointAuthorityUntouched: true,
-    dispose() { root.clearInterval(timer); group.removeFromParent(); }
+    dispose() { root.cancelAnimationFrame(frame); group.removeFromParent(); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

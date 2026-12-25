@@ -11,7 +11,9 @@ const DEFAULTS=Object.freeze({
   maxBuoysMobile:10,
   finishForwardOffset:9.0,
   finishScaleX:2.55,
-  finishScaleY:1.0,
+  // 9.8 m tall: the chase camera rides about 4 m up, so it passes under the arch
+  // instead of looking down on a low white ring that hides the first gate.
+  finishScaleY:2.1,
   finishScaleZ:0.85,
   flagSideOffset:10.8,
   flagForwardOffset:2.5

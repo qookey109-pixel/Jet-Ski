@@ -41,8 +41,8 @@
     }
     if (mode === 'touch') {
       return {
-        steer: '◀ ▶ · steer',
-        brake: 'GAS · accelerate · BRAKE / REV · slow / reverse',
+        steer: '◀ ▶ · steer · GAS · accelerate',
+        brake: 'BRAKE / REV · slow / reverse',
         boost: 'BOOST · short surge assist',
         camera: 'Drag the view · follow the glowing gate'
       };
