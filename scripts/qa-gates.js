@@ -62,6 +62,13 @@ async function missAndReturn(page) {
   }
   const before = await place(page, 6, 15);
   await page.waitForSelector('.jr-gate-guide.show button', { state: 'visible', timeout: 10000 });
+  // Turn round to face the arch, as a rider looking for it would. One who keeps riding away is
+  // taken back after 6 s, and a slow software renderer needs longer than that to press a button.
+  await page.evaluate(() => {
+    eval('yaw += Math.PI; speed = 0;');
+    const planar = window.V0992_PLANAR_3DOF && window.V0992_PLANAR_3DOF.state;
+    if (planar) Object.assign(planar, { u: 0, v: 0, r: 0 });
+  });
   const missed = await snapshot(page);
   const notice = await page.locator('.jr-gate-guide').innerText();
   await page.locator('.jr-gate-guide button').click();
