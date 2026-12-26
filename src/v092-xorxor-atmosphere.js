@@ -37,7 +37,11 @@
     uLowHorizon: { value: new THREE.Color(0x9fc7d0) },
     uTurbidity: { value: 0.30 },
     uTime: { value: 0 },
-    uClouds: { value: 1 }
+    uClouds: { value: 1 },
+    // Written by weather-runtime.js; 0 leaves the sky as it was.
+    uOvercast: { value: 0 },
+    uFlash: { value: 0 },
+    uFlashDir: { value: new THREE.Vector3(0, 0.3, 1).normalize() }
   };
 
   const skyMaterial = new THREE.ShaderMaterial({
@@ -68,6 +72,9 @@
       uniform float uTurbidity;
       uniform float uTime;
       uniform float uClouds;
+      uniform float uOvercast;
+      uniform float uFlash;
+      uniform vec3 uFlashDir;
       varying vec3 vDir;
 
       float sat(float x) { return clamp(x, 0.0, 1.0); }
@@ -96,20 +103,25 @@
         if (uClouds > 0.0 && y > 0.015) {
           vec2 cuv = d.xz / (y + 0.16) * 1.15 + vec2(uTime * 0.006, uTime * 0.0025);
           float n = vnoise(cuv) * 0.55 + vnoise(cuv * 2.1 + 7.3) * 0.29 + vnoise(cuv * 4.3 + 2.1) * 0.16;
-          float cover = smoothstep(0.52, 0.72, n) * smoothstep(0.015, 0.11, y) * uClouds;
+          float cover = smoothstep(0.52 - 0.42 * uOvercast, 0.72 - 0.34 * uOvercast, n) * smoothstep(0.015, 0.11, y) * uClouds;
           vec3 cloudLit = mix(vec3(1.0), uSunColor, 0.35) * 1.08;
           vec3 cloudShade = mix(uUpper, uHorizon, 0.55);
-          sky = mix(sky, mix(cloudShade, cloudLit, smoothstep(0.55, 0.80, n)), cover * 0.86);
+          cloudLit = mix(cloudLit, mix(uHorizon, uUpper, up * 0.8), uOvercast);
+          cloudShade = mix(cloudShade, uUpper * 0.72, uOvercast);
+          sky = mix(sky, mix(cloudShade, cloudLit, smoothstep(0.55 - 0.2 * uOvercast, 0.80, n)), cover * 0.86);
         }
 
         float mu = max(dot(d, normalize(uSunDir)), 0.0);
         float sunDisc = smoothstep(0.99955, 0.99992, mu);
         float innerGlow = pow(mu, 350.0);
         float outerGlow = pow(mu, 24.0);
-        sky += uSunColor * (sunDisc * 3.3 + innerGlow * 1.2 + outerGlow * 0.15);
+        sky += uSunColor * (sunDisc * 3.3 + innerGlow * 1.2 + outerGlow * 0.15) * (1.0 - 0.96 * uOvercast);
 
         float antiSun = max(dot(d, -normalize(uSunDir)), 0.0);
         sky += vec3(0.045, 0.065, 0.08) * pow(antiSun, 8.0) * horizonBand;
+
+        // Lightning lights the clouds around the strike, softly.
+        sky += vec3(0.72, 0.80, 1.0) * uFlash * (0.30 + 0.70 * pow(max(dot(d, uFlashDir), 0.0), 5.0));
 
         gl_FragColor = vec4(sky, 1.0);
         #include <tonemapping_fragment>

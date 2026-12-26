@@ -35,9 +35,10 @@
   </div>
 
   <div class="sea-controls" aria-label="海況控制">
-    <button data-sea="calm">1 平靜</button>
+    <button data-sea="gentle">1 平靜</button>
     <button data-sea="normal" class="active">2 一般</button>
     <button data-sea="rough">3 洶湧</button>
+    <button data-sea="storm">狂浪</button>
   </div>
 
   <div class="mobile-controls" aria-label="行動裝置控制">
@@ -122,6 +123,8 @@
   <!-- V0.11 gameplay stack. Progression core is loaded before the selectable race manager. -->
   <script src="./src/game/race-course.js"></script>
   <script src="./src/game/progression-core.js"></script>
+  <!-- Player-chosen wave size and weather: rules only. -->
+  <script src="./src/game/conditions-core.js"></script>
   <!-- Coast tracks: fits the authored route to the loaded OSM coastline. Pure geometry. -->
   <script src="./src/game/coast-route-core.js"></script>
   <script src="./src/ui/race-ui.js?v=tour-1"></script>
@@ -187,6 +190,9 @@
   <!-- V0.11.16 T17 themed tracks: visual-only harbor / jungle / volcano / sunset / glacier scenery -->
   <script src="./src/rendering/themed-track-core.js"></script>
   <script src="./src/rendering/themed-track-runtime.js"></script>
+  <!-- Rain, snow and lightning. Visual-only; idle in clear weather. -->
+  <script src="./src/rendering/weather-runtime.js"></script>
+  <script src="./src/audio/weather-audio.js"></script>
   <!-- V0.11.14 mobile-landscape safe-area / HUD / menu density polish. UI observer only. -->
   <script src="./src/ui/mobile-ux-core.js"></script>
   <script src="./src/ui/mobile-ux-runtime.js"></script>
@@ -196,6 +202,8 @@
   <!-- Interface polish: reachable dialogs, race HUD, course map, craft preview. UI only. -->
   <script src="./src/ui/ui-polish-core.js"></script>
   <script src="./src/ui/ui-polish-runtime.js"></script>
+  <!-- Wave size and weather choice in the menu and the pause screen. -->
+  <script src="./src/ui/conditions-runtime.js"></script>
   <!-- V0.11.16 release marker. -->
   <script src="./src/ui/release-marker-runtime.js"></script>
   <!-- Observer-only real-device acceptance helper. Hidden unless ?accept=1 is present. -->

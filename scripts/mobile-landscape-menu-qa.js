@@ -106,6 +106,28 @@ async function main() {
 
     receipt.screenshot = 'webkit-mobile-landscape-menu-first-fold.png';
     await page.screenshot({ path: path.join(OUT, receipt.screenshot), fullPage: false });
+
+    // Waves and weather: reachable from the first fold, fits the phone, and reaches the race.
+    await page.locator('[data-conditions-open="menu"]').tap();
+    const outside = await page.evaluate(() => [...document.querySelectorAll('.cnd-card button')].filter(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.height < 40 || rect.top < 0 || rect.left < 0 || rect.right > innerWidth || rect.bottom > innerHeight;
+    }).map(node => node.textContent));
+    assert(outside.length === 0, `Waves and weather choices off screen or too small: ${outside}`);
+    await page.locator('[data-cnd-wave="storm"]').tap();
+    await page.locator('[data-cnd-weather-id="thunder"]').tap();
+    await page.locator('[data-cnd-close]').tap();
+    await page.evaluate(() => window.JETSKI_RACE_MANAGER.startRace());
+    await page.waitForFunction(() => window.JETSKI_RACE_MANAGER.state.phase === 'racing' &&
+      window.JETSKI_WEATHER.state.drops > 0 && window.JETSKI_WEATHER.state.strikes > 0, null, { timeout: 90000 });
+    receipt.conditions = await page.evaluate(() => ({
+      sea: window.JETSKI_RACE_MANAGER.course.seaState,
+      recordEligible: window.JETSKI_RACE_MANAGER.course.recordEligible,
+      weather: Object.assign({}, window.JETSKI_WEATHER.state)
+    }));
+    assert(receipt.conditions.sea === 'storm' && receipt.conditions.recordEligible === false,
+      `Chosen waves did not reach the race: ${JSON.stringify(receipt.conditions)}`);
+    await page.screenshot({ path: path.join(OUT, 'webkit-mobile-landscape-thunderstorm.png'), fullPage: false });
     receipt.status = 'PASS';
     await context.close();
   } catch (error) {

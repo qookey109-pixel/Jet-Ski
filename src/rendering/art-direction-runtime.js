@@ -55,7 +55,7 @@
   function tick(now){
     const key=currentKey();
     if(key!==lastKey){lastKey=key;const event=Manager.selectedEvent||{};activeProfile=Core.profileFor(key,event.id);updateDressing(activeProfile);lastDressingAt=now;}
-    if(now-lastApply>=100){applyProfile(activeProfile||Core.PROFILES['open-sea'],(now-lastApply)/1000);lastApply=now;}
+    if(now-lastApply>=100){const weather=root.JETSKI_WEATHER,look=activeProfile||Core.PROFILES['open-sea'];applyProfile(weather?weather.profileFor(look):look,(now-lastApply)/1000);lastApply=now;}
     if(now-lastDressingAt>=2000){updateDressing(activeProfile||Core.PROFILES['open-sea']);lastDressingAt=now;}
     dressing.visible=!(root.V01051_REAL_WORLD_3D&&root.V01051_REAL_WORLD_3D.state&&root.V01051_REAL_WORLD_3D.state.active);
     root.requestAnimationFrame(tick);
