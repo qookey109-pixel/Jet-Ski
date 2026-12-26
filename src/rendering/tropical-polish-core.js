@@ -10,12 +10,12 @@
     maxFoamRingsMobile: 3,
     maxShallowRingsDesktop: 4,
     maxShallowRingsMobile: 3,
-    maxDistantIslandsDesktop: 5,
-    maxDistantIslandsMobile: 3,
+    maxDistantIslandsDesktop: 7,
+    maxDistantIslandsMobile: 5,
     shorelineScale: 1.23,
     shallowScale: 1.42,
-    distantMinRadius: 330,
-    distantRadiusStep: 72
+    distantMinRadius: 320,
+    distantRadiusStep: 60
   });
 
   function finite(value, fallback) {
