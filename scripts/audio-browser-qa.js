@@ -1,0 +1,190 @@
+'use strict';
+
+// Plays a race in a real browser and measures what comes out of the speakers' end of the sound graph.
+// Run after `npm run build`. Chromium must play everything; WebKit on Linux may lack an MP3 decoder,
+// so there the synthesised fallback also counts, and the receipt says which one ran.
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const assert = require('assert');
+const { MIME, safePath } = require('./static-server.js');
+
+const DIST = path.resolve(__dirname, '..', 'dist');
+const OUT = path.resolve(__dirname, '..', 'artifacts', 'audio-qa');
+const playwright = (() => {
+  for (const name of ['playwright', 'playwright-core']) { try { return require(name); } catch (_) {} }
+  throw new Error('Install playwright first.');
+})();
+
+function serve(blockAudio) {
+  const server = http.createServer((req, res) => {
+    const file = safePath(DIST, req.url);
+    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile() || (blockAudio && file.endsWith('.mp3'))) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}/` })));
+}
+
+async function open(browser, url, receipt) {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, locale: 'zh-TW' });
+  const page = await context.newPage();
+  page.on('pageerror', error => receipt.errors.push(String(error)));
+  const requests = [];
+  page.on('request', request => { if (request.url().endsWith('.mp3') || request.url().includes('.mp3?')) requests.push(Date.now()); });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.JETSKI_AUDIO && document.querySelector('[data-jr-screen="menu"].show'), null, { timeout: 60000 });
+  receipt.audioRequestsBeforeMenu = requests.length;
+  await page.touchscreen.tap(4, 4);
+  await page.waitForFunction(() => /ready|fallback/.test(window.JETSKI_AUDIO.state.assets), null, { timeout: 45000 });
+  await page.evaluate(() => {
+    const audio = window.JETSKI_AUDIO.ensureAudio();
+    const meter = audio.context.createAnalyser();
+    meter.fftSize = 32768;
+    audio.output.connect(meter);
+    window.__level = () => {
+      const data = new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(data);
+      let sum = 0, peak = 0;
+      for (const v of data) { sum += v * v; peak = Math.max(peak, Math.abs(v)); }
+      return { rms: 10 * Math.log10(sum / data.length + 1e-12), peak };
+    };
+    window.__slide = (index, value) => {
+      const slider = document.querySelectorAll('[data-audio-controls] input')[index];
+      slider.value = String(value);
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+  });
+  return page;
+}
+
+const snapshot = page => page.evaluate(() => Object.assign({
+  phase: window.JETSKI_RACE_MANAGER.state.phase,
+  context: window.JETSKI_AUDIO.ensureAudio().context.state
+}, JSON.parse(JSON.stringify(window.JETSKI_AUDIO.state)), window.__level()));
+const phase = (page, name, timeout) => page.waitForFunction(value => window.JETSKI_RACE_MANAGER.state.phase === value, name, { timeout: timeout || 30000 });
+const song = (page, name) => page.waitForFunction(value => window.JETSKI_AUDIO.state.song === value, name, { timeout: 15000 });
+
+async function fullRace(browser, url, receipt) {
+  const page = await open(browser, url, receipt);
+  const step = async name => { const s = await snapshot(page); receipt.steps.push(Object.assign({ name }, s)); return s; };
+  let now = await step('unlocked');
+  assert.equal(receipt.audioRequestsBeforeMenu, 0, 'music was requested before the menu was up');
+  if (now.assets === 'fallback') { receipt.mode = 'fallback'; return; }
+  receipt.mode = 'recorded';
+  if (now.context !== 'running') { receipt.mode = 'recorded, no audio device'; return; }
+
+  await song(page, 'menu');
+  await page.waitForTimeout(2500);
+  now = await step('menu');
+  assert(now.rms > -45, `menu is silent (${now.rms})`);
+
+  await page.evaluate(() => window.__slide(1, 0));
+  await song(page, '');
+  await page.evaluate(() => window.__slide(0, 0));
+  await page.waitForTimeout(1800);
+  now = await step('everything off');
+  assert(now.rms < -65, `still audible with the main volume at zero (${now.rms})`);
+  await page.evaluate(() => { window.__slide(0, 0.8); window.__slide(1, 0.5); });
+  await song(page, 'menu');
+
+  await page.evaluate(() => window.JETSKI_RACE_MANAGER.startRace('open-sea-circuit'));
+  await song(page, 'grid');
+  await phase(page, 'racing');
+  await song(page, 'surf');
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(3500);
+  now = await step('racing');
+  assert(now.rms > -40 && now.peak < 0.99, `race level out of range (${now.rms}, ${now.peak})`);
+  // A slow machine can skip a countdown number between two frames, never the start itself.
+  assert.equal(now.cues.go, 1, `start cue missing: ${JSON.stringify(now.cues)}`);
+
+  // Another app comes to the front: silence, and the same song afterwards.
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForFunction(() => window.JETSKI_AUDIO.state.song && window.JETSKI_RACE_MANAGER.state.phase === 'paused', null, { timeout: 5000 });
+  await page.waitForTimeout(400);
+  const hiddenState = await page.evaluate(() => { const c = window.JETSKI_AUDIO.ensureAudio().context; return c.state; });
+  assert.equal(hiddenState, 'suspended', 'sound kept running in the background');
+  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForFunction(() => window.JETSKI_AUDIO.ensureAudio().context.state === 'running', null, { timeout: 5000 });
+  await page.evaluate(() => window.JETSKI_RACE_MANAGER.resumeRace());
+  await phase(page, 'racing');
+  now = await step('back from another app');
+  assert.equal(now.song, 'surf');
+
+  // Ride through every gate: a few frames in front of it, then behind it.
+  const frames = () => page.evaluate(() => new Promise(resolve => { let left = 3; const next = () => (left-- ? requestAnimationFrame(next) : resolve()); next(); }));
+  const place = metres => page.evaluate(forward => {
+    const manager = window.JETSKI_RACE_MANAGER;
+    if (manager.state.phase !== 'racing') return '';
+    const index = manager.state.nextCheckpointIndex, gate = manager.course.checkpoints[index];
+    const heading = window.JETSKI_RACE_COURSE.gateYaw(manager.course, index);
+    window.__pose = { x: gate.x + Math.sin(heading) * forward, z: gate.z + Math.cos(heading) * forward, yaw: heading };
+    (0, eval)('ski.position.x = __pose.x; ski.position.z = __pose.z; yaw = __pose.yaw;');
+    return manager.state.lap + ':' + index;
+  }, metres);
+  const passed = before => page.waitForFunction(value => {
+    const race = window.JETSKI_RACE_MANAGER.state;
+    return race.phase !== 'racing' || race.lap + ':' + race.nextCheckpointIndex !== value;
+  }, before, { timeout: 8000 });
+  for (let i = 0; i < 60; i++) {
+    const before = await place(-10);
+    if (!before) break;
+    await frames();
+    if (await place(6) === '') break;
+    await passed(before);
+    await frames();
+  }
+  await page.keyboard.up('ArrowUp');
+  await phase(page, 'finished', 5000);
+  await page.waitForFunction(() => /win|done/.test(window.JETSKI_AUDIO.state.song), null, { timeout: 5000 });
+  await page.waitForTimeout(1500);
+  now = await step('finished');
+  assert.equal(now.lastCue, 'finish');
+  await song(page, 'menu');
+  await step('after the finish');
+}
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const receipts = [];
+  let failed = false;
+  const engines = (process.env.AUDIO_QA_ENGINES || 'chromium,webkit').split(',');
+  // One browser at a time: they render in software here, and sharing the processor starves the race.
+  for (const engine of engines) {
+    const browser = await playwright[engine].launch({
+      executablePath: engine === 'chromium' && process.env.CHROMIUM_PATH || undefined,
+      args: engine === 'chromium' ? ['--no-sandbox', '--enable-unsafe-swiftshader'] : []
+    });
+    for (const blocked of engine === 'chromium' ? [false, true] : [false]) {
+      const receipt = { engine, blocked, steps: [], errors: [] };
+      receipts.push(receipt);
+      const { server, url } = await serve(blocked);
+      try {
+        if (blocked) {
+          const page = await open(browser, url, receipt);
+          receipt.mode = await page.evaluate(() => window.JETSKI_AUDIO.state.assets);
+          assert.equal(receipt.mode, 'fallback', 'missing audio files must fall back to synthesised sound');
+          await page.waitForTimeout(1200);
+          const level = await page.evaluate(() => window.__level());
+          receipt.steps.push(Object.assign({ name: 'fallback menu' }, level));
+          assert(level.rms > -70, 'the fallback is silent');
+        } else await fullRace(browser, url, receipt);
+        assert.deepEqual(receipt.errors, []);
+        if (engine === 'chromium' && !blocked) assert.equal(receipt.mode, 'recorded', 'Chromium must play the recorded sound');
+        receipt.passed = true;
+      } catch (error) {
+        failed = true;
+        receipt.passed = false;
+        receipt.failure = String(error && error.stack || error);
+      }
+      server.close();
+    }
+    await browser.close();
+  }
+  fs.writeFileSync(path.join(OUT, 'receipt.json'), JSON.stringify(receipts, null, 2) + '\n');
+  for (const r of receipts) console.log(`${r.passed ? 'PASS' : 'FAIL'} ${r.engine}${r.blocked ? ' without audio files' : ''}: ${r.mode || ''} ${r.steps.map(s => `${s.name} ${s.rms.toFixed(0)} dB`).join(', ')}${r.failure ? '\n' + r.failure : ''}`);
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch(error => { console.error(error && error.stack || error); process.exit(1); });

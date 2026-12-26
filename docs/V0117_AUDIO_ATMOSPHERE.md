@@ -1,5 +1,7 @@
 # V0.11.7 — Audio / Atmosphere / Music
 
+> Since 2026-12-26 recorded music and effects play instead; see `AUDIO_ASSETS.md`. What follows describes the synthesised layer, which is now the fallback.
+
 Status: engineering candidate; browser/Safari listening acceptance pending.
 
 ## Goal
