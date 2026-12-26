@@ -24,7 +24,7 @@ V0.11 currently includes:
 4. Mouse/touch/gamepad controls and follow/orbit camera polish.
 5. Graphics presets, Auto Quality and existing Safari GPU safety budget.
 6. Nine-track tour progression (loops and start-to-finish routes) and Pacific Crown ending; see `docs/TOUR_TRACKS.md`.
-7. Procedural ocean/wind/music audio layer.
+7. Original music per track and recorded effects, with the procedural layer as fallback (`docs/AUDIO_ASSETS.md`).
 8. Art-direction / atmosphere polish.
 9. Browser-local PB Ghost replay.
 10. Championship-star Garage / livery rewards.

@@ -57,7 +57,7 @@ Coast routes are fitted to the loaded OpenStreetMap coastline. Scenery is visual
 - **V0.11.4 Graphics / Auto Quality** — Auto/Low/Medium/High/Ultra, resolution scale, shadows and UI motion.
 - **V0.11.5 Progression / Multi-Race** — Coast Tour, stars, PBs, unlock chain and persistent local profile.
 - **V0.11.6 Championship Final** — Pacific Crown Final and Journey Complete ending.
-- **V0.11.7 Audio / Atmosphere** — procedural ocean/wind ambience and original tonal music layer.
+- **V0.11.7 Audio / Atmosphere** — ocean/wind ambience and music; since 2026-12 original songs per track and recorded effects ([docs/AUDIO_ASSETS.md](docs/AUDIO_ASSETS.md)).
 - **V0.11.8 Art Direction** — world-specific light/fog/exposure identities and lightweight instanced dressing.
 - **V0.11.9 PB Ghost** — browser-local course-relative Personal Best recording/replay and PB delta.
 - **V0.11.10 Garage** — championship-star cosmetic livery rewards.
