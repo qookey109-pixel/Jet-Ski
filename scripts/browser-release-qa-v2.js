@@ -444,12 +444,12 @@ async function championship(page, r) {
     const route = await page.evaluate(() => {
       const a = window.JETSKI_TROPICAL_ARCADE, course = window.JETSKI_RACE_MANAGER.course;
       const p = window.JETSKI_TROPICAL_ARCADE_CORE.coursePalette(course.id);
-      const gate = a.gateLayer.children[0];
+      // Gate 1: on a loop, gate 0 is the chequered start and finish arch.
+      const colors = a.gateLayer.children[1].children[0].material.map(m => m.color.getHex());
       return {
         id: course.id, segments: window.JETSKI_RACE_COURSE.segmentCount(course), covered: a.state.coveredSegments,
         buoys: a.buoyMesh.count, capacity: a.buoyMesh.instanceMatrix.count,
-        colorsMatch: gate.children[0].material.color.getHex() === p.gateA &&
-          gate.children[1].material.color.getHex() === p.gateB && a.buoyMesh.material.color.getHex() === p.buoy
+        colorsMatch: colors[0] === p.gateA && colors[1] === p.gateB && a.buoyMesh.material.color.getHex() === p.buoy
       };
     });
     assert(route.id === ids[i] && route.covered === route.segments && route.buoys <= route.capacity &&
