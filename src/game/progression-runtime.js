@@ -180,6 +180,7 @@
       `<strong>${event.name}</strong> · P${lastOutcome.placement} · ${lastOutcome.starsEarned}★`,
       `${lastOutcome.newBest ? 'NEW PB' : 'PB'} ${formatBest(profile.bestTimes[event.id])}`
     ];
+    if (!lastOutcome.recordEligible) lines.push('這場自選海浪大小，不列入最佳紀錄');
     if (unlock) lines.push(`🔓 Unlocked: <strong>${unlock.name}</strong>`);
     if (Core.campaignComplete(profile)) lines.push(`🏆 <strong>CHAMPIONSHIP COMPLETE</strong> · ${Core.championshipTier(profile)} · ★${Core.totalStars(profile)}/${Core.MAX_STARS}`);
     resultSummary.innerHTML = lines.join('<br>');
@@ -223,6 +224,7 @@
         eventId: detail.eventId,
         elapsedMs: detail.elapsedMs,
         placement,
+        recordEligible: detail.recordEligible,
         finished: true
       });
       profile = recorded.profile;
@@ -231,6 +233,7 @@
         eventId: detail.eventId,
         placement,
         starsEarned: recorded.starsEarned,
+        recordEligible: detail.recordEligible !== false,
         newBest: recorded.newBest,
         unlockedEventId: recorded.unlockedEventId
       };

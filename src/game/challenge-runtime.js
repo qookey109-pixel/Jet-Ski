@@ -103,7 +103,7 @@
 
     // Capture pre-result PB before progression-runtime writes the new result on its deferred tick.
     const before = currentProgression();
-    const previousBestMs = before && before.bestTimes ? Number(before.bestTimes[detail.eventId]) || 0 : 0;
+    const previousBestMs = detail.recordEligible !== false && before && before.bestTimes ? Number(before.bestTimes[detail.eventId]) || 0 : 0;
     const ai = root.JETSKI_RACE_AI;
     const placement = ai && typeof ai.getPlayerRank === 'function' ? ai.getPlayerRank() : 4;
     const boost = root.JETSKI_BOOST && root.JETSKI_BOOST.state;

@@ -35,6 +35,7 @@
 
   const worldOffset = new THREE.Vector2(0, 0);
   uniforms.uWorldOffset = uniforms.uWorldOffset || { value: new THREE.Vector2(0, 0) };
+  uniforms.uSwellScale = { value: 1 };
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -55,7 +56,8 @@
     const directionRad = THREE.MathUtils.degToRad(Number(seaProfile.meanDirectionDeg) || 0);
     const baseDir = { x: Math.sin(directionRad), z: Math.cos(directionRad) };
     const lambda0 = clamp((G * tp * tp / (2 * PI)) * 1.65, 50, 230);
-    const visualAmp = Math.max(3.60, Math.min(10.50, hs * 4.60 + 2.40));
+    const swellScale = Number.isFinite(seaProfile.swellScale) ? seaProfile.swellScale : 1;
+    const visualAmp = Math.max(3.60, Math.min(10.50, hs * 4.60 + 2.40)) * swellScale;
     const visualTime = t * 0.52;
 
     let height = 0;
@@ -92,14 +94,14 @@
   // Convert the active 4-band giant-wave shader into the same 12-band model.
   let shader = material.vertexShader;
   if (!shader.includes('uniform vec2 uWorldOffset;')) {
-    shader = shader.replace('uniform vec2 uWaveDir;', 'uniform vec2 uWaveDir;\n    uniform vec2 uWorldOffset;');
+    shader = shader.replace('uniform vec2 uWaveDir;', 'uniform vec2 uWaveDir;\n    uniform float uSwellScale;\n    uniform vec2 uWorldOffset;');
   }
   shader = shader.replace('vec2 xz = wp.xz;', 'vec2 xz = wp.xz + uWorldOffset;');
 
   const irregularBlock = `
       vec2 baseDir = normalize(uWaveDir);
       float lambda0 = clamp((G * uTp * uTp / (2.0 * PI)) * 1.65, 50.0, 230.0);
-      float visualAmp = max(3.60, min(10.50, uHs * 4.60 + 2.40));
+      float visualAmp = max(3.60, min(10.50, uHs * 4.60 + 2.40)) * uSwellScale;
       float h = 0.0;
       vec2 grad = vec2(0.0);
 
@@ -209,6 +211,7 @@
   const previousUpdateWater = updateWater;
   updateWater = function v093IrregularOceanUpdate(t) {
     previousUpdateWater(t);
+    uniforms.uSwellScale.value = Number.isFinite(seaProfile.swellScale) ? seaProfile.swellScale : 1;
     syncWorldUniforms();
   };
 

@@ -302,7 +302,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) clearDrivingControls();
 });
 addEventListener('keydown', e => {
-  if (e.code === 'Digit1') { selectSeaState('calm'); return; }
+  if (e.code === 'Digit1') { selectSeaState('gentle'); return; }
   if (e.code === 'Digit2') { selectSeaState('normal'); return; }
   if (e.code === 'Digit3') { selectSeaState('rough'); return; }
   const control = drivingControls.get(keyMap[e.code]);

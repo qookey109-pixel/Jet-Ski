@@ -136,6 +136,11 @@
   function prepareCourse(course, eventId) {
     activeFrame = Core.courseFrame(course || Manager.course);
     loadGhostFor(eventId || selectedEventId());
+    // The ghost rode other waves than this race has, so it would be an unfair yardstick.
+    if (course && course.recordEligible === false) {
+      activeGhost = null;
+      setDeltaText('—', 'neutral');
+    }
     recording = null;
     lastSampleAt = -Infinity;
     lastVisualAt = 0;
@@ -207,6 +212,7 @@
 
   function saveIfPersonalBest(detail) {
     if (!recording || !detail || !detail.finished) return false;
+    if (detail.recordEligible === false) { recording = null; return false; }
     captureCurrentSample(true);
     const completed = Core.finishRecording(recording, detail.elapsedMs);
     recording = null;
