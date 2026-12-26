@@ -223,7 +223,7 @@ async function playTrack(page, r, id, finish) {
     };
   });
   assert(scene.eventId === id && scene.format === event.format && scene.theme === event.theme, 'Wrong race: ' + JSON.stringify(scene));
-  assert(!event.theme || (scene.props >= 8 && scene.meshes >= 8 && scene.clearance >= 19), 'Scenery budget/clearance mismatch: ' + JSON.stringify(scene));
+  assert(!event.theme || (scene.props >= 8 && scene.meshes >= 6 && scene.clearance >= 19), 'Scenery budget/clearance mismatch: ' + JSON.stringify(scene));
   assert(scene.islandsVisible === (id === 'open-sea-circuit'), 'Tropical islands on the wrong track: ' + JSON.stringify(scene));
   assert(scene.artProfile, 'Sky/water profile not active: ' + JSON.stringify(scene));
   assert(scene.buoySegments === scene.segments, 'Buoys do not cover the route: ' + JSON.stringify(scene));

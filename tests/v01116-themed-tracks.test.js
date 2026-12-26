@@ -3,6 +3,7 @@
 const assert = require('assert');
 const Progression = require('../src/game/progression-core.js');
 const Themed = require('../src/rendering/themed-track-core.js');
+const Models = require('../src/rendering/scenery-models.js');
 const Art = require('../src/rendering/art-direction-core.js');
 const Arcade = require('../src/rendering/tropical-arcade-core.js');
 const Islands = require('../src/rendering/tropical-island-core.js');
@@ -63,8 +64,9 @@ for (const event of THEMED_EVENTS) {
   });
   assert(mobileProps < desktopProps && lowProps < desktopProps, event.id + ' mobile/low budgets');
   for (const entry of desktop) for (const part of entry.prop.parts) {
-    assert(['box', 'cylinder', 'cone', 'sphere', 'ico', 'arch'].includes(part.shape), 'primitive shapes only');
-    assert(part.size.length === 3 && part.size.every(v => v > 0));
+    assert.equal(part.shape, 'model');
+    assert(Models.MODELS.includes(part.model), 'every prop is a code-made model');
+    assert(['solid', 'lava', 'mist'].includes(part.kind) && part.variant < entry.prop.variants);
   }
 }
 const volcanoCourse = Progression.buildCourse('volcano-isle-loop');

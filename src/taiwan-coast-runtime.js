@@ -119,7 +119,11 @@
       wet.receiveShadow = true;
       worldGroup.add(wet);
 
-      const land = new THREE.Mesh(buildRibbon(points, 18, 650, 2.2, 52), landMaterial);
+      const Models = window.JETSKI_SCENERY_MODELS;
+      const land = Models && Models.coastMesh ? Models.coastMesh(points, point => {
+        const at = Coast.nearestCoast(point, lines);
+        return { distance: at.distance, land: at.signedDistance < 0 };
+      }) : new THREE.Mesh(buildRibbon(points, 18, 650, 2.2, 52), landMaterial);
       land.receiveShadow = true;
       worldGroup.add(land);
 

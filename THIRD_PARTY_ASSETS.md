@@ -32,7 +32,7 @@ The project selectively adapted MIT-licensed code/math/visual ideas from Token-G
 
 ### T17 themed-track scenery
 
-The harbor, jungle, volcano, sunset and glacier scenery in `src/rendering/themed-track-core.js` / `themed-track-runtime.js` is project-owned procedural content built from Three.js primitives (box, cylinder, cone, sphere, icosahedron, torus). No model, texture, HDRI or audio file was downloaded or added for T17, so no new third-party license entry is required.
+The harbor, jungle, volcano, sunset and glacier scenery in `src/rendering/themed-track-core.js` / `themed-track-runtime.js` is project-owned procedural content; its models are generated in code by `src/rendering/scenery-models.js`. No model, texture, HDRI or audio file was downloaded or added for T17, so no new third-party license entry is required.
 
 ## Current cosmetic status
 
