@@ -112,23 +112,28 @@ async function fullRace(browser, url, receipt) {
   now = await step('back from another app');
   assert.equal(now.song, 'surf');
 
+  // Ride through every gate: a few frames in front of it, then behind it.
+  const frames = () => page.evaluate(() => new Promise(resolve => { let left = 3; const next = () => (left-- ? requestAnimationFrame(next) : resolve()); next(); }));
+  const place = metres => page.evaluate(forward => {
+    const manager = window.JETSKI_RACE_MANAGER;
+    if (manager.state.phase !== 'racing') return '';
+    const index = manager.state.nextCheckpointIndex, gate = manager.course.checkpoints[index];
+    const heading = window.JETSKI_RACE_COURSE.gateYaw(manager.course, index);
+    window.__pose = { x: gate.x + Math.sin(heading) * forward, z: gate.z + Math.cos(heading) * forward, yaw: heading };
+    (0, eval)('ski.position.x = __pose.x; ski.position.z = __pose.z; yaw = __pose.yaw;');
+    return manager.state.lap + ':' + index;
+  }, metres);
+  const passed = before => page.waitForFunction(value => {
+    const race = window.JETSKI_RACE_MANAGER.state;
+    return race.phase !== 'racing' || race.lap + ':' + race.nextCheckpointIndex !== value;
+  }, before, { timeout: 8000 });
   for (let i = 0; i < 60; i++) {
-    const done = await page.evaluate(() => {
-      const manager = window.JETSKI_RACE_MANAGER;
-      if (manager.state.phase !== 'racing') return true;
-      const gate = manager.course.checkpoints[manager.state.nextCheckpointIndex];
-      const craft = (0, eval)('ski');
-      craft.position.x = gate.x;
-      craft.position.z = gate.z;
-      return { at: manager.state.lap + ':' + manager.state.nextCheckpointIndex };
-    });
-    if (done === true) break;
-    await page.waitForFunction(before => {
-      const race = window.JETSKI_RACE_MANAGER.state;
-      return race.phase !== 'racing' || race.lap + ':' + race.nextCheckpointIndex !== before;
-    }, done.at, { timeout: 8000 });
-    // The race needs to see the craft outside the next gate before it can enter it.
-    await page.evaluate(() => new Promise(resolve => { let left = 3; const next = () => (left-- ? requestAnimationFrame(next) : resolve()); next(); }));
+    const before = await place(-10);
+    if (!before) break;
+    await frames();
+    if (await place(6) === '') break;
+    await passed(before);
+    await frames();
   }
   await page.keyboard.up('ArrowUp');
   await phase(page, 'finished', 5000);

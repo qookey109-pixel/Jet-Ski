@@ -19,8 +19,9 @@
   const ASSET_VERSION = 'music-1';
   const LOOKAHEAD = 0.4;                    // seconds of music queued ahead, to ride out slow frames
   const COAST_EVENTS = ['sunset-coast-cruise', 'waikiki-offshore', 'harbor-city-sprint', 'qixingtan-bluewater'];
-  const CUE_SOUNDS = { countdown: 'count', go: 'go', checkpoint: 'gate', lap: 'lap', 'final-lap': 'finalLap', finish: 'lap', boost: 'boost', up: 'up', down: 'down' };
-  const CUE_LEVEL = { countdown: 0.62, go: 0.62, checkpoint: 0.46, lap: 0.52, 'final-lap': 0.62, finish: 0.5, boost: 0.72, up: 0.34, down: 0.34 };
+  const CUE_SOUNDS = { countdown: 'count', go: 'go', checkpoint: 'gate', lap: 'lap', 'final-lap': 'finalLap', finish: 'lap', boost: 'boost', up: 'up', down: 'down', missed: 'down' };
+  const CUE_LEVEL = { countdown: 0.62, go: 0.62, checkpoint: 0.46, lap: 0.52, 'final-lap': 0.62, finish: 0.5, boost: 0.72, up: 0.34, down: 0.34, missed: 0.55 };
+  const CUE_SEMITONES = { missed: -5 };
   const GATE_STEPS = [0, 2, 4, 7];          // gates climb a little, so progress can be heard
 
   let audio = null;
@@ -517,7 +518,7 @@
     if (samples) {
       const name = CUE_SOUNDS[type] || 'gate';
       const tuned = type !== 'boost';
-      const semitones = (tuned ? songKeyShift() : 0) + (options && options.semitones || 0);
+      const semitones = (tuned ? songKeyShift() : 0) + (CUE_SEMITONES[type] || 0) + (options && options.semitones || 0);
       played = playSample(name, (CUE_LEVEL[type] || 0.46) * mix.sfx, Math.pow(2, semitones / 12));
       // At the line the fanfare is music; without music the players still hear a short tune.
       if (type === 'finish') playSample('cheer', 0.6 * mix.sfx, 1);
