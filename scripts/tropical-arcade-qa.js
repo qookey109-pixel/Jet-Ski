@@ -587,7 +587,7 @@ async function main() {
         `${profile.name}: T12 wake/spray reports forbidden writes`);
 
       assert(data.audioVersion === 'V0.11.16-T13' && data.audioCoreVersion === 'V0.11.16-T13' &&
-        data.audioProceduralOnly === true && data.audioExternalAssets === false &&
+        data.audioProceduralOnly === false && data.audioExternalAssets === true &&
         data.audioCentralizedMix === true && data.audioHandlesRaceCues === true &&
         data.audioHandlesBoostAudio === true && data.audioEngineAudio === true &&
         data.audioWaterRushAudio === true,

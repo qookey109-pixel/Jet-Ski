@@ -38,11 +38,11 @@
 
   function phaseProfile(phase) {
     if (phase === 'racing') return { ambience: 0.92, music: 1.0, effects: 1.0, intensity: 1.0, driving: 1.0 };
-    if (phase === 'countdown' || phase === 'preparing') return { ambience: 0.72, music: 0.68, effects: 0.92, intensity: 0.72, driving: 0.18 };
+    if (phase === 'countdown' || phase === 'preparing') return { ambience: 0.72, music: 0.88, effects: 0.95, intensity: 0.72, driving: 0.7 };
     if (phase === 'paused') return { ambience: 0.22, music: 0.28, effects: 0.24, intensity: 0.15, driving: 0.0 };
-    if (phase === 'finished') return { ambience: 0.48, music: 0.76, effects: 0.78, intensity: 0.44, driving: 0.0 };
-    if (phase === 'free-ride') return { ambience: 1.0, music: 0.34, effects: 0.92, intensity: 0.32, driving: 1.0 };
-    return { ambience: 0.50, music: 0.46, effects: 0.56, intensity: 0.22, driving: 0.0 };
+    if (phase === 'finished') return { ambience: 0.48, music: 0.95, effects: 0.78, intensity: 0.44, driving: 0.0 };
+    if (phase === 'free-ride') return { ambience: 1.0, music: 0.60, effects: 0.92, intensity: 0.32, driving: 1.0 };
+    return { ambience: 0.50, music: 0.80, effects: 0.70, intensity: 0.22, driving: 0.0 };
   }
 
   function engineProfile(speedRatio, throttleRatio, boostActive) {
@@ -53,9 +53,41 @@
       fundamentalHz: 54 + speed * 116 + throttle * 28 + (boost ? 30 : 0),
       harmonicRatio: 1.86 + speed * 0.12,
       filterHz: 680 + speed * 1220 + throttle * 360 + (boost ? 620 : 0),
-      engineGain: 0.10 + speed * 0.54 + throttle * 0.22 + (boost ? 0.12 : 0),
+      engineGain: 0.32 + speed * 0.36 + throttle * 0.20 + (boost ? 0.12 : 0),
       waterGain: 0.04 + speed * 0.74 + (boost ? 0.12 : 0)
     };
+  }
+
+  // The two recorded engine loops: how loud each one is and how fast it plays for a firing rate in Hz.
+  function engineLayers(hz, lowRoot, highRoot) {
+    const f = Math.max(30, Number(hz) || 0);
+    const blend = clamp01(Math.log(f / 88) / Math.log(150 / 88));
+    return {
+      low: Math.cos(blend * Math.PI / 2), lowRate: f / lowRoot,
+      high: Math.sin(blend * Math.PI / 2), highRate: f / highRoot
+    };
+  }
+
+  // A rival heard from the player's craft: louder when near, panned to its side, pitch bent as it passes.
+  function rivalVoice(player, rival) {
+    const dx = rival.x - player.x, dz = rival.z - player.z;
+    const distance = Math.hypot(dx, dz);
+    const ahead = dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw);
+    // Forward is (sin yaw, cos yaw), so the player's right-hand side is (-cos yaw, sin yaw).
+    const right = -dx * Math.cos(player.yaw) + dz * Math.sin(player.yaw);
+    const near = clamp01(1 - (distance - 4) / 46);
+    const closing = Math.max(-20, Math.min(20, (Number(player.speed) || 0) - (Number(rival.speed) || 0))) * (ahead >= 0 ? 1 : -1);
+    return {
+      distance, ahead, right, gain: near * near,
+      pan: Math.max(-0.9, Math.min(0.9, right / Math.max(6, distance))),
+      rate: 1 + closing / 340 * 2
+    };
+  }
+
+  // Semitones that move a cue recorded in C major into the running song's key, by the shorter way.
+  function cueShift(majorPitchClass) {
+    const pc = ((Math.round(Number(majorPitchClass) || 0) % 12) + 12) % 12;
+    return pc > 6 ? pc - 12 : pc;
   }
 
   const CUES = Object.freeze({
@@ -65,7 +97,9 @@
     lap: Object.freeze({ tones: Object.freeze([560, 720, 900]), duration: 0.13, gain: 0.052, spacing: 0.070 }),
     'final-lap': Object.freeze({ tones: Object.freeze([620, 830, 1110]), duration: 0.16, gain: 0.058, spacing: 0.085 }),
     finish: Object.freeze({ tones: Object.freeze([523.25, 659.25, 783.99]), duration: 0.22, gain: 0.064, spacing: 0.13 }),
-    boost: Object.freeze({ tones: Object.freeze([180, 720]), duration: 0.20, gain: 0.050, spacing: 0.0, sweep: true })
+    boost: Object.freeze({ tones: Object.freeze([180, 720]), duration: 0.20, gain: 0.050, spacing: 0.0, sweep: true }),
+    up: Object.freeze({ tones: Object.freeze([784, 1046.5]), duration: 0.09, gain: 0.034, spacing: 0.06 }),
+    down: Object.freeze({ tones: Object.freeze([392, 293.7]), duration: 0.10, gain: 0.034, spacing: 0.07 })
   });
 
   function cueProfile(type) {
@@ -86,7 +120,7 @@
       ocean: prefs.ambience * phase.ambience * atmosphere.ocean,
       music: prefs.music * phase.music * musicDuck,
       effects: prefs.effects * phase.effects,
-      engine: prefs.effects * phase.driving * (0.10 + speedRatio * 0.90),
+      engine: prefs.effects * phase.driving * (0.34 + speedRatio * 0.66),
       waterRush: prefs.effects * phase.driving * (0.06 + speedRatio * 0.94),
       sfx: prefs.effects * phase.effects,
       warmth: atmosphere.warmth,
@@ -105,6 +139,9 @@
     atmosphereProfile,
     phaseProfile,
     engineProfile,
+    engineLayers,
+    rivalVoice,
+    cueShift,
     cueProfile,
     computeMix
   };
