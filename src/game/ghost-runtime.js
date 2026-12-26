@@ -113,6 +113,8 @@
   function setDeltaText(text, state) {
     if (!deltaEl) return;
     deltaEl.textContent = text;
+    // Nothing to compare with yet: no empty box in the race HUD.
+    deltaEl.parentElement.hidden = !enabled || !activeGhost;
     if (state === 'ahead') deltaEl.style.color = '#8fffe5';
     else if (state === 'behind') deltaEl.style.color = '#ffd18a';
     else deltaEl.style.color = '';
@@ -237,19 +239,9 @@
   function setEnabled(value) {
     enabled = Boolean(value);
     persist();
-    toggleButton.textContent = `Ghost: ${enabled ? 'ON' : 'OFF'}`;
     if (!enabled) ghostGroup.visible = false;
     loadGhostFor(activeEventId || selectedEventId());
   }
-
-  const toggleButton = document.createElement('button');
-  toggleButton.type = 'button';
-  toggleButton.className = 'jr-btn';
-  toggleButton.dataset.ghostToggle = '1';
-  toggleButton.textContent = `Ghost: ${enabled ? 'ON' : 'OFF'}`;
-  toggleButton.addEventListener('click', () => setEnabled(!enabled));
-  const menuActions = document.querySelector('[data-jr-screen="menu"] .jr-actions');
-  if (menuActions) menuActions.appendChild(toggleButton);
 
   root.addEventListener('jetski:race-ready', event => {
     const detail = event && event.detail || {};

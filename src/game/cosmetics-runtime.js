@@ -96,7 +96,6 @@
   panel.className = 'jr-garage-panel';
   panel.innerHTML = `
     <div class="jr-garage-card">
-      <div style="font-size:11px;font-weight:900;letter-spacing:.24em;color:#8fe9ff;margin-bottom:8px">CHAMPIONSHIP REWARDS</div>
       <div style="font-size:clamp(30px,6vw,48px);font-weight:950;line-height:1">GARAGE</div>
       <div class="jr-garage-status" data-garage-status style="margin-top:10px"></div>
       <div class="jr-garage-grid" data-garage-grid></div>
@@ -142,23 +141,6 @@
   panel.querySelector('[data-garage-close]').addEventListener('click', closeGarage);
   panel.addEventListener('click', event => { if (event.target === panel) closeGarage(); });
 
-  function installGarageButtons() {
-    const targets = [
-      document.querySelector('[data-jr-screen="menu"] .jr-actions'),
-      document.querySelector('[data-jr-screen="pause"] .jr-actions')
-    ];
-    for (const target of targets) {
-      if (!target || target.querySelector('[data-garage-open]')) continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'jr-btn';
-      button.dataset.garageOpen = '1';
-      button.textContent = 'Garage';
-      button.addEventListener('click', openGarage);
-      target.appendChild(button);
-    }
-  }
-
   function showUnlockToast() {
     const toast = document.querySelector('.jr-toast');
     if (!toast) return;
@@ -176,7 +158,6 @@
     }, 30);
   });
 
-  installGarageButtons();
   applyLivery(selectedId);
 
   const versionNode = document.querySelector('#version');

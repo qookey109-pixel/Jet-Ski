@@ -10,10 +10,6 @@
   const style = document.createElement('style');
   style.id = 'jr-ui-polish-style';
   style.textContent = `
-    /* ---- "More" opens as a sheet above the button row, never below the fold ---- */
-    body.v01114-ux .v01114-more-panel.show{position:fixed;left:50%;bottom:var(--uip-more-bottom,84px);z-index:60;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(560px,90vw);max-height:calc(100dvh - var(--uip-more-bottom,84px) - 12px);overflow:auto;transform:translateX(-50%);padding:14px;border:1px solid rgba(143,233,255,.38);border-radius:20px;background:rgba(4,26,43,.98);box-shadow:0 24px 80px rgba(0,0,0,.62)}
-    body.v01114-ux .v01114-more-panel.show .jr-btn{width:100%;min-height:46px;margin:0;font-size:13px;white-space:nowrap}
-
     /* ---- every dialog scrolls inside itself and keeps its buttons on screen ---- */
     .uip-dialog{max-height:calc(100dvh - 24px)!important;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
     .uip-dialog>.uip-actions{position:sticky;bottom:-26px;z-index:3;margin-inline:-26px;padding:12px 26px 22px;background:linear-gradient(180deg,rgba(3,18,32,0),rgba(3,18,32,.96) 34%)}
@@ -52,7 +48,6 @@
     .jr-toast[data-uip-gate]{display:none}
 
     /* ---- small text that was 8-9 px ---- */
-    .jr-player-status-item small{font-size:10px!important;letter-spacing:.04em!important;opacity:.8!important}
     .jr-event-sub{font-size:11px;opacity:.82}.jr-event-meta{font-size:11px}
     .rcs-tag{font-size:10.5px;opacity:.82}.rcs-label{font-size:11px;letter-spacing:.08em;opacity:.8}
     .jr-stat small{font-size:10px;letter-spacing:.06em;opacity:.8}
@@ -62,6 +57,42 @@
     .jr-standing-row{grid-template-columns:minmax(52px,auto) minmax(0,1fr) auto!important}
     .jr-standing-place{white-space:nowrap}
     [data-jr-screen="results"] .jr-actions{position:sticky;bottom:-28px;z-index:3;margin-inline:-34px;padding:12px 34px 24px;background:linear-gradient(180deg,rgba(3,18,32,0),rgba(3,18,32,.96) 34%)}
+
+    /* Placement and times on the left, standings on the right. */
+    @media(min-width:700px){
+      [data-jr-screen="results"] .jr-card{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);column-gap:24px;align-content:start;width:min(820px,94vw)}
+      [data-jr-screen="results"] .jr-card>*{grid-column:1}
+      [data-jr-screen="results"] .jr-title{display:none}
+      [data-jr-screen="results"] .jr-result-placement{margin:8px 0}
+      [data-jr-screen="results"] .jr-result-event{margin:4px 0 10px;font-size:14px;letter-spacing:0;opacity:.85}
+      [data-jr-screen="results"] .jr-result-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+      [data-jr-screen="results"] .jr-standings{grid-column:2;grid-row:1/span 4;margin:0;align-self:start}
+      [data-jr-screen="results"] :is(.jr-progression-result,.jr-actions){grid-column:1/-1}
+      [data-jr-screen="results"] .jr-progression-result{margin:14px 0 0}
+    }
+    .jr-progression-result{font-size:14px!important}
+    .jr-earned{font-size:22px;letter-spacing:.1em;color:#ffe27a!important}
+    .jr-standing-name{font-size:14px!important;letter-spacing:0!important}.jr-standing-status{font-size:13px!important;opacity:.8!important}
+    .jr-ui .jr-kicker{letter-spacing:.04em;font-size:14px}
+    /* The highlighted card already names the track. */
+    [data-jr-screen="menu"] .jr-kicker{display:none}
+    .jr-ui .jr-event-name{font-size:14px!important}.jr-ui .jr-event-meta{font-size:12px!important}.jr-ui .jr-event-sub{font-size:12px}
+    .jr-ui [data-jr-screen="menu"] .jr-sub{font-size:14px!important}
+    .jr-ui .jr-tour-status{font-size:12px!important;letter-spacing:0;opacity:.9}
+    [data-jr-screen="pause"] .jr-card{width:fit-content!important;max-width:92vw}
+    .jr-challenge-state{display:none}
+    .jr-challenge-item{min-height:0!important}
+    .jr-challenge-name{font-size:14px!important}.jr-challenge-desc,.jr-challenge-status,.jr-garage-status{font-size:13px!important;opacity:.85!important}
+    .jr-livery-name{font-size:13px!important}
+    .jr-livery-card:disabled{opacity:.62!important}
+    [data-jr-screen="pause"] .jr-title{font-size:clamp(26px,6vh,40px)!important;margin-bottom:18px}
+    [data-jr-screen="menu"] .jr-title{font-size:clamp(28px,6vh,46px)!important;line-height:1.1!important}
+
+    /* ---- driving: Boost energy inside the button on touch screens, a bar on computers ---- */
+    .jr-boost-button{overflow:hidden;font-size:17px!important;min-width:84px!important;min-height:58px!important}
+    .jr-boost-button::after{content:'';position:absolute;left:12px;right:12px;bottom:8px;height:5px;border-radius:9px;background:linear-gradient(90deg,#fff calc(var(--energy,1)*100%),rgba(0,0,0,.35) 0)}
+    body.v01114-touch .jr-boost-meter{display:none!important}
+    body.v01114-mouse-only :is(.mobile-controls,.jr-boost-button){display:none!important}
 
     /* Challenge news sits beside the buttons, not over the standings. */
     body[data-v01114-phase="finished"] .jr-challenge-toast{top:auto!important;left:auto!important;right:calc(18px + var(--jr-safe-right,0px))!important;bottom:calc(16px + var(--jr-safe-bottom,0px))!important;transform:none!important;max-width:min(340px,40vw);white-space:normal;border-radius:14px;z-index:90}
@@ -73,32 +104,34 @@
     @media(orientation:landscape) and (max-height:520px){
       .uip-dialog{padding:16px 20px!important}
       .uip-dialog>.uip-actions{bottom:-16px;margin:8px -20px 0!important;padding:10px 20px 14px}
-      .jr-player-status{margin:8px 0 10px!important}
-      .jr-player-status-item{padding:5px 10px!important}
-      .jr-save-card>div:nth-child(2){font-size:28px!important}
+      .jr-player-status{margin:6px 0 8px!important}
+      .jr-player-status-item{padding:3px 12px!important}
+      .jr-save-title{font-size:24px!important}
       .jr-onboarding{padding:10px!important}
-      .jr-onboarding-card>div:nth-child(2){font-size:28px!important;margin:4px 0!important}
-      .jr-onboarding-card>div:nth-child(2) br{display:none}
-      .jr-onboarding-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin:12px 0!important}
-      .jr-onboarding-step{padding:10px!important}
-      .jr-garage-card>div:nth-child(2),.jr-challenge-card>div:nth-child(2){font-size:28px!important}
+      .jr-onboarding-title{font-size:22px;margin-bottom:4px}
+      .jr-onboarding-copy{font-size:13px}
+      .jr-onboarding-grid{gap:7px!important;margin:9px 0!important}
+      .jr-onboarding-step{padding:7px 11px!important}
+      .jr-onboarding-step strong{margin-bottom:1px!important}
+      .jr-onboarding-step span{font-size:13px!important;line-height:1.35!important}
+      .jr-garage-card>div:first-child,.jr-challenge-card>div:first-child{font-size:24px!important}
       .jr-garage-grid,.jr-challenge-grid{margin:12px 0!important}
       .jr-livery-card{min-height:96px!important}
+      .jr-challenge-grid{gap:6px!important;margin:8px 0!important}
+      .jr-challenge-item{padding:7px 12px!important}
+      .jr-challenge-card{position:relative}
+      .jr-challenge-card>.uip-actions{position:absolute;top:14px;right:20px;bottom:auto;margin:0!important;padding:0!important;background:none}
       .rcs-card{padding:12px 14px}
       .rcs-name{font-size:11px;white-space:nowrap}
 
-      [data-jr-screen="results"] .jr-card{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);column-gap:20px;align-content:start}
-      [data-jr-screen="results"] .jr-card>*{grid-column:1}
-      [data-jr-screen="results"] .jr-title{display:none}
-      [data-jr-screen="results"] .jr-result-placement{font-size:54px;margin:6px 0}
-      [data-jr-screen="results"] .jr-result-event{margin:4px 0 8px;font-size:12px;letter-spacing:.04em}
-      [data-jr-screen="results"] .jr-result-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
-      [data-jr-screen="results"] .jr-stat{padding:7px 8px}
-      [data-jr-screen="results"] .jr-stat strong{font-size:13px}
-      [data-jr-screen="results"] .jr-standings{grid-column:2;grid-row:1/span 4;margin:0;gap:5px;align-self:start}
-      [data-jr-screen="results"] .jr-standing-row{padding:6px 11px}
-      [data-jr-screen="results"] .jr-progression-result{grid-column:1/-1;margin:10px 0 0;padding:8px 12px;line-height:1.5}
-      [data-jr-screen="results"] .jr-actions{grid-column:1/-1;bottom:-16px;margin:4px -18px 0;padding:10px 18px 12px}
+      [data-jr-screen="results"] .jr-result-placement{font-size:54px;margin:4px 0}
+      [data-jr-screen="results"] .jr-stat{padding:7px 10px}
+      [data-jr-screen="results"] .jr-stat strong{font-size:14px}
+      [data-jr-screen="results"] .jr-standings{gap:5px}
+      [data-jr-screen="results"] .jr-standing-row{padding:6px 12px}
+      [data-jr-screen="results"] .jr-progression-result{margin-top:10px;padding:7px 12px}
+      [data-jr-screen="results"] .jr-actions{bottom:-16px;margin:4px -18px 0;padding:10px 18px 12px}
+      [data-jr-screen="pause"]{align-items:center!important;padding-top:0!important}
     }
   `;
   document.head.appendChild(style);
@@ -109,8 +142,7 @@
     ['.jr-garage-card', '[data-garage-close]'],
     ['.jr-challenge-card', '[data-challenge-close]'],
     ['.jr-save-card', '.jr-save-actions'],
-    ['[data-quality-close]', '[data-quality-close]'],
-    ['[data-audio-close]', '[data-audio-close]']
+    ['.jr-settings-card', '.jr-settings-foot']
   ];
   function tagDialogs() {
     for (const [cardSelector, actionSelector] of DIALOGS) {
@@ -127,45 +159,9 @@
     }
   }
 
-  // --------------------------------------------------------------- "More" ----
-  function closeMore(except) {
-    for (const panel of document.querySelectorAll('.v01114-more-panel.show')) {
-      if (panel === except) continue;
-      panel.classList.remove('show');
-      const toggle = panel.previousElementSibling && panel.previousElementSibling.querySelector('.v01114-more-toggle');
-      if (toggle) toggle.setAttribute('aria-expanded', 'false');
-    }
-  }
-  function placeMore() {
-    const toggle = document.querySelector('.v01114-more-toggle[aria-expanded="true"]');
-    if (!toggle) return;
-    const top = toggle.getBoundingClientRect().top;
-    document.documentElement.style.setProperty('--uip-more-bottom', `${Math.max(12, Math.round(root.innerHeight - top + 8))}px`);
-  }
-  document.addEventListener('click', event => {
-    const target = event.target;
-    if (!target || !target.closest) return;
-    if (target.closest('.v01114-more-toggle')) { placeMore(); return; }
-    // The key list opens inside the menu card; bring it into view on short screens.
-    if (target.closest('[data-jr-action="controls"]')) {
-      const list = document.querySelector('[data-jr-controls].show');
-      if (list && list.scrollIntoView) list.scrollIntoView({ block: 'end' });
-    }
-    const inPanel = target.closest('.v01114-more-panel');
-    // A tap on an item runs it and closes the sheet; the ghost switch stays open to show its state.
-    if (inPanel) {
-      const button = target.closest('button');
-      if (button && !button.hasAttribute('data-ghost-toggle') && !/Ghost|幽靈/.test(button.textContent)) closeMore();
-      return;
-    }
-    closeMore();
-  });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMore(); });
-  root.addEventListener('resize', () => closeMore());
-
   const toast = document.querySelector('[data-jr-toast]');
   if (toast) {
-    new MutationObserver(() => toast.toggleAttribute('data-uip-gate', /^\s*(GATE|檢查點)/.test(toast.textContent)))
+    new MutationObserver(() => toast.toggleAttribute('data-uip-gate', /^\s*(GATE|拱門)/.test(toast.textContent)))
       .observe(toast, { childList: true, characterData: true, subtree: true });
   }
 

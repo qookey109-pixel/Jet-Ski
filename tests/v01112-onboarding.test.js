@@ -30,7 +30,7 @@ assert.deepEqual(Core.careerSummary({
   ghostEnabled: 1,
   livery: '  Pacific Crown  '
 }), {
-  stars: 12,
+  stars: 20,
   medals: 0,
   ghostEnabled: true,
   livery: 'Pacific Crown'
@@ -53,7 +53,7 @@ for (let i = 0; i < 20000; i++) {
     ghostEnabled: i % 3,
     livery: i % 5 ? `Livery ${i}` : ''
   });
-  assert(summary.stars >= 0 && summary.stars <= 12);
+  assert(summary.stars >= 0 && summary.stars <= 27);
   assert(summary.medals >= 0 && summary.medals <= 8);
   assert.equal(typeof summary.ghostEnabled, 'boolean');
   assert(summary.livery.length > 0 && summary.livery.length <= 48);

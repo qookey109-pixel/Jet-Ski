@@ -359,16 +359,16 @@
     root.requestAnimationFrame(tick);
   }
 
-  const panel = document.createElement('div');
-  panel.style.cssText = 'position:fixed;inset:0;z-index:75;display:none;align-items:center;justify-content:center;background:rgba(1,8,16,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-family:Inter,-apple-system,sans-serif;color:#fff';
-  panel.innerHTML = '<div style="width:min(500px,88vw);padding:26px;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:rgba(3,20,34,.96)"><div style="font-size:11px;font-weight:900;letter-spacing:.22em;color:#8fe9ff">AUDIO</div><h2 style="margin:8px 0 18px">聲音與氛圍</h2><div data-audio-controls></div><div style="margin-top:20px;display:flex;justify-content:flex-end"><button data-audio-close class="jr-btn primary">完成</button></div></div>';
-  document.body.appendChild(panel);
-  const controls = panel.querySelector('[data-audio-controls]');
+  // The sliders live in the settings dialog (quality-runtime.js).
+  const controls = document.createElement('div');
+  controls.dataset.audioControls = '';
+  const soundSection = document.querySelector('[data-settings-sound]');
+  if (soundSection) soundSection.appendChild(controls);
 
   function addSlider(key, label) {
     const row = document.createElement('label');
-    row.style.cssText = 'display:block;margin:14px 0;font-size:12px;font-weight:800';
-    row.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:7px"><span>' + label + '</span><span data-audio-value>' + Math.round(preferences[key] * 100) + '%</span></div><input type="range" min="0" max="1" step="0.05" value="' + preferences[key] + '" style="width:100%">';
+    row.className = 'jr-settings-slider';
+    row.innerHTML = '<span><span>' + label + '</span><span data-audio-value>' + Math.round(preferences[key] * 100) + '%</span></span><input type="range" min="0" max="1" step="0.05" value="' + preferences[key] + '">';
     const input = row.querySelector('input');
     const value = row.querySelector('[data-audio-value]');
     input.addEventListener('input', () => {
@@ -380,30 +380,14 @@
     controls.appendChild(row);
   }
 
-  addSlider('master', '主音量');
+  addSlider('master', '總音量');
   addSlider('music', '音樂');
-  addSlider('ambience', '海洋／風聲');
-  addSlider('effects', '引擎／賽事音效');
-
-  panel.querySelector('[data-audio-close]').addEventListener('click', () => panel.style.display = 'none');
-  panel.addEventListener('click', event => { if (event.target === panel) panel.style.display = 'none'; });
+  addSlider('ambience', '海浪和風聲');
+  addSlider('effects', '引擎和比賽音效');
 
   function openPanel() {
     ensureAudio();
-    panel.style.display = 'flex';
-  }
-
-  function installButtons() {
-    for (const actions of document.querySelectorAll('[data-jr-screen="menu"] .jr-actions,[data-jr-screen="pause"] .jr-actions')) {
-      if (actions.querySelector('[data-audio-open]')) continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'jr-btn';
-      button.dataset.audioOpen = '1';
-      button.textContent = '音效';
-      button.addEventListener('click', openPanel);
-      actions.appendChild(button);
-    }
+    if (root.JETSKI_QUALITY) root.JETSKI_QUALITY.openPanel();
   }
 
   const unlock = () => ensureAudio();
@@ -419,7 +403,6 @@
   root.addEventListener('jetski:race-finished', () => playCue('finish'));
   root.addEventListener('jetski:race-selected', syncRaceState);
 
-  installButtons();
   syncRaceState();
   root.requestAnimationFrame(tick);
 

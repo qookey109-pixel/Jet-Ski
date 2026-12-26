@@ -35,13 +35,6 @@
     body.v01114-ux .jr-screen{padding-left:calc(18px + var(--jr-safe-left));padding-right:calc(18px + var(--jr-safe-right));padding-bottom:calc(18px + var(--jr-safe-bottom))}
     body.v01114-ux .jr-card{max-height:calc(100dvh - var(--jr-safe-top) - var(--jr-safe-bottom) - 28px);overflow:auto;overscroll-behavior:contain}
     body.v01114-ux .jr-btn{min-height:46px}
-    body.v01114-ux .v01114-action-main{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-    body.v01114-ux .v01114-more{position:relative;display:inline-flex}
-    body.v01114-ux .v01114-more-panel{display:none;width:100%;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
-    body.v01114-ux .v01114-more-panel.show{display:flex}
-    body.v01114-ux .v01114-more-panel .jr-btn{background:rgba(255,255,255,.055);font-size:12px;padding-inline:14px}
-    body.v01114-ux .v01114-more-toggle::after{content:' ···';opacity:.65}
-    body.v01114-ux .v01114-more-toggle[aria-expanded="true"]::after{content:' ×'}
     body.v01114-ux .v01114-hud-secondary{transition:.16s opacity}
 
     .v01114-rotate{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:28px;background:radial-gradient(circle at 50% 38%,rgba(8,77,113,.94),rgba(1,9,18,.98) 68%);color:#fff;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -73,11 +66,17 @@
   const rotateOverlay = document.createElement('div');
   rotateOverlay.className = 'v01114-rotate';
   rotateOverlay.setAttribute('aria-live', 'polite');
-  rotateOverlay.innerHTML = '<div class="v01114-rotate-card"><div class="v01114-rotate-icon">↻</div><div class="v01114-rotate-title">Rotate to Landscape</div><div class="v01114-rotate-copy">Jet Ski Racing is designed mobile-landscape first. Rotate your device for clear race HUD, steering and throttle space.</div></div>';
+  rotateOverlay.innerHTML = '<div class="v01114-rotate-card"><div class="v01114-rotate-icon">↻</div><div class="v01114-rotate-title">Turn the phone sideways</div><div class="v01114-rotate-copy">The steering and throttle buttons need the wide screen.</div></div>';
   document.body.appendChild(rotateOverlay);
 
   function coarsePointer() {
     try { return Boolean(root.matchMedia && root.matchMedia('(pointer: coarse)').matches); } catch (_) { return false; }
+  }
+
+  // A computer without a touch screen drives by keyboard or gamepad: no buttons on the water.
+  function mouseOnly() {
+    if (Number(navigator.maxTouchPoints) > 0) return false;
+    try { return Boolean(root.matchMedia && root.matchMedia('(hover: hover) and (pointer: fine)').matches); } catch (_) { return false; }
   }
 
   function tagHudItems() {
@@ -104,43 +103,6 @@
     }
   }
 
-  function upgradeActionGroup(screen) {
-    const actions = document.querySelector(`[data-jr-screen="${screen}"] .jr-actions`);
-    if (!actions || actions.dataset.v01114Upgraded === '1') return;
-    actions.dataset.v01114Upgraded = '1';
-    actions.classList.add('v01114-action-main');
-
-    const secondary = document.createElement('div');
-    secondary.className = 'v01114-more-panel';
-    secondary.dataset.v01114MorePanel = screen;
-
-    const candidates = Array.from(actions.children).filter(node => node.tagName === 'BUTTON');
-    for (const button of candidates) {
-      const nativeAction = button.dataset && button.dataset.jrAction;
-      const tier = Core.actionTier(nativeAction, Boolean(nativeAction));
-      if (tier === 'secondary') secondary.appendChild(button);
-    }
-    if (!secondary.children.length) return;
-
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'jr-btn v01114-more-toggle';
-    toggle.textContent = 'More';
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.addEventListener('click', () => {
-      const expanded = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-      secondary.classList.toggle('show', !expanded);
-    });
-    actions.appendChild(toggle);
-    actions.insertAdjacentElement('afterend', secondary);
-  }
-
-  function refreshActions() {
-    upgradeActionGroup('menu');
-    upgradeActionGroup('pause');
-  }
-
   function currentPhase() {
     return Manager && Manager.state ? String(Manager.state.phase || '') : 'menu';
   }
@@ -160,6 +122,7 @@
     body.classList.toggle('v01114-compact-landscape', profile.compactHeight && profile.landscape);
     body.classList.toggle('v01114-phone-landscape', profile.phoneLandscape);
     body.classList.toggle('v01114-touch', profile.touchFirst);
+    body.classList.toggle('v01114-mouse-only', mouseOnly());
     rotateOverlay.classList.toggle('show', profile.shouldSuggestRotate);
     document.documentElement.style.setProperty('--jr-touch-target', `${hud.touchTargetsPx}px`);
     tagHudItems();
@@ -169,20 +132,17 @@
   applyViewport();
   tagDeveloperOverlays();
   applyPhase();
-  refreshActions();
   root.addEventListener('resize', applyViewport, { passive: true });
   root.addEventListener('orientationchange', () => setTimeout(applyViewport, 120), { passive: true });
   root.addEventListener('jetski:race-ready', applyPhase);
   root.addEventListener('jetski:race-finished', applyPhase);
-  root.addEventListener('jetski:race-selected', refreshActions);
 
   // Race Manager does not currently emit every phase transition. A low-frequency UI-only
   // observer keeps the layout in sync without touching the gameplay/physics RAF path.
   const phaseTimer = root.setInterval(() => {
     tagDeveloperOverlays();
     applyPhase();
-    refreshActions();
-    tagHudItems();
+      tagHudItems();
   }, 250);
 
   const versionNode = document.querySelector('#version');
@@ -194,7 +154,6 @@
     get profile() { return profile; },
     applyViewport,
     applyPhase,
-    refreshActions,
     tagDeveloperOverlays,
     phasePollMs: 250,
     uiObserverOnly: true,

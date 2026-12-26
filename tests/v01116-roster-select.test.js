@@ -125,7 +125,7 @@ assert(Save.PREFERENCE_KEYS.includes('swimRing.roster.v01116'));
 assert(!Save.PROGRESS_KEYS.includes('swimRing.roster.v01116'));
 
 // Traditional Chinese copy for every player-facing string.
-const strings = ['RIDER & CRAFT', 'Rider & Craft', 'CHOOSE YOUR RIDE', 'RIDER', 'CRAFT', 'TRACK', 'Back', 'Race'];
+const strings = ['CHOOSE YOUR RIDE', 'RIDER', 'CRAFT', 'TRACK', 'Back', 'Race'];
 for (const rider of Core.RIDERS) strings.push(rider.name, rider.tagline);
 for (const craft of Core.CRAFTS) strings.push(craft.name, craft.tagline);
 for (const stat of Core.STATS) strings.push(stat.label);

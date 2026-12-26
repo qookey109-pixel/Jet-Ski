@@ -53,7 +53,10 @@ async function main() {
       const selectors = {
         start: '[data-jr-screen="menu"] [data-jr-action="start"]',
         free: '[data-jr-screen="menu"] [data-jr-action="free"]',
-        more: '[data-jr-screen="menu"] .v01114-more-toggle'
+        weather: '[data-jr-screen="menu"] [data-conditions-open]',
+        settings: '[data-jr-screen="menu"] [data-quality-open]',
+        howTo: '[data-jr-screen="menu"] [data-onboarding-open]',
+        ghost: '[data-jr-screen="menu"] [data-status-open="ghost"]'
       };
       const actions = {};
       for (const [name, selector] of Object.entries(selectors)) {
@@ -95,7 +98,7 @@ async function main() {
 
     assert(metrics.card, 'Menu card is missing');
     assert(metrics.card.scrollTop === 0, `Menu card was already scrolled: ${metrics.card.scrollTop}`);
-    for (const name of ['start', 'free', 'more']) {
+    for (const name of ['start', 'free', 'weather', 'settings', 'howTo', 'ghost']) {
       const action = metrics.actions[name];
       assert(action, `${name} action is missing`);
       assert(action.display !== 'none' && action.visibility !== 'hidden' && Number(action.opacity) > 0,

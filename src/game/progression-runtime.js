@@ -116,7 +116,7 @@
 
   function updateSelectedCopy() {
     const event = Core.getEvent(selectedId);
-    if (kicker) kicker.textContent = `${PUBLIC_RELEASE} · ${event.name}`;
+    if (kicker) kicker.textContent = event.name;
     const run = event.format === 'sprint' ? 'One run from start to finish' : `${event.laps} lap${event.laps === 1 ? '' : 's'}`;
     if (subtitle) subtitle.textContent = `${event.subtitle}. ${run} against three rivals. Finish to progress; place higher to earn more stars.`;
   }
@@ -177,16 +177,18 @@
     const event = Core.getEvent(lastOutcome.eventId);
     const unlock = lastOutcome.unlockedEventId ? Core.getEvent(lastOutcome.unlockedEventId) : null;
     const lines = [
-      `<strong>${event.name}</strong> · P${lastOutcome.placement} · ${lastOutcome.starsEarned}★`,
-      `${lastOutcome.newBest ? 'NEW PB' : 'PB'} ${formatBest(profile.bestTimes[event.id])}`
+      `<strong class="jr-earned">${'★'.repeat(lastOutcome.starsEarned)}${'☆'.repeat(3 - lastOutcome.starsEarned)}</strong>　${lastOutcome.newBest ? 'NEW PB' : 'PB'} ${formatBest(profile.bestTimes[event.id])}`
     ];
     if (!lastOutcome.recordEligible) lines.push('這場自選海浪大小，不列入最佳紀錄');
     if (unlock) lines.push(`🔓 Unlocked: <strong>${unlock.name}</strong>`);
     if (Core.campaignComplete(profile)) lines.push(`🏆 <strong>CHAMPIONSHIP COMPLETE</strong> · ${Core.championshipTier(profile)} · ★${Core.totalStars(profile)}/${Core.MAX_STARS}`);
     resultSummary.innerHTML = lines.join('<br>');
     resultSummary.style.display = '';
+    const again = resultsActions.querySelector('[data-jr-action="restart"]');
 
     const nextId = Core.nextEventId(profile, event.id);
+    // One highlighted button: the next race, or another go when there is none.
+    if (again) again.classList.toggle('primary', !nextId);
     if (nextId) {
       nextButton.style.display = '';
       nextButton.textContent = `Next · ${Core.getEvent(nextId).name}`;

@@ -11,7 +11,7 @@ const OUT = path.join(ROOT, 'artifacts', 'zh-hant-ui-qa');
 const PORT = Number(process.env.ZH_HANT_QA_PORT) || 4192;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const VERSION = 'V0.11.16';
-const LOCALE_VERSION = 'zh-Hant-TW-v3';
+const LOCALE_VERSION = 'zh-Hant-TW-v4';
 
 const ALLOWED_LATIN = new Set([
   'v', 'v0', 'km', 'h', 'hs', 'tp', 'm', 'api', 'json', 'safari', 'google', 'maps', 'platform',
@@ -131,7 +131,7 @@ async function verifyRoster(page, receipt, engine, profile) {
   await page.locator('[data-jr-screen="menu"] [data-jr-action="start"]').first().click();
   const text = await panelText(page, '[data-roster-screen].show .rcs-card');
   recordPanel(receipt, 'rider-craft-select', text);
-  assert(text.includes('角色與載具') && text.includes('出賽'), `Rider & Craft Select title/action missing: ${cleanText(text)}`);
+  assert(text.includes('選車手和船') && text.includes('出發'), `Rider & Craft Select title/action missing: ${cleanText(text)}`);
   const layout = await page.evaluate(() => {
     const card = document.querySelector('[data-roster-screen].show .rcs-card');
     const race = document.querySelector('[data-roster-action="race"]');
@@ -150,43 +150,18 @@ async function verifyRoster(page, receipt, engine, profile) {
   await page.waitForFunction(() => !document.querySelector('[data-roster-screen]').classList.contains('show'), null, { timeout: 3000 });
 }
 
-async function verifyControls(page, receipt, engine, profile) {
-  // V0.11.14 intentionally moves Controls into the secondary More panel.
-  // Exercise the same player-visible path instead of clicking the hidden original slot.
-  const more = page.locator('[data-jr-screen="menu"] .v01114-more-toggle');
-  await more.scrollIntoViewIfNeeded();
-  await more.click();
-  await page.waitForFunction(() => {
-    const toggle = document.querySelector('[data-jr-screen="menu"] .v01114-more-toggle');
-    const panel = document.querySelector('[data-v01114-more-panel="menu"]');
-    return Boolean(toggle && toggle.getAttribute('aria-expanded') === 'true' && panel && panel.classList.contains('show'));
-  }, null, { timeout: 5000 });
-
-  const controlsButton = page.locator('[data-v01114-more-panel="menu"] [data-jr-action="controls"]');
-  await controlsButton.scrollIntoViewIfNeeded();
-  await controlsButton.click();
-  const text = await panelText(page, '[data-jr-controls].show');
-  recordPanel(receipt, 'controls', text);
-  receipt.screenshots.push(await shot(page, engine, profile, 'controls'));
-
-  // Choosing an item closes the More sheet, so open it again to fold the key list away.
-  await more.click();
-  await controlsButton.click();
-  await page.waitForFunction(() => !document.querySelector('[data-v01114-more-panel="menu"]').classList.contains('show') &&
-    !document.querySelector('[data-jr-controls]').classList.contains('show'), null, { timeout: 5000 });
-}
-
+// The menu row holds everything directly: no hidden "More" list. How to play opens from it.
 async function verifyOnboarding(page, receipt, engine, profile) {
-  await page.evaluate(() => window.JETSKI_ONBOARDING.openTutorial());
+  await page.locator('[data-jr-screen="menu"] [data-onboarding-open]').click();
   const text = await panelText(page, '.jr-onboarding.show .jr-onboarding-card');
   recordPanel(receipt, 'onboarding', text);
-  assert(text.includes('駛向') && text.includes('海平線'), `Onboarding title is not localized: ${cleanText(text)}`);
+  assert(text.includes('怎麼玩') && text.includes('拱門'), `How to play is not localized: ${cleanText(text)}`);
   receipt.screenshots.push(await shot(page, engine, profile, 'onboarding'));
   await page.evaluate(() => window.JETSKI_ONBOARDING.closeTutorial());
 }
 
 async function verifyGarage(page, receipt, engine, profile) {
-  await page.evaluate(() => window.JETSKI_COSMETICS.openGarage());
+  await page.locator('[data-status-open="livery"]').click();
   const text = await panelText(page, '.jr-garage-panel.show .jr-garage-card');
   recordPanel(receipt, 'garage', text);
   assert(!/\bin\s+\d+★/i.test(text) && !/required/i.test(text), `Garage unlock copy still contains English: ${cleanText(text)}`);
@@ -195,7 +170,7 @@ async function verifyGarage(page, receipt, engine, profile) {
 }
 
 async function verifyChallenges(page, receipt, engine, profile) {
-  await page.evaluate(() => window.JETSKI_CHALLENGES.openBoard());
+  await page.locator('[data-status-open="challenges"]').click();
   const text = await panelText(page, '.jr-challenge-panel.show .jr-challenge-card');
   recordPanel(receipt, 'challenges', text);
   receipt.screenshots.push(await shot(page, engine, profile, 'challenges'));
@@ -203,7 +178,7 @@ async function verifyChallenges(page, receipt, engine, profile) {
 }
 
 async function verifyQuality(page, receipt, engine, profile) {
-  await page.evaluate(() => window.JETSKI_QUALITY.openPanel());
+  await page.locator('[data-jr-screen="menu"] [data-quality-open]').click();
   const selector = '[aria-label="畫面設定"]';
   const text = await panelText(page, selector);
   recordPanel(receipt, 'quality', text);
@@ -217,15 +192,17 @@ async function verifyAudio(page, receipt, engine, profile) {
   const text = await panelText(page, '[data-audio-controls]');
   recordPanel(receipt, 'audio-controls', text);
   receipt.screenshots.push(await shot(page, engine, profile, 'audio'));
-  await page.locator('[data-audio-close]').click();
+  await page.locator('[data-quality-close]').click();
 }
 
 async function verifySave(page, receipt, engine, profile) {
-  await page.evaluate(() => window.JETSKI_SAVE_RECOVERY.openPanel());
+  await page.evaluate(() => window.JETSKI_QUALITY.openPanel());
+  await page.locator('[data-save-open]').click();
   const text = await panelText(page, '.jr-save-panel.show .jr-save-card');
   recordPanel(receipt, 'save-recovery', text);
   receipt.screenshots.push(await shot(page, engine, profile, 'save-recovery'));
   await page.evaluate(() => window.JETSKI_SAVE_RECOVERY.closePanel());
+  await page.locator('[data-quality-close]').click();
 }
 
 async function runDesktop(engine, browserType, fullPanels) {
@@ -241,7 +218,6 @@ async function runDesktop(engine, browserType, fullPanels) {
     await verifyIdentity(page, receipt);
     await verifyMenu(page, receipt, engine, 'desktop');
     await verifyRoster(page, receipt, engine, 'desktop');
-    await verifyControls(page, receipt, engine, 'desktop');
     await verifyOnboarding(page, receipt, engine, 'desktop');
     await verifyQuality(page, receipt, engine, 'desktop');
     if (fullPanels) {
@@ -281,7 +257,7 @@ async function runMobile() {
     await page.waitForTimeout(450);
     const rotateText = await panelText(page, '.v01114-rotate.show');
     recordPanel(receipt, 'portrait-guidance', rotateText);
-    assert(rotateText.includes('請旋轉為橫向'), `Portrait guidance title missing: ${cleanText(rotateText)}`);
+    assert(rotateText.includes('把手機轉成橫向'), `Portrait guidance title missing: ${cleanText(rotateText)}`);
     receipt.screenshots.push(await shot(page, 'webkit', 'mobile-portrait', 'rotate-guidance'));
 
     assert(!receipt.errors.length, `Page errors: ${receipt.errors.join(' | ')}`);

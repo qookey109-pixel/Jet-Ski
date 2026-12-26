@@ -159,7 +159,7 @@
   // Free Ride starts with the keys shown for a few seconds instead of a permanent line of text.
   const hint = document.createElement('div');
   hint.className = 'jr-free-hint';
-  hint.textContent = '方向鍵或 WASD 騎乘　空白鍵 瞬間加速　Esc 選項';
+  hint.textContent = '方向鍵或 WASD 騎乘　空白鍵 衝刺　Esc 選項';
   document.body.appendChild(hint);
   let hintTimer = 0;
   function showHint() {
@@ -213,7 +213,7 @@
     button.className = 'jr-btn';
     button.dataset.conditionsOpen = screen;
     button.addEventListener('click', open);
-    actions.insertBefore(button, actions.querySelector('.v01114-more-toggle'));
+    actions.querySelector('[data-jr-action="free"],[data-jr-action="restart"]').after(button);
     openButtons.push(button);
   }
 

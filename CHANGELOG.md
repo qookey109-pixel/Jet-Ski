@@ -1,6 +1,8 @@
 # Changelog
 
 ## V0.11.16
+- Interface tidy-up, Traditional Chinese first: the menu and pause rows show every choice directly (the nine-item 更多 list is gone), 設定 holds picture, sound and saved data in one dialog, 挑戰 / 塗裝 / 最佳紀錄幽靈 open from their own status boxes, and one 怎麼玩 screen replaces the two help texts. Results show placement, stars and standings side by side on every screen. Boost is now 衝刺, with its energy inside the button on touch screens; computers without a touch screen no longer show driving buttons. Boxes with nothing in them (no best lap, no ghost) stay hidden. Wording is rewritten in natural Traditional Chinese.
+- The ★ total in the menu no longer stops at 12.
 - Free Ride is clean: the read-outs and 24 development buttons are gone from the screen (kept behind `?dev=1`). It now shows speed, Boost, the driving buttons and one 選項 button, whose panel holds the place, wave size, weather, two one-off giant waves and the way back to the menu. Its wave size is stored apart from the race setting.
 - Wave size and weather are the player's choice again: 海浪與天氣 in the menu, the pause screen and Free Ride offers five wave sizes (track default, 平靜, 一般, 洶湧, 狂浪) and six kinds of weather (clear, rain, downpour, thunder, snow, blizzard) with rain, wind and thunder sound. Weather is picture and sound only. Best times and ghosts only count in a track's own waves; stars and unlocks always count. Lightning is one soft flash at least 7 s apart and can be switched off. See `docs/WAVES_AND_WEATHER.md`.
 - Restarting a race in the middle of a turn no longer leaves the craft turning through the countdown (it could face up to 73 degrees off the first gate).
