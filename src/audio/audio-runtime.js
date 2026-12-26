@@ -61,6 +61,7 @@
     previewCueCount: 0,
     boostCueCount: 0,
     splashCount: 0,
+    cues: {},                               // how often each cue was asked for
     lastCue: '',
     lastEngineHz: 0,
     lastEngineGain: 0,
@@ -510,6 +511,7 @@
   function playCue(type, options) {
     state.lastCue = String(type || 'checkpoint');
     state.cueCount += 1;
+    state.cues[state.lastCue] = (state.cues[state.lastCue] || 0) + 1;
 
     const a = audio;
     if (!a || a.context.state === 'closed') return false;

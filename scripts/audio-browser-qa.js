@@ -61,7 +61,7 @@ async function open(browser, url, receipt) {
 const snapshot = page => page.evaluate(() => Object.assign({
   phase: window.JETSKI_RACE_MANAGER.state.phase,
   context: window.JETSKI_AUDIO.ensureAudio().context.state
-}, window.JETSKI_AUDIO.state, window.__level()));
+}, JSON.parse(JSON.stringify(window.JETSKI_AUDIO.state)), window.__level()));
 const phase = (page, name, timeout) => page.waitForFunction(value => window.JETSKI_RACE_MANAGER.state.phase === value, name, { timeout: timeout || 30000 });
 const song = (page, name) => page.waitForFunction(value => window.JETSKI_AUDIO.state.song === value, name, { timeout: 15000 });
 
@@ -97,7 +97,7 @@ async function fullRace(browser, url, receipt) {
   now = await step('racing');
   assert(now.rms > -40 && now.peak < 0.99, `race level out of range (${now.rms}, ${now.peak})`);
   // A slow machine can skip a countdown number between two frames, never the start itself.
-  assert(now.cueCount >= 2, 'start cues missing');
+  assert.equal(now.cues.go, 1, `start cue missing: ${JSON.stringify(now.cues)}`);
 
   // Another app comes to the front: silence, and the same song afterwards.
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
@@ -150,7 +150,8 @@ async function main() {
   const receipts = [];
   let failed = false;
   const engines = (process.env.AUDIO_QA_ENGINES || 'chromium,webkit').split(',');
-  await Promise.all(engines.map(async engine => {
+  // One browser at a time: they render in software here, and sharing the processor starves the race.
+  for (const engine of engines) {
     const browser = await playwright[engine].launch({
       executablePath: engine === 'chromium' && process.env.CHROMIUM_PATH || undefined,
       args: engine === 'chromium' ? ['--no-sandbox', '--enable-unsafe-swiftshader'] : []
@@ -180,7 +181,7 @@ async function main() {
       server.close();
     }
     await browser.close();
-  }));
+  }
   fs.writeFileSync(path.join(OUT, 'receipt.json'), JSON.stringify(receipts, null, 2) + '\n');
   for (const r of receipts) console.log(`${r.passed ? 'PASS' : 'FAIL'} ${r.engine}${r.blocked ? ' without audio files' : ''}: ${r.mode || ''} ${r.steps.map(s => `${s.name} ${s.rms.toFixed(0)} dB`).join(', ')}${r.failure ? '\n' + r.failure : ''}`);
   process.exit(failed ? 1 : 0);
