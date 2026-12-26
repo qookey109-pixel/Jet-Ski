@@ -218,7 +218,8 @@ async function playTrack(page, r, id, finish) {
       archAtFinish: Math.hypot(venue.finishGate.position.x - end.x, venue.finishGate.position.z - end.z),
       buoySegments: window.JETSKI_TROPICAL_ARCADE.state.coveredSegments, segments: Race.segmentCount(m.course),
       shore: Boolean(m.course.shore), collisions: m.selectedEvent.coastal ? coast.state.collisions : 0,
-      drawCalls: renderer.info.render.calls
+      drawCalls: renderer.info.render.calls, coastSource: m.selectedEvent.coastal ? coast.state.endpoint : '',
+      credit: Array.from(document.querySelectorAll('.jet-osm-credit')).filter(node => getComputedStyle(node).display !== 'none').map(node => node.textContent).join()
     };
   });
   assert(scene.eventId === id && scene.format === event.format && scene.theme === event.theme, 'Wrong race: ' + JSON.stringify(scene));
@@ -229,6 +230,8 @@ async function playTrack(page, r, id, finish) {
   assert(scene.lapHud === (event.format === 'loop'), 'Lap HUD mismatch: ' + JSON.stringify(scene));
   assert(scene.archAtFinish < 12, 'Finish arch is not at the finish: ' + JSON.stringify(scene));
   assert(!event.coastal || scene.shore, 'Coast route did not follow the coastline: ' + JSON.stringify(scene));
+  const coast = { 'waikiki-offshore': ['bundled-osm', '© OpenStreetMap contributors'], 'qixingtan-bluewater': ['bundled-moi', '海岸線：內政部國土測繪中心 2020《村里界圖》'] }[id];
+  assert(scene.coastSource === (coast ? coast[0] : '') && scene.credit === (coast ? coast[1] : ''), 'Coast source or map credit mismatch: ' + JSON.stringify(scene));
   pass(r, `race/${id}/scene`, scene);
   await shot(page, r, `${ALL.indexOf(id) + 1}-${id}-start`);
 
@@ -272,7 +275,7 @@ async function playTrack(page, r, id, finish) {
   await shot(page, r, `${ALL.indexOf(id) + 1}-${id}-results`);
 }
 
-async function run(engine, browserType, profile, viewport, tracks, mapServersDown) {
+async function run(engine, browserType, profile, viewport, tracks) {
   const r = receipt(engine, profile);
   const browser = await browserType.launch({ headless: true });
   let page = null;
@@ -280,11 +283,9 @@ async function run(engine, browserType, profile, viewport, tracks, mapServersDow
     const mobile = profile !== 'desktop';
     const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile });
     await prepare(context);
-    if (mapServersDown) {
-      await context.route(/^https:\/\/(?:overpass-api\.de|overpass\.kumi\.systems)\//, route => route.fulfill({
-        status: 504, headers: { 'access-control-allow-origin': '*' }, body: ''
-      }));
-    }
+    // No race may depend on the public map servers: count every request to them.
+    let mapRequests = 0;
+    await context.route(/^https:\/\/(?:overpass-api\.de|overpass\.kumi\.systems)\//, route => { mapRequests += 1; return route.abort(); });
     page = await context.newPage();
     captureErrors(page, r);
     // No ?qa= query: the Traditional Chinese player UI only loads on the normal player URL.
@@ -296,12 +297,8 @@ async function run(engine, browserType, profile, viewport, tracks, mapServersDow
       await playTrack(page, r, id, SPRINTS.includes(id));
       progress(r, id);
     }
-    if (mapServersDown) {
-      const endpoint = await page.evaluate(() => window.V096_TAIWAN_COAST.state.endpoint);
-      assert(endpoint === 'simplified-bay', 'Qixingtan did not fall back to the simplified bay: ' + endpoint);
-      pass(r, 'coast/map-servers-down', endpoint);
-      r.consoleErrors = r.consoleErrors.filter(text => !/overpass|504/i.test(text));
-    }
+    assert(mapRequests === 0, 'Races asked the public map servers ' + mapRequests + ' times');
+    pass(r, 'coast/no-map-server-requests', mapRequests);
     assert(!r.consoleErrors.length, 'Console errors: ' + r.consoleErrors.join(' | '));
     assert(!r.pageErrors.length, 'Page errors: ' + r.pageErrors.join(' | '));
     assert(!r.requestFailures.length, 'Local requests failed: ' + JSON.stringify(r.requestFailures));
@@ -329,7 +326,7 @@ async function main() {
   try {
     results.push(await run('chromium', chromium, 'desktop', { width: 1280, height: 720 }, ALL));
     results.push(await run('webkit', webkit, 'desktop', { width: 1280, height: 720 }, ['jungle-canyon-run', 'waikiki-offshore']));
-    results.push(await run('webkit', webkit, 'mobile-landscape', { width: 844, height: 390 }, ['sunset-coast-cruise', 'qixingtan-bluewater', 'pacific-crown-final'], true));
+    results.push(await run('webkit', webkit, 'mobile-landscape', { width: 844, height: 390 }, ['sunset-coast-cruise', 'qixingtan-bluewater', 'pacific-crown-final']));
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
