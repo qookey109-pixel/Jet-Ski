@@ -13,16 +13,13 @@
   const VERSION = 'V0.11.5';
   const CONFIG_MUTATION_KEYS = new Set(['Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'KeyP']);
   const PREPARE_TIMEOUT_MS = 15000;
-<<<<<<< HEAD
   // Physics, disaster and capture controls are for development: add ?dev=1 to the address.
   const devTools = /[?&]dev=1(&|$)/.test(root.location && root.location.search || '');
   document.body.classList.toggle('dev-tools', devTools);
-=======
   const RETURN_DISTANCE_M = 38;
   const RETURN_SPEED_MPS = 12;
   const RETURN_AFTER_M = 75;
   const RETURN_AFTER_MS = 6000;
->>>>>>> origin/feature/ride-through-arches
 
   let selectedEvent = Progression.EVENTS[0];
   let course = Progression.buildCourse(selectedEvent);
@@ -316,14 +313,7 @@
     const planar = root.V0992_PLANAR_3DOF && root.V0992_PLANAR_3DOF.state;
     if (planar) Object.assign(planar, { u: startSpeed, v: 0, r: 0 });
     const t = typeof clock !== 'undefined' ? clock.elapsedTime : 0;
-<<<<<<< HEAD
-    if (typeof physics !== 'undefined') ski.position.y = getWaveHeight(start.x, start.z, t) + physics.floatClearance;
-    // Forget the turn the last race ended in, or the craft keeps turning through the countdown.
-    const planar = root.V0992_PLANAR_3DOF && root.V0992_PLANAR_3DOF.state;
-    if (planar) planar.u = planar.v = planar.r = 0;
-=======
     if (typeof physics !== 'undefined') ski.position.y = getWaveHeight(pose.x, pose.z, t) + physics.floatClearance;
->>>>>>> origin/feature/ride-through-arches
     ski.rotation.y = yaw;
     ski.rotation.x = 0;
     ski.rotation.z = 0;
