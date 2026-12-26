@@ -59,7 +59,7 @@
     volcano: theme('volcano', 'Volcano Isle', 0xe08a60, 0.2, [
       prop('volcano', 'volcano', 'solid lava mist', { placement: 'center', desktop: 1, mobile: 1, radius: 58, scale: [0.6, 1] }),
       prop('lava-rock', 'basalt-stack', 'solid lava mist', { placement: 'side', desktop: 12, mobile: 7, radius: 8, offset: [32, 58], scale: [0.7, 1.4] }),
-      prop('ash-isle', 'volcano-small', 'solid lava mist', { placement: 'far', desktop: 7, mobile: 4, radius: 34, farOffset: [55, 110], scale: [0.7, 1.4] })
+      prop('ash-isle', 'volcano-small', 'solid lava mist', { placement: 'far', desktop: 7, mobile: 6, radius: 34, farOffset: [55, 110], scale: [0.7, 1.4] })
     ]),
     sunset: theme('sunset', 'Sunset Coast', 0xffc89a, 0.6, [
       prop('sandstone-cliff', 'sandstone-cliff', 'solid', { placement: 'side', landSide: true, desktop: 9, mobile: 6, radius: 17, offset: [44, 66], scale: [0.85, 1.3], variants: 2, facesCourse: true }),

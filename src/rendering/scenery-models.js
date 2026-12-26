@@ -501,7 +501,7 @@
       let c = mix(BASALT, BASALT_LIGHT, step(0.3, 0.75, grain));
       c = mix(c, hex(0x8a4a34), step(0.62, 0.95, up + (grain - 0.5) * 0.4) * 0.75);
       if (o.green) c = mix(c, hex(0x4c5a34), step(0.55, 0.75, n[1]) * step(0.32, 0.08, up) * step(0.4, 0.6, grain) * 0.8);
-      const heat = Math.max(step(2.4, 0.9, near(p[0], p[2])), step(0.9, 1, up) * 0.7);
+      const heat = Math.max(step(1.7, 0.9, near(p[0], p[2])), step(0.9, 1, up) * 0.7);
       return mix(c, hex(0xc23c12), heat * 0.62);
     }, { wrap: true });
     for (const s of path) {
@@ -559,7 +559,7 @@
   const MODELS = {
     // --- volcano ---
     volcano(m) {
-      volcano(m, VOLCANO, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [0.2 + i * 0.698, i % 2 ? 4.4 : 6.2, 0.11 + (i % 3) * 0.02]), { steam: true, green: true });
+      volcano(m, VOLCANO, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [0.2 + i * 0.698, i % 2 ? 3.4 : 5.4, 0.11 + (i % 3) * 0.02]), { steam: true, green: true });
       const top = VOLCANO.h;
       m.puff(0, top + 2, 0, 38, 0xff5a1c, 0.6);
       m.puff(0, top - 2, 0, 15, 0xffb35a, 0.75);
@@ -1044,15 +1044,15 @@
           float lamp = step(1.0 - sceneryLit, sceneryHash(cell + 41.0)) * hole;
           sceneryGlow = glass * hole * 0.3 + vec3(1.0, 0.68, 0.32) * lamp * 0.9;
         } else if (vKind.y > -1.5) {
-          float up = smoothstep(0.45, 0.8, abs(vFacing.y));
-          float turn = smoothstep(0.35, 0.65, vFacing.x * vFacing.x / max(0.001, vFacing.x * vFacing.x + vFacing.z * vFacing.z));
-          vec4 wall = mix(texture2D(sceneryGrain, vSpot.xy * vec2(0.04, 0.11)), texture2D(sceneryGrain, vSpot.zy * vec2(0.04, 0.11)), turn);
-          vec4 fine = mix(wall, texture2D(sceneryGrain, vSpot.xz * 0.075), up);
-          vec4 broad = texture2D(sceneryGrain, vSpot.xz * 0.013 + vSpot.y * vec2(0.009, 0.006));
-          // Close rock is rough; far mountains keep only the large shapes, so nothing repeats.
-          float close = vKind.x / (1.0 + vViewPosition.z * 0.008);
-          diffuseColor.rgb *= 1.0 + close * (fine.r - 0.5) + vKind.x * (broad.r - 0.5) * 0.4;
-          sceneryBump = (fine.gbr - 0.5) * close * 1.3 + (broad.gbr - 0.5) * vKind.x * 0.5;
+          // Grain from the side the surface faces.
+          vec3 facing = vFacing * vFacing;
+          float up = smoothstep(0.2, 0.6, facing.y), turn = smoothstep(0.35, 0.65, facing.x / max(0.001, facing.x + facing.z));
+          const vec2 tall = vec2(0.04, 0.11);
+          vec3 grain = mix(mix(texture2D(sceneryGrain, vSpot.xy * tall).rgb, texture2D(sceneryGrain, vSpot.zy * tall).rgb, turn), texture2D(sceneryGrain, vSpot.xz * 0.075).rgb, up);
+          // Close rock is rough; far mountains keep only their large shapes, so nothing repeats.
+          float close = vKind.x / (1.0 + vViewPosition.z * 0.006);
+          diffuseColor.rgb *= 1.0 + close * (grain.r - 0.5) * 1.1;
+          sceneryBump = (grain.gbr - 0.5) * close * 1.3;
         } else {
           float beat = vKind.y > -2.5 ? 0.88 + 0.12 * sin(sceneryTime * 2.4) : step(fract(sceneryTime * 0.6), 0.5) + 0.04;
           sceneryGlow = diffuseColor.rgb * vKind.x * beat;
