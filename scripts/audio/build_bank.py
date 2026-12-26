@@ -174,6 +174,7 @@ def section(sax, brass, up, root):
 m('horn60', section('c3', 'C4', 0.14, 60), 60.0)
 m('horn67', section('g3', 'F#4', 1.0, 67), 67.02)
 m('horn74', section('d4', 'C5', 1.94, 74), 74.0)
+m('horn80', section('ab4', 'C6', -4.04, 80), 80.0)
 
 def bell(midi, sec):
     f = 440 * 2 ** ((midi - 69) / 12); tt = t(sec)

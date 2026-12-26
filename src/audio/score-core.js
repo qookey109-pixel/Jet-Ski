@@ -299,8 +299,9 @@
     }
     if (section.pad) voicing(chord, section.pad, 3).forEach(midi => add(0, 'pad', 0.8, midi, STEPS));
     if (section.riff) {
-      const base = 40 + ((chord.pc - 4) % 12 + 12) % 12;
-      const riffRoot = base > 48 ? base - 12 : base;
+      // Low strings only, also after the final's transposition.
+      const base = 40 + ((chord.pc + piece.transpose - 4) % 12 + 12) % 12;
+      const riffRoot = (base > 48 ? base - 12 : base) - piece.transpose;
       const text = RIFF[section.riff];
       for (let i = 0; i < STEPS; i++) {
         if (text[i] === '.') continue;

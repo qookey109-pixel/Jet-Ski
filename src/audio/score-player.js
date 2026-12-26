@@ -18,12 +18,12 @@
     lead: { gain: 1.00, pan: -0.12, samples: ['lead64', 'lead71', 'lead79'], shift: -12, release: 0.12, echo: 0.22 },
     power: { gain: 0.66, pan: -0.38, samples: ['power40', 'power45'], release: 0.08 },
     chug: { gain: 0.62, pan: -0.38, samples: ['chug40'], release: 0.04 },
-    pan: { gain: 1.30, pan: 0.10, samples: ['pan60', 'pan67', 'pan72', 'pan79'], ring: 0.35, echo: 0.24 },
-    horn: { gain: 0.66, pan: 0.06, samples: ['horn60', 'horn67', 'horn74'], release: 0.09, echo: 0.16 },
-    hornHit: { gain: 0.34, pan: -0.25, samples: ['horn60', 'horn67', 'horn74'], release: 0.06, echo: 0.10 },
+    pan: { gain: 1.05, pan: 0.10, samples: ['pan60', 'pan67', 'pan72', 'pan79'], shift: -12, ring: 0.35, echo: 0.24 },
+    horn: { gain: 0.66, pan: 0.06, samples: ['horn60', 'horn67', 'horn74', 'horn80'], release: 0.09, echo: 0.16 },
+    hornHit: { gain: 0.34, pan: -0.25, samples: ['horn60', 'horn67', 'horn74', 'horn80'], release: 0.06, echo: 0.10 },
     bell: { gain: 0.68, pan: -0.08, samples: ['bell72', 'bell84'], ring: 0.6, echo: 0.34 },
     bellArp: { gain: 0.26, pan: -0.45, samples: ['bell72', 'bell84'], ring: 0.4, echo: 0.3 },
-    wood: { gain: 0.92, pan: 0.05, samples: ['wood60', 'wood74'], ring: 0.2, echo: 0.2 },
+    wood: { gain: 0.92, pan: 0.05, samples: ['wood60', 'wood74'], shift: -12, ring: 0.2, echo: 0.2 },
     woodArp: { gain: 0.38, pan: -0.42, samples: ['wood60', 'wood74'], ring: 0.1, echo: 0.12 },
     pad: { gain: 0.11, samples: ['pad55', 'pad67'], release: 0.35, attack: 0.09 }
   };
