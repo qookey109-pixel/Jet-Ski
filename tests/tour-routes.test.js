@@ -14,8 +14,10 @@ const Landmarks = require('../src/rendering/route-landmark-core.js');
 const Themed = require('../src/rendering/themed-track-core.js');
 const { shiftRaceLocalFrame } = require('../src/game/race-origin-sync.js');
 require('../assets/coast/waikiki-osm-v1.js');
+require('../assets/coast/qixingtan-moi-v1.js');
 
 const waikiki = Coast.validatedCoastlines(globalThis.JETSKI_WAIKIKI_COAST_SNAPSHOT, { lat: 21.2767, lon: -157.8271 });
+const qixingtan = Coast.validatedCoastlines(globalThis.JETSKI_QIXINGTAN_COAST_SNAPSHOT, { lat: 24.031426, lon: 121.62717 });
 // An east-facing crescent bay with a jagged shoreline, like Qixingtan (north is -Z).
 function crescent(jag, bend) {
   const points = [];
@@ -30,7 +32,7 @@ function fit(event, lines) {
 }
 function courseFor(event) {
   if (!event.coastal) return Core.buildCourse(event);
-  return Core.buildCoastCourse(event, fit(event, event.worldMode === 'hawaii-coast' ? waikiki : crescent(12, 500)), { x: 0, z: 0 });
+  return Core.buildCoastCourse(event, fit(event, event.worldMode === 'hawaii-coast' ? waikiki : qixingtan), { x: 0, z: 0 });
 }
 
 function segmentDistance(a, b, c, d) {
@@ -175,11 +177,11 @@ for (const event of Core.EVENTS) {
 }
 
 // Coast fitting: the whole lane stays on water that the shore guard accepts, for the real
-// Waikiki coastline and for rougher and differently bent shores.
+// coastlines and for rougher and differently bent shores.
 const shores = {
   'waikiki-offshore': [waikiki],
   'qixingtan-bluewater': [[0, 0], [12, 500], [40, 300], [70, -400], [25, 900]].map(([jag, bend]) => crescent(jag, bend))
-    .concat([Coast.simplifiedBay()])
+    .concat([Coast.simplifiedBay(), qixingtan])
 };
 for (const [id, coasts] of Object.entries(shores)) {
   const event = Core.getEvent(id);
@@ -199,7 +201,7 @@ for (const [id, coasts] of Object.entries(shores)) {
   });
 }
 assert.equal(CoastRoute.resolve(Core.getEvent('waikiki-offshore').points, [], {}), null);
-// Qixingtan races on this bay when the map servers do not answer: water in front of the beach.
+// Qixingtan races on this bay if its bundled coastline is missing: water in front of the beach.
 assert(Coast.isWaterSide({ x: 0, z: 0 }, Coast.simplifiedBay(), 2.5, 1200));
 assert(!Coast.isWaterSide({ x: -600, z: 0 }, Coast.simplifiedBay(), 2.5, 1200));
 

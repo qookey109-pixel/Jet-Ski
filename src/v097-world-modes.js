@@ -1,5 +1,5 @@
 // V0.9.7 World Modes — Open Sea, Taiwan Coast, Hawaii Coast, Sun Moon Lake.
-// Coast worlds use local OSM land boundaries while sharing the same infinite ocean runtime.
+// Coast worlds use local land boundaries while sharing the same infinite ocean runtime.
 (function () {
   'use strict';
 
@@ -132,7 +132,10 @@
   }
 
   function setAttribution(enabled) {
-    if (osmAttribution) osmAttribution.style.display = enabled ? '' : 'none';
+    if (!osmAttribution) return;
+    const credit = mode === MODES.TAIWAN ? taiwan.credit : '© OpenStreetMap contributors';
+    if (osmAttribution.textContent !== credit) osmAttribution.textContent = credit;
+    osmAttribution.style.display = enabled ? '' : 'none';
   }
 
   function ringCentroid(ring) {

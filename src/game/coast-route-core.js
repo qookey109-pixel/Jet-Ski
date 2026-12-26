@@ -151,6 +151,8 @@
       const p = toWorld(frame, along, profile.at(along));
       shore.push({ x: p.x, z: p.z, nx: frame.nx, nz: frame.nz });
     }
+    // Scenery expects the shore from the route's start to its end, whichever way it runs.
+    if (alongs[alongs.length - 1] < alongs[0]) shore.reverse();
     return { points: points.map((_, i) => at(i)), shore, heading: frame.heading, shrink };
   }
 
