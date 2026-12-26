@@ -39,7 +39,7 @@ The coastline is part of the course: changing a coast file moves the gates, so c
 ## Adding a track
 
 1. Add one `track({...})` entry before the finale in `src/game/progression-core.js`: `id`, `name`, `subtitle`, `format`, `laps` (loops), `route`, and optionally `theme`, `seaState`, `laneHalfWidth`.
-2. Optional: a new theme in `src/rendering/themed-track-core.js`, plus a sky/water profile in `art-direction-core.js` and gate colours in `tropical-arcade-core.js`.
+2. Optional: a new theme in `src/rendering/themed-track-core.js`, with models from `src/rendering/scenery-models.js` (`docs/SCENERY.md`), plus a sky/water profile in `art-direction-core.js` and gate colours in `tropical-arcade-core.js`.
 3. Add the Chinese name and subtitle in `src/ui/zh-hant-runtime.js`.
 4. Run `npm run test:v011`. `tests/tour-routes.test.js` checks every track in the list: segment length, turn angle, distance between parts of the route, all AI styles finishing, scenery clear of the lane, and draw budgets.
 

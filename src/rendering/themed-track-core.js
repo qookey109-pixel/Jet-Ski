@@ -1,6 +1,6 @@
 // V0.11.16 T17 themed-track scenery core. Pure, deterministic placement only.
 // Visual-only: no collision, physics, checkpoint, AI or race-rule authority.
-// Every prop is built from Three.js primitives at runtime; no external assets.
+// Every prop is a model generated in code (scenery-models.js); no external assets.
 (function (root) {
   'use strict';
 
@@ -15,312 +15,92 @@
     offsetStep: 9
   });
 
-  // A prop is a group of primitive parts placed together. Each part becomes one
-  // InstancedMesh in the runtime, so draw calls stay at (parts per theme).
-  // Prop fields: radius (m, footprint for clearance), sink (m) and placement:
+  // A prop is one procedural model from scenery-models.js. Each kind it has ('solid', 'lava',
+  // 'mist') and each variant becomes one InstancedMesh in the runtime, so draw calls stay at
+  // (parts per theme) however many copies stand along the route.
+  // Prop fields: radius (m, footprint for clearance), sink (m below
+  // the mean sea level, or below the moving water for float props), lod (triangle factor for props
+  // with many copies) and placement:
   //   'side'    beside the lane; landSide keeps them on one side, seaSide on the open-water side
   //   'bank'    both sides of the lane in turn, close together; range = part of the route used
   //   'over'    straddles the lane, at = route fractions; clearHalf is the free half width
   //   'center'  course centroid
   //   'far'     ring or arc beyond a loop, or along both sides of a sprint
   //   'shore'   on the real coast behind a coast track, inland = metres behind the shoreline
-  // Part fields: shape, color, emissive, emissiveIntensity, opacity, pos [x,y,z]
-  // (metres, local to the prop), size [w,h,d] (metres), rot [x,y,z], animate.
-  function part(spec) { return Object.freeze(Object.assign({ pos: [0, 0, 0], rot: [0, 0, 0] }, spec)); }
-  function prop(spec) { return Object.freeze(Object.assign({}, spec, { parts: Object.freeze(spec.parts.map(part)) })); }
+  function prop(id, model, kinds, spec) {
+    const variants = spec.variants || 1, parts = [];
+    for (const kind of kinds.split(' ')) for (let variant = 0; variant < variants; variant++) {
+      parts.push(Object.freeze({ shape: 'model', model, kind, variant, pos: [0, 0, 0], rot: [0, 0, 0], size: [1, 1, 1] }));
+    }
+    return Object.freeze(Object.assign({ id, variants }, spec, { parts: Object.freeze(parts) }));
+  }
+
+  // sky/lit: what building windows reflect, and the share of them with the light on.
+  function theme(id, label, sky, lit, props) {
+    return Object.freeze({ id, label, sky, lit, props: Object.freeze(props) });
+  }
 
   const THEMES = Object.freeze({
-    harbor: Object.freeze({
-      id: 'harbor',
-      label: 'Harbor City',
-      props: Object.freeze([
-        prop({ id: 'breakwater', placement: 'side', desktop: 6, mobile: 4, radius: 18, offset: [38, 58], scale: [0.85, 1.2],
-          parts: [
-            { shape: 'box', color: 0x9aa3a8, pos: [0, 0.6, 0], size: [36, 3.4, 6.5] },
-            { shape: 'box', color: 0xf2c230, pos: [17, 3.4, 0], size: [1.2, 2.4, 1.2], emissive: 0x6a4a00, emissiveIntensity: 0.6 }
-          ] }),
-        prop({ id: 'container-pier', placement: 'side', desktop: 5, mobile: 3, radius: 12, offset: [44, 70], scale: [0.9, 1.15],
-          parts: [
-            { shape: 'box', color: 0x6f777c, pos: [0, 0.5, 0], size: [22, 2.2, 13] },
-            { shape: 'box', color: 0xd9482b, pos: [-4, 3.1, -2.6], size: [12, 2.6, 4.6] },
-            { shape: 'box', color: 0x2b6fd9, pos: [4, 3.1, 2.6], size: [12, 2.6, 4.6] },
-            { shape: 'box', color: 0xf2b631, pos: [-1, 5.7, 0], size: [12, 2.6, 4.6] }
-          ] }),
-        prop({ id: 'crane', placement: 'side', desktop: 3, mobile: 2, radius: 12, offset: [52, 78], scale: [0.9, 1.1],
-          parts: [
-            { shape: 'box', color: 0x6f777c, pos: [0, 0.5, 0], size: [10, 2, 10] },
-            { shape: 'box', color: 0xf2a922, pos: [0, 13, 0], size: [2.2, 24, 2.2] },
-            { shape: 'box', color: 0xf2a922, pos: [7, 24.6, 0], size: [22, 1.6, 1.6] },
-            { shape: 'box', color: 0x39424a, pos: [-4.5, 23.4, 0], size: [3.5, 3, 3] },
-            { shape: 'sphere', color: 0xff4136, emissive: 0xff2a1a, emissiveIntensity: 2.2, pos: [17.6, 25.6, 0], size: [0.9, 0.9, 0.9], animate: 'blink' }
-          ] }),
-        prop({ id: 'lighthouse', placement: 'side', desktop: 2, mobile: 1, radius: 7, offset: [34, 48], scale: [1, 1.1],
-          parts: [
-            { shape: 'cylinder', color: 0x4a4a46, pos: [0, 0.4, 0], size: [7, 2.4, 7] },
-            { shape: 'cylinder', color: 0xf5f1e8, pos: [0, 9.5, 0], size: [3.2, 17, 3.2] },
-            { shape: 'cylinder', color: 0xd7372c, pos: [0, 10, 0], size: [3.35, 3, 3.35] },
-            { shape: 'sphere', color: 0xfff1b0, emissive: 0xffd34a, emissiveIntensity: 2.6, pos: [0, 19.2, 0], size: [2.4, 2.4, 2.4], animate: 'pulse' },
-            { shape: 'cone', color: 0xd7372c, pos: [0, 21.6, 0], size: [3.4, 2.6, 3.4] }
-          ] }),
-        prop({ id: 'skyline', placement: 'far', desktop: 16, mobile: 9, radius: 10, arc: [0.15, 1.7], farOffset: [40, 90], scale: [0.7, 1.6],
-          parts: [
-            { shape: 'box', color: 0x60738a, emissive: 0x1c2c40, emissiveIntensity: 0.55, pos: [0, 22, 0], size: [14, 44, 14] },
-            { shape: 'box', color: 0x86a1b8, emissive: 0x3a5a78, emissiveIntensity: 0.45, pos: [9, 15, 6], size: [9, 30, 9] }
-          ] })
-      ])
-    }),
-    jungle: Object.freeze({
-      id: 'jungle',
-      label: 'Jungle Canyon',
-      props: Object.freeze([
-        prop({ id: 'canyon-wall', placement: 'bank', desktop: 44, mobile: 26, radius: 14, offset: [36, 44], range: [0, 0.84], scale: [0.85, 1.3],
-          parts: [
-            { shape: 'ico', color: 0x8a6a4a, pos: [0, 10, 0], size: [26, 34, 22] },
-            { shape: 'ico', color: 0x2f7d3a, pos: [0, 26.5, 0], size: [24, 8, 20] }
-          ] }),
-        prop({ id: 'rock-bridge', placement: 'over', desktop: 2, mobile: 2, radius: 30, clearHalf: 18, at: [0.3, 0.72], scale: [1, 1],
-          parts: [
-            { shape: 'arch', color: 0x8a6a4a, pos: [0, -1, 0], size: [25, 21, 15] },
-            { shape: 'ico', color: 0x2f7d3a, pos: [0, 25.5, 0], size: [30, 7, 16] }
-          ] }),
-        prop({ id: 'jungle-tree', placement: 'side', desktop: 16, mobile: 9, radius: 6, offset: [36, 64], scale: [0.8, 1.35],
-          parts: [
-            { shape: 'cylinder', color: 0x6a4a2a, pos: [0, 5.5, 0], size: [1.1, 11, 1.1] },
-            { shape: 'sphere', color: 0x1f8a3c, pos: [0, 12.5, 0], size: [8, 6.5, 8] },
-            { shape: 'sphere', color: 0x37a84c, pos: [1.6, 15.2, -1], size: [5.5, 4.5, 5.5] }
-          ] }),
-        prop({ id: 'waterfall', placement: 'side', desktop: 2, mobile: 1, radius: 12, offset: [44, 54], scale: [1, 1.1], facesCourse: true,
-          parts: [
-            { shape: 'box', color: 0x6e5a42, pos: [0, 14, 0], size: [22, 30, 12] },
-            { shape: 'box', color: 0xdff6ff, emissive: 0x9fe6ff, emissiveIntensity: 0.9, opacity: 0.72, pos: [0, 13, 6.4], size: [6, 26, 0.6], animate: 'shimmer' },
-            { shape: 'cylinder', color: 0xffffff, opacity: 0.55, pos: [0, 0.3, 8], size: [10, 0.6, 5], animate: 'shimmer' },
-            { shape: 'ico', color: 0x2f7d3a, pos: [0, 30, 0], size: [22, 6, 13] }
-          ] }),
-        prop({ id: 'jungle-peak', placement: 'far', desktop: 9, mobile: 5, radius: 30, farOffset: [50, 110], scale: [0.8, 1.4],
-          parts: [
-            { shape: 'cone', color: 0x2e5a3a, pos: [0, 32, 0], size: [70, 64, 70] },
-            { shape: 'cone', color: 0x427a4a, pos: [0, 52, 0], size: [30, 26, 30] }
-          ] })
-      ])
-    }),
-    volcano: Object.freeze({
-      id: 'volcano',
-      label: 'Volcano Isle',
-      props: Object.freeze([
-        prop({ id: 'volcano', placement: 'center', desktop: 1, mobile: 1, radius: 58, scale: [0.6, 1],
-          parts: [
-            { shape: 'cylinder', color: 0x2b2421, pos: [0, 1, 0], size: [116, 4, 116] },
-            { shape: 'cone', color: 0x3b3330, pos: [0, 34, 0], size: [104, 68, 104] },
-            { shape: 'cylinder', color: 0xff5a1a, emissive: 0xff3c0a, emissiveIntensity: 2.4, pos: [0, 61.5, 0], size: [18, 1.4, 18], animate: 'pulse' },
-            { shape: 'box', color: 0xff6a20, emissive: 0xff4a10, emissiveIntensity: 2.0, pos: [12, 44, 12], size: [3, 30, 2], rot: [0.62, 0.78, 0], animate: 'pulse' },
-            { shape: 'box', color: 0xff6a20, emissive: 0xff4a10, emissiveIntensity: 2.0, pos: [-14, 42, 6], size: [3, 32, 2], rot: [0.58, -1.2, 0], animate: 'pulse' },
-            { shape: 'sphere', color: 0x6d6560, opacity: 0.55, pos: [0, 74, 0], size: [18, 14, 18], animate: 'smoke' },
-            { shape: 'sphere', color: 0x857c76, opacity: 0.45, pos: [6, 88, -4], size: [26, 18, 26], animate: 'smoke' },
-            { shape: 'sphere', color: 0x9a918b, opacity: 0.35, pos: [14, 104, -8], size: [34, 22, 34], animate: 'smoke' }
-          ] }),
-        prop({ id: 'lava-rock', placement: 'side', desktop: 12, mobile: 7, radius: 7, offset: [32, 58], scale: [0.7, 1.4],
-          parts: [
-            { shape: 'ico', color: 0x2a2624, pos: [0, 2.4, 0], size: [12, 9, 10] },
-            { shape: 'ico', color: 0xff6a20, emissive: 0xff4010, emissiveIntensity: 1.6, pos: [0, 0.4, 0], size: [8, 2, 7], animate: 'pulse' }
-          ] }),
-        prop({ id: 'ash-isle', placement: 'far', desktop: 7, mobile: 4, radius: 26, farOffset: [60, 120], scale: [0.7, 1.3],
-          parts: [
-            { shape: 'cone', color: 0x2f2826, pos: [0, 20, 0], size: [62, 40, 62] },
-            { shape: 'cylinder', color: 0xff5a1a, emissive: 0xff3c0a, emissiveIntensity: 1.5, pos: [0, 39.6, 0], size: [8, 0.8, 8] }
-          ] })
-      ])
-    }),
-    sunset: Object.freeze({
-      id: 'sunset',
-      label: 'Sunset Coast',
-      props: Object.freeze([
-        prop({ id: 'sandstone-cliff', placement: 'side', landSide: true, desktop: 9, mobile: 6, radius: 15, offset: [42, 66], scale: [0.85, 1.3],
-          parts: [
-            { shape: 'box', color: 0xc9844f, pos: [0, 8, 0], size: [30, 20, 18] },
-            { shape: 'box', color: 0xe0a86d, pos: [2, 19, -1], size: [24, 3, 15] },
-            { shape: 'ico', color: 0x2c4a2a, pos: [-6, 22, 0], size: [8, 5, 8] }
-          ] }),
-        prop({ id: 'sea-arch', placement: 'side', desktop: 2, mobile: 1, radius: 16, offset: [44, 56], scale: [1, 1.15], facesCourse: true,
-          parts: [
-            { shape: 'arch', color: 0xb56e3e, pos: [0, 0, 0], size: [15, 15, 7] }
-          ] }),
-        prop({ id: 'grand-arch', placement: 'over', desktop: 2, mobile: 2, radius: 34, clearHalf: 19, at: [0.42, 0.93], scale: [1, 1],
-          parts: [
-            { shape: 'arch', color: 0xb56e3e, pos: [0, -1, 0], size: [27, 25, 12] },
-            { shape: 'box', color: 0xe0a86d, pos: [0, 30.5, 0], size: [26, 3, 9] }
-          ] }),
-        prop({ id: 'sunset-palm', placement: 'side', desktop: 12, mobile: 7, radius: 5, offset: [34, 60], scale: [0.85, 1.3],
-          parts: [
-            { shape: 'cylinder', color: 0x5a3a24, pos: [0.4, 4.5, 0], size: [0.8, 9, 0.8], rot: [0, 0, -0.12] },
-            { shape: 'sphere', color: 0x274021, pos: [1.2, 9.4, 0], size: [6.5, 2.4, 6.5] },
-            { shape: 'cylinder', color: 0xe8c27a, pos: [0, 0.2, 0], size: [7, 0.8, 7] }
-          ] }),
-        prop({ id: 'beach-house', placement: 'side', landSide: true, desktop: 4, mobile: 2, radius: 9, offset: [50, 74], scale: [0.9, 1.1],
-          parts: [
-            { shape: 'box', color: 0xb99a7a, pos: [0, 1, 0], size: [14, 2, 12] },
-            { shape: 'box', color: 0xf6efe4, pos: [0, 4.6, 0], size: [9, 5, 8] },
-            { shape: 'cone', color: 0xd0583c, pos: [0, 8.6, 0], size: [13, 3, 12], segments: 4 },
-            { shape: 'box', color: 0xffd27a, emissive: 0xffa030, emissiveIntensity: 1.8, pos: [0, 4.4, 4.05], size: [2.4, 1.6, 0.1], animate: 'pulse' }
-          ] }),
-        prop({ id: 'headland', placement: 'far', desktop: 6, mobile: 4, radius: 30, arc: [2.6, 2.6], farOffset: [40, 90], scale: [0.8, 1.3],
-          parts: [
-            { shape: 'box', color: 0x7a4a3a, pos: [0, 14, 0], size: [70, 28, 40] },
-            { shape: 'box', color: 0x5a3a34, pos: [18, 24, 6], size: [34, 16, 26] }
-          ] })
-      ])
-    }),
-    glacier: Object.freeze({
-      id: 'glacier',
-      label: 'Polar Glacier',
-      props: Object.freeze([
-        prop({ id: 'iceberg', placement: 'side', desktop: 12, mobile: 8, radius: 11, offset: [36, 60], scale: [0.7, 1.4],
-          parts: [
-            { shape: 'ico', color: 0xaed8ef, pos: [0, 0.5, 0], size: [24, 5, 20] },
-            { shape: 'ico', color: 0xeaf7ff, pos: [0, 7, 0], size: [17, 17, 14] },
-            { shape: 'ico', color: 0xf8fdff, pos: [3, 15, -2], size: [8, 9, 7] }
-          ] }),
-        prop({ id: 'ice-floe', placement: 'side', desktop: 16, mobile: 9, radius: 4, offset: [26, 40], scale: [0.6, 1.3], sink: 0.2,
-          parts: [
-            { shape: 'cylinder', color: 0xf2faff, pos: [0, 0.2, 0], size: [8, 0.9, 6], segments: 7 }
-          ] }),
-        prop({ id: 'ice-shelf', placement: 'far', desktop: 9, mobile: 5, radius: 24, arc: [3.6, 2.4], farOffset: [30, 70], scale: [0.8, 1.3],
-          parts: [
-            { shape: 'box', color: 0xdbeefa, pos: [0, 11, 0], size: [56, 24, 28] },
-            { shape: 'box', color: 0x9fcde8, pos: [0, 4, 14.2], size: [56, 8, 0.6] }
-          ] }),
-        prop({ id: 'snow-peak', placement: 'far', desktop: 7, mobile: 4, radius: 34, farOffset: [90, 150], scale: [0.8, 1.4],
-          parts: [
-            { shape: 'cone', color: 0x7f93a6, pos: [0, 30, 0], size: [80, 60, 80] },
-            { shape: 'cone', color: 0xf6fbff, pos: [0, 49, 0], size: [36, 24, 36] }
-          ] })
-      ])
-    }),
+    harbor: theme('harbor', 'Harbor City', 0xcfe4f2, 0.12, [
+      prop('breakwater', 'breakwater', 'solid', { placement: 'side', desktop: 6, mobile: 4, radius: 18, offset: [38, 58], scale: [0.85, 1.2], sink: -1.2 }),
+      prop('container-pier', 'container-pier', 'solid', { placement: 'side', desktop: 5, mobile: 3, radius: 13, offset: [44, 70], scale: [0.9, 1.15], sink: -1.8 }),
+      prop('crane', 'crane', 'solid', { placement: 'side', desktop: 3, mobile: 2, radius: 15, offset: [54, 78], scale: [0.9, 1.1], sink: -1.8 }),
+      prop('lighthouse', 'harbor-lighthouse', 'solid', { placement: 'side', desktop: 2, mobile: 1, radius: 7, offset: [34, 48], scale: [1, 1.1], sink: -0.8 }),
+      prop('skyline', 'city-block', 'solid', { placement: 'far', desktop: 15, mobile: 11, radius: 26, arc: [-0.25, 3], farOffset: [34, 52], scale: [0.95, 1.1], variants: 3, facesCourse: true, sink: -1.6 }),
+      prop('harbor-hills', 'harbor-hills', 'solid', { placement: 'far', desktop: 5, mobile: 4, radius: 80, arc: [0, 2.6], farOffset: [110, 150], scale: [0.9, 1.25], facesCourse: true })
+    ]),
+    jungle: theme('jungle', 'Jungle Canyon', 0xd8f0e0, 0.05, [
+      prop('canyon-wall', 'canyon-wall', 'solid', { placement: 'bank', desktop: 44, mobile: 26, radius: 14, offset: [36, 44], range: [0, 0.84], scale: [0.85, 1.3], variants: 3, lod: 0.55 }),
+      prop('rock-bridge', 'rock-bridge', 'solid', { placement: 'over', desktop: 2, mobile: 2, radius: 30, clearHalf: 18, at: [0.3, 0.72], scale: [1, 1] }),
+      prop('jungle-tree', 'jungle-tree', 'solid', { placement: 'side', desktop: 16, mobile: 9, radius: 6.5, offset: [36, 64], scale: [0.8, 1.35], lod: 0.65, sink: -0.6 }),
+      prop('waterfall', 'waterfall', 'solid mist', { placement: 'side', desktop: 3, mobile: 2, radius: 13, offset: [44, 54], scale: [1, 1.1], facesCourse: true }),
+      prop('jungle-peak', 'jungle-peak', 'solid mist', { placement: 'far', desktop: 9, mobile: 5, radius: 36, farOffset: [50, 110], scale: [0.8, 1.4], lod: 0.8 })
+    ]),
+    volcano: theme('volcano', 'Volcano Isle', 0xe08a60, 0.2, [
+      prop('volcano', 'volcano', 'solid lava mist', { placement: 'center', desktop: 1, mobile: 1, radius: 58, scale: [0.6, 1] }),
+      prop('lava-rock', 'basalt-stack', 'solid lava mist', { placement: 'side', desktop: 12, mobile: 7, radius: 8, offset: [32, 58], scale: [0.7, 1.4] }),
+      prop('ash-isle', 'volcano-small', 'solid lava mist', { placement: 'far', desktop: 7, mobile: 6, radius: 34, farOffset: [55, 110], scale: [0.7, 1.4] })
+    ]),
+    sunset: theme('sunset', 'Sunset Coast', 0xffc89a, 0.6, [
+      prop('sandstone-cliff', 'sandstone-cliff', 'solid', { placement: 'side', landSide: true, desktop: 9, mobile: 6, radius: 17, offset: [44, 66], scale: [0.85, 1.3], variants: 2, facesCourse: true }),
+      prop('sea-arch', 'sea-arch', 'solid', { placement: 'side', desktop: 2, mobile: 1, radius: 19, offset: [46, 58], scale: [1, 1.15], facesCourse: true }),
+      prop('grand-arch', 'grand-arch', 'solid', { placement: 'over', desktop: 2, mobile: 2, radius: 34, clearHalf: 19, at: [0.42, 0.93], scale: [1, 1] }),
+      prop('sunset-palm', 'palm-islet', 'solid', { placement: 'side', desktop: 12, mobile: 7, radius: 7, offset: [34, 60], scale: [0.85, 1.3], sink: -0.8 }),
+      prop('beach-house', 'beach-house', 'solid', { placement: 'side', landSide: true, desktop: 4, mobile: 2, radius: 10, offset: [50, 74], scale: [0.9, 1.1], facesCourse: true, sink: -1.8 }),
+      prop('headland', 'headland', 'solid', { placement: 'far', desktop: 6, mobile: 4, radius: 44, arc: [2.6, 2.6], farOffset: [30, 80], scale: [0.8, 1.3], facesCourse: true })
+    ]),
+    glacier: theme('glacier', 'Polar Glacier', 0xe6f6ff, 0, [
+      prop('iceberg', 'iceberg', 'solid', { placement: 'side', desktop: 12, mobile: 8, radius: 13, offset: [38, 60], scale: [0.7, 1.4], variants: 3, float: true }),
+      prop('ice-floe', 'ice-floe', 'solid', { placement: 'side', desktop: 16, mobile: 9, radius: 5, offset: [27, 40], scale: [0.6, 1.3], sink: 0.2, float: true }),
+      prop('ice-shelf', 'ice-shelf', 'solid', { placement: 'far', desktop: 11, mobile: 7, radius: 28, arc: [3.2, 3.2], farOffset: [30, 60], scale: [0.9, 1.35], facesCourse: true }),
+      prop('snow-peak', 'snow-peak', 'solid', { placement: 'far', desktop: 9, mobile: 6, radius: 44, farOffset: [80, 140], scale: [0.8, 1.6] })
+    ]),
     // Coast tracks: the land is the real OSM coastline; these only dress it.
-    waikiki: Object.freeze({
-      id: 'waikiki',
-      label: 'Waikīkī Shore',
-      props: Object.freeze([
-        prop({ id: 'hotel-tower', placement: 'shore', desktop: 18, mobile: 10, radius: 11, inland: [70, 170], scale: [0.7, 1.35],
-          parts: [
-            { shape: 'box', color: 0xf3ead8, pos: [0, 24, 0], size: [16, 48, 13] },
-            { shape: 'box', color: 0x7fb4c9, emissive: 0x2c5a70, emissiveIntensity: 0.5, pos: [0, 25, 0], size: [12, 44, 13.6] },
-            { shape: 'box', color: 0xe2cfa8, pos: [11, 9, 2], size: [13, 18, 12] }
-          ] }),
-        prop({ id: 'beach-palm', placement: 'shore', desktop: 18, mobile: 11, radius: 4, inland: [20, 44], scale: [0.85, 1.3],
-          parts: [
-            { shape: 'cylinder', color: 0x8a6238, pos: [0.4, 4.6, 0], size: [0.8, 9.6, 0.8], rot: [0, 0, -0.12] },
-            { shape: 'sphere', color: 0x2f8a46, pos: [1.2, 9.8, 0], size: [6.8, 2.4, 6.8] }
-          ] }),
-        prop({ id: 'beach-umbrella', placement: 'shore', desktop: 14, mobile: 9, radius: 2, inland: [12, 19], scale: [0.9, 1.2],
-          parts: [
-            { shape: 'cylinder', color: 0xfff6e6, pos: [0, 1.6, 0], size: [0.18, 3.4, 0.18] },
-            { shape: 'cone', color: 0xff6a4a, pos: [0, 3.5, 0], size: [4.4, 1.2, 4.4], segments: 8 }
-          ] }),
-        prop({ id: 'diamond-head', placement: 'shore', end: true, desktop: 1, mobile: 1, radius: 150, inland: [265, 265], scale: [1, 1],
-          parts: [
-            { shape: 'ico', color: 0x9a7f55, pos: [0, 10, 0], size: [330, 190, 230] },
-            { shape: 'ico', color: 0x6f8a4c, pos: [-70, 4, 40], size: [220, 110, 170] }
-          ] }),
-        prop({ id: 'surf-arch', placement: 'over', desktop: 2, mobile: 2, radius: 24, clearHalf: 18, at: [0.36, 0.7], scale: [1, 1],
-          parts: [
-            { shape: 'arch', color: 0xff6a4a, pos: [0, 0, 0], size: [21, 17, 5] },
-            { shape: 'arch', color: 0xffd65a, pos: [0, 0, 0], size: [23.5, 19.5, 3] },
-            { shape: 'box', color: 0xfffaf0, pos: [0, 21.5, 0], size: [17, 3.4, 2.4] },
-            { shape: 'sphere', color: 0x2fc3c9, pos: [0, 25.6, 0], size: [3.4, 6.6, 1.2] }
-          ] }),
-        prop({ id: 'catamaran', placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 7, offset: [40, 78], scale: [0.9, 1.25], sink: 0.1,
-          parts: [
-            { shape: 'box', color: 0xffffff, pos: [-2.4, 0.5, 0], size: [1.2, 1.2, 11] },
-            { shape: 'box', color: 0xffffff, pos: [2.4, 0.5, 0], size: [1.2, 1.2, 11] },
-            { shape: 'box', color: 0xd9b26a, pos: [0, 1.2, -0.6], size: [5.6, 0.3, 6] },
-            { shape: 'cylinder', color: 0xe8e8e8, pos: [0, 7.4, 0.8], size: [0.28, 13, 0.28] },
-            { shape: 'cone', color: 0xff5f4a, pos: [0, 7.4, -1.8], size: [0.5, 11, 5.4], segments: 4 }
-          ] })
-      ])
-    }),
-    qixingtan: Object.freeze({
-      id: 'qixingtan',
-      label: 'Qixingtan Bay',
-      props: Object.freeze([
-        prop({ id: 'coast-range', placement: 'shore', desktop: 11, mobile: 7, radius: 90, inland: [400, 560], scale: [0.8, 1.35],
-          parts: [
-            { shape: 'cone', color: 0x3f6248, pos: [0, 80, 0], size: [250, 210, 250], segments: 7 },
-            { shape: 'cone', color: 0x5d7f62, pos: [60, 50, 40], size: [170, 140, 170], segments: 6 },
-            { shape: 'sphere', color: 0xf4f8fa, opacity: 0.5, pos: [0, 118, 0], size: [170, 16, 150] }
-          ] }),
-        prop({ id: 'tetrapods', placement: 'shore', desktop: 20, mobile: 11, radius: 5, inland: [4, 12], scale: [0.8, 1.4],
-          parts: [
-            { shape: 'ico', color: 0x9aa2a4, pos: [0, 1.6, 0], size: [7, 5, 6] },
-            { shape: 'ico', color: 0x7f888b, pos: [4.4, 0.9, 2], size: [5, 4, 5] }
-          ] }),
-        prop({ id: 'shore-pine', placement: 'shore', desktop: 22, mobile: 12, radius: 4, inland: [36, 74], scale: [0.8, 1.4],
-          parts: [
-            { shape: 'cylinder', color: 0x5a4632, pos: [0, 3, 0], size: [0.8, 7, 0.8] },
-            { shape: 'cone', color: 0x2c5f3c, pos: [0, 9, 0], size: [6, 11, 6], segments: 7 }
-          ] }),
-        prop({ id: 'bay-lighthouse', placement: 'shore', end: true, desktop: 1, mobile: 1, radius: 7, inland: [26, 26], scale: [1.35, 1.35],
-          parts: [
-            { shape: 'cylinder', color: 0xf5f1e8, pos: [0, 11, 0], size: [4.4, 24, 4.4] },
-            { shape: 'cylinder', color: 0x2f5f9a, pos: [0, 15, 0], size: [4.6, 3.6, 4.6] },
-            { shape: 'sphere', color: 0xfff1b0, emissive: 0xffd34a, emissiveIntensity: 2.6, pos: [0, 24.4, 0], size: [3, 3, 3], animate: 'pulse' }
-          ] }),
-        prop({ id: 'harbour-gate', placement: 'over', desktop: 2, mobile: 2, radius: 24, clearHalf: 18, at: [0.3, 0.8], scale: [1, 1],
-          parts: [
-            { shape: 'arch', color: 0x2f5f9a, pos: [0, 0, 0], size: [21.5, 18, 5] },
-            { shape: 'box', color: 0xf5f1e8, pos: [0, 22.6, 0], size: [20, 3.6, 2.6] },
-            { shape: 'box', color: 0xd8483a, pos: [0, 25.4, 0], size: [25, 1.4, 4.4] },
-            { shape: 'sphere', color: 0xff7a3a, emissive: 0xff5a1a, emissiveIntensity: 1.6, pos: [0, 19.2, 0], size: [2.6, 3.4, 2.6], animate: 'pulse' }
-          ] }),
-        prop({ id: 'fishing-boat', placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 8, offset: [42, 84], scale: [0.9, 1.25], sink: 0.2,
-          parts: [
-            { shape: 'box', color: 0x2f6fae, pos: [0, 1, 0], size: [4.4, 2.4, 13] },
-            { shape: 'box', color: 0xf5f5f0, pos: [0, 3.4, -2.4], size: [3.2, 2.8, 4] },
-            { shape: 'cylinder', color: 0xd8d8d0, pos: [0, 6.6, 0.6], size: [0.24, 6, 0.24] },
-            { shape: 'sphere', color: 0xfff6c8, emissive: 0xffe27a, emissiveIntensity: 1.8, pos: [0, 5.4, 3.4], size: [1, 1, 1], animate: 'blink' }
-          ] })
-      ])
-    }),
+    waikiki: theme('waikiki', 'Waikīkī Shore', 0xd6ecf4, 0.06, [
+      prop('hotel-tower', 'hotel-tower', 'solid', { placement: 'shore', desktop: 26, mobile: 15, radius: 17, inland: [62, 190], scale: [0.75, 1.3], variants: 3 }),
+      prop('koolau-range', 'harbor-hills', 'solid', { placement: 'shore', desktop: 7, mobile: 5, radius: 90, inland: [430, 560], scale: [1.3, 1.9] }),
+      prop('beach-palm', 'beach-palm', 'solid', { placement: 'shore', desktop: 30, mobile: 16, radius: 4, inland: [20, 44], scale: [0.85, 1.3], lod: 0.8 }),
+      prop('beach-umbrella', 'beach-umbrella', 'solid', { placement: 'shore', desktop: 20, mobile: 12, radius: 3, inland: [12, 19], scale: [0.9, 1.2] }),
+      prop('diamond-head', 'diamond-head', 'solid', { placement: 'shore', end: true, desktop: 1, mobile: 1, radius: 150, inland: [265, 265], scale: [1, 1] }),
+      prop('surf-arch', 'surf-arch', 'solid', { placement: 'over', desktop: 2, mobile: 2, radius: 24, clearHalf: 18, at: [0.36, 0.7], scale: [1, 1] }),
+      prop('catamaran', 'catamaran', 'solid', { placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 7, offset: [40, 78], scale: [0.9, 1.25], sink: 0.1, float: true })
+    ]),
+    qixingtan: theme('qixingtan', 'Qixingtan Bay', 0xdcecf4, 0.05, [
+      prop('coast-range', 'coast-range', 'solid mist', { placement: 'shore', desktop: 11, mobile: 7, radius: 90, inland: [400, 560], scale: [0.8, 1.35] }),
+      prop('tetrapods', 'tetrapods', 'solid', { placement: 'shore', desktop: 24, mobile: 14, radius: 6, inland: [4, 12], scale: [0.9, 1.5] }),
+      prop('shore-pine', 'shore-pine', 'solid', { placement: 'shore', desktop: 34, mobile: 18, radius: 5, inland: [36, 90], scale: [0.8, 1.5], lod: 0.8 }),
+      prop('bay-lighthouse', 'bay-lighthouse', 'solid', { placement: 'shore', end: true, desktop: 1, mobile: 1, radius: 8, inland: [26, 26], scale: [1.35, 1.35] }),
+      prop('harbour-gate', 'harbour-gate', 'solid', { placement: 'over', desktop: 2, mobile: 2, radius: 24, clearHalf: 18, at: [0.3, 0.8], scale: [1, 1] }),
+      prop('fishing-boat', 'fishing-boat', 'solid', { placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 8, offset: [42, 84], scale: [0.9, 1.25], sink: 0.2, float: true })
+    ]),
     // The finale: stands, yachts and torches around a golden crown in rough water.
-    crown: Object.freeze({
-      id: 'crown',
-      label: 'Pacific Crown',
-      props: Object.freeze([
-        prop({ id: 'crown-monument', placement: 'center', desktop: 1, mobile: 1, radius: 30, scale: [0.7, 1.7],
-          parts: [
-            { shape: 'cylinder', color: 0x39424e, pos: [0, 1.4, 0], size: [50, 5, 50], segments: 10 },
-            { shape: 'cylinder', color: 0xffc83a, emissive: 0x8a5200, emissiveIntensity: 0.9, pos: [0, 9, 0], size: [34, 11, 34], segments: 10 },
-            { shape: 'cone', color: 0xffd65a, emissive: 0x9a5c00, emissiveIntensity: 1, pos: [0, 24, 0], size: [15, 30, 15], segments: 5 },
-            { shape: 'cone', color: 0xffd65a, emissive: 0x9a5c00, emissiveIntensity: 1, pos: [12, 21, 6], size: [9, 20, 9], segments: 5 },
-            { shape: 'cone', color: 0xffd65a, emissive: 0x9a5c00, emissiveIntensity: 1, pos: [-12, 21, 6], size: [9, 20, 9], segments: 5 },
-            { shape: 'cone', color: 0xffd65a, emissive: 0x9a5c00, emissiveIntensity: 1, pos: [0, 21, -13], size: [9, 20, 9], segments: 5 },
-            { shape: 'sphere', color: 0xd7f3ff, emissive: 0x66c8ff, emissiveIntensity: 2.4, pos: [0, 41, 0], size: [5, 5, 5], animate: 'pulse' }
-          ] }),
-        prop({ id: 'grandstand', placement: 'side', desktop: 8, mobile: 5, radius: 14, offset: [42, 60], scale: [0.9, 1.1], facesCourse: true, sink: 0.3,
-          parts: [
-            { shape: 'box', color: 0x4a5563, pos: [0, 0.8, 0], size: [26, 2.6, 13] },
-            { shape: 'box', color: 0x7b4bd0, pos: [0, 3, 2.4], size: [24, 2.2, 4] },
-            { shape: 'box', color: 0xffc83a, pos: [0, 5, -0.8], size: [24, 2.4, 4] },
-            { shape: 'box', color: 0xe8edf4, pos: [0, 7.2, -4], size: [24, 2.6, 4] },
-            { shape: 'box', color: 0x2a3140, pos: [0, 12.4, -3], size: [26, 0.8, 10] }
-          ] }),
-        prop({ id: 'torch-buoy', placement: 'side', desktop: 12, mobile: 8, radius: 2.4, offset: [28, 36], scale: [0.9, 1.2],
-          parts: [
-            { shape: 'cylinder', color: 0x2d3440, pos: [0, 3, 0], size: [1.8, 7, 1.8] },
-            { shape: 'sphere', color: 0xffa040, emissive: 0xff7a18, emissiveIntensity: 2.6, pos: [0, 7.4, 0], size: [2.6, 3.6, 2.6], animate: 'pulse' }
-          ] }),
-        prop({ id: 'yacht', placement: 'side', desktop: 5, mobile: 3, radius: 12, offset: [58, 92], scale: [0.9, 1.3], sink: 0.2,
-          parts: [
-            { shape: 'box', color: 0xf7f9fc, pos: [0, 1.6, 0], size: [6.4, 3.8, 22] },
-            { shape: 'box', color: 0x24303f, pos: [0, 4.6, -1.6], size: [5.2, 2.4, 11] },
-            { shape: 'box', color: 0xf7f9fc, pos: [0, 6.6, -2.6], size: [4.4, 1.8, 6.6] }
-          ] }),
-        prop({ id: 'storm-stack', placement: 'far', desktop: 9, mobile: 5, radius: 24, farOffset: [70, 130], scale: [0.8, 1.5],
-          parts: [
-            { shape: 'cone', color: 0x2c3a48, pos: [0, 24, 0], size: [46, 58, 40], segments: 6 },
-            { shape: 'cone', color: 0x3c4c5c, pos: [18, 14, 8], size: [28, 34, 26], segments: 5 }
-          ] })
-      ])
-    })
+    crown: theme('crown', 'Pacific Crown', 0xb8c8e8, 0.7, [
+      prop('crown-monument', 'crown-monument', 'solid mist', { placement: 'center', desktop: 1, mobile: 1, radius: 30, scale: [0.7, 1.7] }),
+      prop('grandstand', 'grandstand', 'solid', { placement: 'side', desktop: 8, mobile: 5, radius: 15, offset: [43, 60], scale: [0.9, 1.1], facesCourse: true, sink: 0.3, lod: 0.8, float: true }),
+      prop('torch-buoy', 'torch-buoy', 'solid mist', { placement: 'side', desktop: 12, mobile: 8, radius: 2.4, offset: [28, 36], scale: [0.9, 1.2], float: true }),
+      prop('yacht', 'yacht', 'solid', { placement: 'side', desktop: 5, mobile: 3, radius: 12, offset: [58, 92], scale: [0.9, 1.3], sink: 0.2, float: true }),
+      prop('storm-stack', 'storm-stack', 'solid mist', { placement: 'far', desktop: 11, mobile: 6, radius: 26, farOffset: [70, 130], scale: [0.8, 1.7] })
+    ])
   });
 
   function finite(value, fallback) {
@@ -509,7 +289,8 @@
         const x = at.x + at.fz * side * offset, z = at.z - at.fx * side * offset;
         const courseDistance = minDistanceToCourse(x, z, course);
         if (courseDistance < radius + cfg.minClearance + 30) continue;
-        out.push({ x, z, yaw: hash01(i + 41, salt) * Math.PI * 2, scale, radius, courseDistance, segment: -1, side });
+        const yaw = spec.facesCourse ? Math.atan2(-at.fz * side, at.fx * side) : hash01(i + 41, salt) * Math.PI * 2;
+        out.push({ x, z, yaw, scale, radius, courseDistance, segment: -1, side });
         break;
       }
     }
@@ -529,7 +310,8 @@
       const x = c.x + Math.sin(angle) * distance, z = c.z + Math.cos(angle) * distance;
       const courseDistance = minDistanceToCourse(x, z, course);
       if (courseDistance < spec.radius * scale + cfg.minClearance) continue;
-      out.push({ x, z, yaw: hash01(i + 41, salt) * Math.PI * 2, scale, radius: spec.radius * scale, courseDistance, segment: -1, side: 0 });
+      const yaw = spec.facesCourse ? Math.atan2(c.x - x, c.z - z) : hash01(i + 41, salt) * Math.PI * 2;
+      out.push({ x, z, yaw, scale, radius: spec.radius * scale, courseDistance, segment: -1, side: 0 });
     }
     return out;
   }
@@ -563,7 +345,7 @@
     for (const spec of theme.props) {
       const count = mobile ? spec.mobile : spec.desktop;
       parts += spec.parts.length;
-      instances += count * spec.parts.length;
+      instances += count * spec.parts.length / spec.variants;
     }
     return { props: theme.props.length, parts, instances };
   }

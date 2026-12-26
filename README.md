@@ -46,7 +46,7 @@ One tour, nine tracks. Three are open at the start, each first finish opens one 
 | Volcano Isle Loop | 2 laps | 965 m per lap |
 | Pacific Crown Final | 3 laps, rough sea | 1070 m per lap |
 
-Coast routes are fitted to the loaded OpenStreetMap coastline. Scenery is visual-only and built from Three.js primitives. Rules, old-save handling and how to add a track: `docs/TOUR_TRACKS.md`.
+Coast routes are fitted to the loaded OpenStreetMap coastline. Scenery is visual-only and generated in code (`docs/SCENERY.md`). Rules, old-save handling and how to add a track: `docs/TOUR_TRACKS.md`.
 
 ## Major V0.11 Systems
 
