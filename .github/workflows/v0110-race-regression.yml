@@ -52,6 +52,10 @@ jobs:
           node --check src/game/race-course.js
           node --check src/game/progression-core.js
           node --check src/game/progression-runtime.js
+          node --check src/game/conditions-core.js
+          node --check src/ui/conditions-runtime.js
+          node --check src/rendering/weather-runtime.js
+          node --check src/audio/weather-audio.js
           node --check src/game/ghost-core.js
           node --check src/game/ghost-runtime.js
           node --check src/game/cosmetics-core.js
