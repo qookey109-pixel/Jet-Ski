@@ -22,6 +22,7 @@
     'swimRing.graphics.v0114',
     'swimRing.audio.v0117',
     'swimRing.roster.v01116',
+    'swimRing.conditions.v1',
     'swimRing.googleMaps3d.enabled',
     'swimRing.googleMaps3d.verticalOffsetM'
   ]);

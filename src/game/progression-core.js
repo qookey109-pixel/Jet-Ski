@@ -378,7 +378,8 @@
 
     const elapsedMs = Math.max(1, finite(r.elapsedMs, Infinity));
     const previousBest = p.bestTimes[event.id];
-    const newBest = Number.isFinite(elapsedMs) && (!previousBest || elapsedMs < previousBest);
+    // recordEligible is false when the player changed the wave size: stars count, the time does not.
+    const newBest = r.recordEligible !== false && Number.isFinite(elapsedMs) && (!previousBest || elapsedMs < previousBest);
     if (newBest) {
       p.bestTimes[event.id] = elapsedMs;
       p.bestRoutes[event.id] = event.routeKey;

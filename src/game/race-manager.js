@@ -166,11 +166,17 @@
     for (const button of seaButtonsLocal) button.disabled = Boolean(locked);
   }
 
+  // The player may choose the wave size (src/ui/conditions-runtime.js); otherwise the track's own.
+  function raceSeaState() {
+    const conditions = root.JETSKI_CONDITIONS;
+    return conditions ? conditions.seaStateFor(selectedEvent) : selectedEvent.seaState;
+  }
+
   function normalizeRaceConfig() {
     if (root.V097_WORLD_MODES && typeof root.V097_WORLD_MODES.setMode === 'function') {
       root.V097_WORLD_MODES.setMode(selectedEvent.worldMode);
     }
-    if (typeof selectSeaState === 'function') selectSeaState(selectedEvent.seaState);
+    if (typeof selectSeaState === 'function') selectSeaState(raceSeaState());
     const hydro = root.JETSKI_PHYSICS && root.JETSKI_PHYSICS.hydroModel;
     if (hydro && typeof hydro.setMode === 'function') hydro.setMode('nine-point-plus');
     if (root.V01052_NATURAL_DISASTERS && typeof root.V01052_NATURAL_DISASTERS.clearEvents === 'function') {
@@ -318,6 +324,9 @@
   function beginPreparedRace(nowMs, preparedCourse) {
     stopPreparingTimer();
     course = preparedCourse;
+    course.seaState = raceSeaState();
+    // Best times and ghosts only compare runs in the waves the track was made with.
+    course.recordEligible = course.seaState === selectedEvent.seaState;
     // This course is already in the current floating-origin frame, whatever the origin did
     // while the world mode changed.
     const sync = root.JETSKI_RACE_ORIGIN_SYNC;
@@ -436,6 +445,8 @@
         eventId: selectedEvent.id,
         elapsedMs: raceState.elapsedMs,
         bestLapMs: raceState.bestLapMs,
+        seaState: course.seaState,
+        recordEligible: course.recordEligible !== false,
         finished: true
       }
     }));
