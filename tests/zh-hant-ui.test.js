@@ -16,7 +16,6 @@ const samples = new Map([
   ['RACING', '競速'],
   ['PACIFIC', '太平洋'],
   ['CROWN', '皇冠'],
-  ['🏁 Race', '🏁 比賽'],
   ['Start Race', '開始比賽'],
   ['Waikīkī Offshore Sprint', '威基基外海衝刺賽'],
   ['Rotate to Landscape', '請旋轉為橫向'],

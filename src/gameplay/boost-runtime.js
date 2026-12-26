@@ -64,6 +64,7 @@
   document.body.appendChild(overlay);
 
   const hud = document.createElement('div');
+  hud.className = 'jr-boost-meter';
   hud.setAttribute('aria-label', 'nitro energy');
   hud.style.cssText = [
     'position:fixed', 'left:50%', 'bottom:18px', 'z-index:28', 'transform:translateX(-50%)',
@@ -80,6 +81,7 @@
 
   const boostButton = document.createElement('button');
   boostButton.type = 'button';
+  boostButton.className = 'jr-boost-button';
   boostButton.textContent = 'BOOST';
   boostButton.setAttribute('aria-label', 'Boost / Nitro');
   boostButton.style.cssText = [

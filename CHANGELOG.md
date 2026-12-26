@@ -1,6 +1,7 @@
 # Changelog
 
 ## V0.11.16
+- Free Ride is clean: the read-outs and 24 development buttons are gone from the screen (kept behind `?dev=1`). It now shows speed, Boost, the driving buttons and one 選項 button, whose panel holds the place, wave size, weather, two one-off giant waves and the way back to the menu. Its wave size is stored apart from the race setting.
 - Wave size and weather are the player's choice again: 海浪與天氣 in the menu, the pause screen and Free Ride offers five wave sizes (track default, 平靜, 一般, 洶湧, 狂浪) and six kinds of weather (clear, rain, downpour, thunder, snow, blizzard) with rain, wind and thunder sound. Weather is picture and sound only. Best times and ghosts only count in a track's own waves; stars and unlocks always count. Lightning is one soft flash at least 7 s apart and can be switched off. See `docs/WAVES_AND_WEATHER.md`.
 - Restarting a race in the middle of a turn no longer leaves the craft turning through the countdown (it could face up to 73 degrees off the first gate).
 - Launch surge: all four craft now pull hard off the line (Wave Dart 0 to 60 km/h in 2.2 s instead of 12.7 s, 83 km/h after 6 s instead of 30) and launch the same at every frame rate; top speed, steering, braking and Boost are unchanged. Rivals launch harder and chase, and none starts in the player's lane any more. Saved best times and ghosts stay. See `docs/V01116_LAUNCH_SURGE.md`.

@@ -17,6 +17,14 @@
     freeze({ id: 'rough', name: '洶湧' }),
     freeze({ id: 'storm', name: '狂浪' })
   ]);
+  // Free Ride keeps its own size, so trying a storm there never touches race records.
+  const FREE_WAVES = freeze(WAVES.filter(item => item.id !== 'track').map(item => item.id));
+  const PLACES = freeze([
+    freeze({ id: 'open-sea', name: '外海', icon: '🌊' }),
+    freeze({ id: 'taiwan-coast', name: '七星潭', icon: '⛰️' }),
+    freeze({ id: 'hawaii-coast', name: '威基基', icon: '🌺' }),
+    freeze({ id: 'sun-moon-lake', name: '日月潭', icon: '🏞️' })
+  ]);
   const SEA_NAMES = freeze({ gentle: '平靜', calm: '小浪', normal: '一般', rough: '洶湧', storm: '狂浪' });
 
   // sky: how far (0-1) and towards which colours the track's own look is pulled, so a storm on
@@ -73,6 +81,7 @@
     const src = input && typeof input === 'object' ? input : {};
     return {
       waves: has(WAVE_BY_ID, src.waves) ? src.waves : 'track',
+      freeWaves: FREE_WAVES.includes(src.freeWaves) ? src.freeWaves : 'normal',
       weather: has(WEATHER_BY_ID, src.weather) ? src.weather : 'clear',
       flash: typeof src.flash === 'boolean' ? src.flash : flashDefault !== false
     };
@@ -136,7 +145,7 @@
   }
 
   const api = {
-    VERSION, STORAGE_KEY, WAVES, WEATHERS, WAVE_BY_ID, WEATHER_BY_ID, SEA_NAMES, MIN_FOG_FAR_M, MAX_DROPS,
+    VERSION, STORAGE_KEY, WAVES, FREE_WAVES, PLACES, WEATHERS, WAVE_BY_ID, WEATHER_BY_ID, SEA_NAMES, MIN_FOG_FAR_M, MAX_DROPS,
     STRIKE_GAP_S, FLASH_PEAK, sanitize, seaStateFor, countsForRecord, mixHex, weatherProfile, dropCount, flashLevel
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

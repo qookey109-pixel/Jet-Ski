@@ -20,9 +20,9 @@
     .jr-onboarding-actions{display:flex;gap:10px;flex-wrap:wrap}
 
     /* ---- race HUD ---- */
-    body.v01114-race-focus .hud>div:nth-child(2){display:flex;align-items:baseline;gap:5px;font-size:11px;font-weight:800;color:#dff7ff}
-    body.v01114-race-focus .hud{padding:5px 13px 6px;border-radius:14px}
-    body.v01114-race-focus #speed{display:inline-block;min-width:1.7em;text-align:right;font-size:30px;font-weight:1000;line-height:1;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+    body:is(.v01114-race-focus,:not(.dev-tools)) .hud>div:nth-child(2){display:flex;align-items:baseline;gap:5px;font-size:11px;font-weight:800;color:#dff7ff}
+    body:is(.v01114-race-focus,:not(.dev-tools)) .hud{padding:5px 13px 6px;border-radius:14px}
+    body:is(.v01114-race-focus,:not(.dev-tools)) #speed{display:inline-block;min-width:1.7em;text-align:right;font-size:30px;font-weight:1000;line-height:1;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.45)}
     body.v01114-ux .jr-hud .jr-hud-item{flex-direction:column;align-items:center;gap:1px;min-width:42px}
     body.v01114-ux .jr-hud .jr-hud-label,body.v01114-compact-landscape .jr-hud .jr-hud-label{display:block;font-size:10px;letter-spacing:.06em;line-height:1.2;opacity:.86}
     body.v01114-ux .jr-hud .jr-hud-value{line-height:1.15}
