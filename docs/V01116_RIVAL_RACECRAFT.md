@@ -66,6 +66,8 @@ Boost, mass, buoyancy, jumping and collision are the same for all four. The sele
 
 ## Changed since
 
+Gates became arches that have to be ridden through (`docs/V01116_GATE_ARCHES.md`). Rivals follow that rule and aim between the feet of each arch.
+
 The launch surge (`docs/V01116_LAUNCH_SURGE.md`) gave every craft, Wave Dart included, a much stronger start and made it the same at every frame rate. The rivals launch harder too and dig in when the player gets away. The times in the table above are from before that change and from the older routes; newer ones are in the launch document.
 
 ## Tests

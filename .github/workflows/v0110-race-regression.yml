@@ -70,6 +70,7 @@ jobs:
           node --check src/ui/save-recovery-core.js
           node --check src/ui/save-recovery-runtime.js
           node --check src/ui/release-marker-runtime.js
+          node --check src/ui/gate-guide-runtime.js
           node --check src/ui/hands-on-acceptance.js
           node --check src/game/race-manager.js
           node --check src/ai/race-ai-core.js
@@ -118,6 +119,7 @@ jobs:
           node --check scripts/asset-discovery-pack.js
           node --check scripts/asset-intake-pack.js
           node --check scripts/asset-download-preview.js
+          node --check scripts/qa-gates.js
           node --check scripts/browser-release-qa.js
           node --check scripts/hands-on-acceptance-qa.js
           node --check scripts/tropical-arcade-qa.js
