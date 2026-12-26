@@ -43,6 +43,7 @@
     let cachedHs = NaN;
     let cachedTp = NaN;
     let cachedDirection = NaN;
+    let cachedScale = NaN;
     let crestFactor = 1;
     let prepareCount = 0;
     let sampleCount = 0;
@@ -52,12 +53,15 @@
       const hs = Number.isFinite(sea.significantWaveHeight) ? sea.significantWaveHeight : 0.85;
       const tp = Number.isFinite(sea.peakPeriod) ? sea.peakPeriod : 6.2;
       const directionDeg = Number(sea.meanDirectionDeg) || 0;
+      const swellScale = Number.isFinite(sea.swellScale) ? sea.swellScale : 1;
 
-      if (t === cachedT && hs === cachedHs && tp === cachedTp && directionDeg === cachedDirection) return;
+      if (t === cachedT && hs === cachedHs && tp === cachedTp && directionDeg === cachedDirection
+          && swellScale === cachedScale) return;
       cachedT = t;
       cachedHs = hs;
       cachedTp = tp;
       cachedDirection = directionDeg;
+      cachedScale = swellScale;
       prepareCount += 1;
 
       const rough = clamp(hs / 2.2, 0.04, 1.0);
@@ -66,7 +70,7 @@
       const baseX = Math.sin(directionRad);
       const baseZ = Math.cos(directionRad);
       const lambda0 = clamp((G * tp * tp / (2 * PI)) * 1.65, 50, 230);
-      const visualAmp = Math.max(3.60, Math.min(10.50, hs * 4.60 + 2.40));
+      const visualAmp = Math.max(3.60, Math.min(10.50, hs * 4.60 + 2.40)) * swellScale;
       const visualTime = t * 0.52;
 
       for (let i = 0; i < COMPONENTS.length; i++) {

@@ -47,7 +47,7 @@
     if (!style) return 1;
     const turn = clamp(Math.abs(finite(headingError, 0)) / (Math.PI / 2), 0, 1);
     return clamp(1 + style.straightGain * (1 - turn) -
-      style.cornerLoss * turn - (seaState === 'rough' ? style.roughLoss : 0), 0.75, 1.035);
+      style.cornerLoss * turn - (seaState === 'rough' || seaState === 'storm' ? style.roughLoss : 0), 0.75, 1.035);
   }
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
