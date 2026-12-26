@@ -299,3 +299,43 @@ body[data-v01114-phase="menu"] .jr-screen[data-jr-screen="menu"] .jr-btn.primary
   font: 600 13px/1.35 system-ui, sans-serif; pointer-events: none;
 }
 .jet-lake-map-status[hidden] { display: none; }
+
+/* Development controls and read-outs: only with ?dev=1 in the address. */
+body:not(.dev-tools) > :is(.physics-controls, .world-controls, .sea-controls, .help, .v01114-dev-overlay),
+body:not(.dev-tools) > .hud > div:not(:nth-child(2)) { display: none !important; }
+
+/* Free Ride: speed, one options button, a short key hint. */
+.jr-free-options {
+  position: fixed;
+  z-index: 27;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 999px;
+  background: rgba(3,24,40,.62);
+  color: #fff;
+  font: 850 15px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.jr-free-options:focus-visible { outline: 3px solid #8ff3ff; outline-offset: 2px; }
+.jr-free-hint {
+  position: fixed;
+  z-index: 24;
+  left: 50%;
+  bottom: 74px;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(3,24,40,.62);
+  font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+body[data-v01114-phase="free-ride"] .jr-free-hint.show { opacity: 1; }
+body.cnd-open > :is(.jr-free-options, .jr-free-hint, .mobile-controls, .jr-boost-button, .jr-boost-meter) { visibility: hidden; }
+@media (hover: none), (pointer: coarse) { .jr-free-hint { display: none; } }
+@media (max-height: 480px) { .jr-free-options { min-height: 44px; } }

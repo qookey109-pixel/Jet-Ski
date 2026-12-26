@@ -253,7 +253,6 @@
   panel.setAttribute('aria-label', 'Rider and craft select');
   panel.innerHTML = `
     <div class="rcs-card">
-      <div class="rcs-kicker">RIDER &amp; CRAFT</div>
       <h2 class="rcs-title">CHOOSE YOUR RIDE</h2>
       <div class="rcs-label">RIDER</div>
       <div class="rcs-grid" data-roster-riders></div>
@@ -319,8 +318,6 @@
     const event = Manager.selectedEvent;
     summary.innerHTML = '';
     const parts = [
-      ['RIDER', Core.RIDER_BY_ID[selection.riderId].name],
-      ['CRAFT', Core.CRAFT_BY_ID[selection.craftId].name],
       ['TRACK', event && event.name ? event.name : '']
     ];
     parts.forEach(([label, value], i) => {
@@ -378,25 +375,12 @@
     open();
   }, true);
 
-  function installMenuButton() {
-    const target = document.querySelector('[data-jr-screen="menu"] .jr-actions');
-    if (!target || target.querySelector('[data-roster-open]')) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'jr-btn';
-    button.dataset.rosterOpen = '1';
-    button.textContent = 'Rider & Craft';
-    button.addEventListener('click', open);
-    target.appendChild(button);
-  }
-
   // Garage livery changes repaint craft parts to the new accent.
   document.addEventListener('click', event => {
     const card = event.target && event.target.closest ? event.target.closest('.jr-livery-card') : null;
     if (card) setTimeout(() => { syncPartColors(); if (panel.classList.contains('show')) render(); }, 0);
   });
 
-  installMenuButton();
   applyRider(selection.riderId);
   applyCraft(selection.craftId);
   applyHandling(selection.craftId);

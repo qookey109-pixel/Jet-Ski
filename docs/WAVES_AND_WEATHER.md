@@ -1,7 +1,7 @@
 # Waves and weather
 
-The player picks both in one panel (海浪與天氣), opened from the menu, the pause screen and the sea
-buttons of Free Ride. The choice is stored in `swimRing.conditions.v1` and is part of Save Data.
+The player picks both in one panel (海浪與天氣), opened from the menu, the pause screen and the
+選項 button of Free Ride. The choice is stored in `swimRing.conditions.v1` and is part of Save Data.
 
 | File | Does |
 | --- | --- |
@@ -17,6 +17,14 @@ the shader and in both gameplay samplers, so craft and rivals ride what is drawn
 steep (more jumps than `normal`), so it is not offered as the calm choice; tracks that use it are unchanged.
 
 A race keeps the waves it started with. A new choice from the pause screen applies on the next start.
+
+## Free Ride
+On screen: speed, Boost, the driving buttons and 選項 (Esc). The same panel then also holds the place
+(外海, 七星潭, 威基基, 日月潭), the one-off giant waves (瘋狗浪, 海嘯) and the way back to the menu. Free Ride
+stores its own wave size (`freeWaves`), so trying a storm there never affects race records.
+
+Development controls (physics models, disaster and capture tools, 3D map, read-outs, number keys) only
+show with `?dev=1` in the address.
 
 ## Records
 Waves change lap times, so a best time or ghost is only stored, shown and compared in the track's own

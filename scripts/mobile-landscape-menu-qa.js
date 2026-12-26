@@ -53,7 +53,10 @@ async function main() {
       const selectors = {
         start: '[data-jr-screen="menu"] [data-jr-action="start"]',
         free: '[data-jr-screen="menu"] [data-jr-action="free"]',
-        more: '[data-jr-screen="menu"] .v01114-more-toggle'
+        weather: '[data-jr-screen="menu"] [data-conditions-open]',
+        settings: '[data-jr-screen="menu"] [data-quality-open]',
+        howTo: '[data-jr-screen="menu"] [data-onboarding-open]',
+        ghost: '[data-jr-screen="menu"] [data-status-open="ghost"]'
       };
       const actions = {};
       for (const [name, selector] of Object.entries(selectors)) {
@@ -95,7 +98,7 @@ async function main() {
 
     assert(metrics.card, 'Menu card is missing');
     assert(metrics.card.scrollTop === 0, `Menu card was already scrolled: ${metrics.card.scrollTop}`);
-    for (const name of ['start', 'free', 'more']) {
+    for (const name of ['start', 'free', 'weather', 'settings', 'howTo', 'ghost']) {
       const action = metrics.actions[name];
       assert(action, `${name} action is missing`);
       assert(action.display !== 'none' && action.visibility !== 'hidden' && Number(action.opacity) > 0,
@@ -107,12 +110,43 @@ async function main() {
     receipt.screenshot = 'webkit-mobile-landscape-menu-first-fold.png';
     await page.screenshot({ path: path.join(OUT, receipt.screenshot), fullPage: false });
 
-    // Waves and weather: reachable from the first fold, fits the phone, and reaches the race.
-    await page.locator('[data-conditions-open="menu"]').tap();
-    const outside = await page.evaluate(() => [...document.querySelectorAll('.cnd-card button')].filter(node => {
+    const panelButtonsOff = () => page.evaluate(() => [...document.querySelectorAll('.cnd-card button')].filter(node => {
+      if (!node.offsetParent) return false;
       const rect = node.getBoundingClientRect();
       return rect.height < 40 || rect.top < 0 || rect.left < 0 || rect.right > innerWidth || rect.bottom > innerHeight;
     }).map(node => node.textContent));
+
+    // Free Ride: no development controls, one options button, place + waves + weather in one panel.
+    await page.locator('[data-jr-screen="menu"] [data-jr-action="free"]').tap();
+    await page.waitForFunction(() => document.body.dataset.v01114Phase === 'free-ride');
+    receipt.freeRide = await page.evaluate(() => ({
+      devControls: ['.physics-controls', '.world-controls', '.sea-controls', '.help', '.v01114-dev-overlay']
+        .filter(selector => [...document.querySelectorAll(selector)].some(node => node.offsetParent || node.getClientRects().length)),
+      hudRows: [...document.querySelectorAll('.hud > div')].filter(node => node.getClientRects().length).map(node => node.textContent.trim())
+    }));
+    assert(receipt.freeRide.devControls.length === 0, `Free Ride shows development controls: ${receipt.freeRide.devControls}`);
+    assert(receipt.freeRide.hudRows.length === 1, `Free Ride HUD should only show speed: ${receipt.freeRide.hudRows}`);
+    await page.screenshot({ path: path.join(OUT, 'webkit-mobile-landscape-free-ride.png'), fullPage: false });
+    await page.locator('.jr-free-options').tap();
+    const freeOutside = await panelButtonsOff();
+    assert(freeOutside.length === 0, `Free Ride options off screen or too small: ${freeOutside}`);
+    await page.locator('[data-cnd-place="hawaii-coast"]').tap();
+    await page.locator('[data-cnd-wave="rough"]').tap();
+    await page.locator('[data-cnd-weather-id="snow"]').tap();
+    await page.screenshot({ path: path.join(OUT, 'webkit-mobile-landscape-free-ride-options.png'), fullPage: false });
+    await page.locator('[data-cnd-ride]').tap();
+    await page.waitForFunction(() => window.JETSKI_WEATHER.state.drops > 0 && activeSeaKey === 'rough' &&
+      window.V097_WORLD_MODES.mode === 'hawaii-coast', null, { timeout: 30000 });
+    assert(await page.evaluate(() => window.JETSKI_CONDITIONS.preferences.waves === 'track'),
+      'Waves chosen in Free Ride must not change the race setting');
+    await page.locator('.jr-free-options').tap();
+    await page.locator('[data-cnd-place="open-sea"]').tap();
+    await page.locator('[data-cnd-menu]').tap();
+    await page.waitForFunction(() => document.body.dataset.v01114Phase === 'menu');
+
+    // Waves and weather: reachable from the first fold, fits the phone, and reaches the race.
+    await page.locator('[data-conditions-open="menu"]').tap();
+    const outside = await panelButtonsOff();
     assert(outside.length === 0, `Waves and weather choices off screen or too small: ${outside}`);
     await page.locator('[data-cnd-wave="storm"]').tap();
     await page.locator('[data-cnd-weather-id="thunder"]').tap();

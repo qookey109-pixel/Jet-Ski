@@ -165,11 +165,6 @@
     camera.lookAt(target);
   };
 
-  const hint = document.querySelector('[data-jr-controls]');
-  if (hint) {
-    hint.insertAdjacentHTML('beforeend', '<br><strong>Mouse / Touch Drag</strong> Camera · <strong>Wheel</strong> Zoom · <strong>Gamepad</strong> Left Stick move / Right Stick camera / A Boost / Start Pause');
-  }
-
   const versionNode = document.querySelector('#version');
   if (versionNode) versionNode.textContent = VERSION;
   document.title = `Swim Ring Racing ${VERSION}`;

@@ -26,6 +26,7 @@
       .jr-hud.show{display:flex}
       .jr-ui .jr-btn.jr-touch-pause{display:none;position:fixed;z-index:29;top:calc(6px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));min-width:48px;min-height:44px;padding:0 9px;background:#102c40;touch-action:manipulation}
       @media (any-pointer:coarse){.jr-ui .jr-btn.jr-touch-pause:not([hidden]){display:inline-flex;align-items:center;justify-content:center}}
+      .jr-hud-item[hidden]{display:none!important}
       .jr-hud-item{display:flex;gap:7px;align-items:baseline;white-space:nowrap}
       .jr-hud-label{font-size:9px;opacity:.55;font-weight:900;letter-spacing:.18em}
       .jr-hud-value{font-size:14px;font-weight:950}
@@ -39,8 +40,6 @@
       .jr-stat{padding:13px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
       .jr-stat small{display:block;font-size:9px;letter-spacing:.15em;opacity:.55;font-weight:900;margin-bottom:5px}
       .jr-stat strong{font-size:18px}
-      .jr-controls{display:none;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;line-height:1.8;opacity:.82}
-      .jr-controls.show{display:block}
       .jr-ui[data-race-format="sprint"] .jr-loop-only{display:none}
       @media(max-width:720px){.jr-card{padding:24px 20px 20px}.jr-hud{top:8px;gap:9px;padding:7px 10px}.jr-hud-label{display:none}.jr-hud-value{font-size:12px}.jr-result-grid{grid-template-columns:1fr 1fr}.jr-screen{align-items:flex-start;padding-top:8vh;overflow:auto}}
     `;
@@ -51,21 +50,16 @@
     uiRoot.innerHTML = `
       <div class="jr-screen show" data-jr-screen="menu">
         <div class="jr-card">
-          <div class="jr-kicker">V0.11.16 · Open Sea Circuit</div>
-          <h1 class="jr-title">JET SKI<br>RACING</h1>
-          <div class="jr-sub">Pass every gate in order. Read the water, carry momentum, and keep the craft planted through rough sections.</div>
+          <div class="jr-kicker">Open Sea Circuit</div>
+          <h1 class="jr-title">JET SKI RACING</h1>
+          <div class="jr-sub"></div>
           <div class="jr-actions">
             <button class="jr-btn primary" data-jr-action="start">Start Race</button>
             <button class="jr-btn" data-jr-action="free">Free Ride</button>
-            <button class="jr-btn" data-jr-action="controls">Controls</button>
           </div>
           <div hidden class="jr-prepare-notice" data-jr-prepare-notice role="status">
             <p>Coast data is taking too long. Retry, or start the Open Sea Circuit without coast data.</p>
             <button class="jr-btn" data-jr-recovery-action="open-sea">Start Open Sea Circuit</button>
-          </div>
-          <div class="jr-controls" data-jr-controls>
-            <strong>W / ↑</strong> Gas · <strong>S / ↓</strong> Brake / Reverse · <strong>A D / ← →</strong> Steer · <strong>ESC</strong> Pause<br>
-            Ride through every glowing arch in order. If you miss one, ride back or press <strong>R</strong>. Open Sea / Normal / 9-Point+ is locked during an active race for a stable baseline.
           </div>
         </div>
       </div>
@@ -85,9 +79,7 @@
 
       <div class="jr-screen" data-jr-screen="pause">
         <div class="jr-card">
-          <div class="jr-kicker">Race Paused</div>
           <h2 class="jr-title" style="font-size:clamp(34px,6vw,58px)">PAUSED</h2>
-          <div class="jr-sub">The race clock and controls are held.</div>
           <div class="jr-actions">
             <button class="jr-btn primary" data-jr-action="resume">Resume</button>
             <button class="jr-btn" data-jr-action="restart">Restart Race</button>
@@ -103,7 +95,6 @@
           <div class="jr-result-grid">
             <div class="jr-stat"><small>TOTAL</small><strong data-jr-result-total>0:00.000</strong></div>
             <div class="jr-stat jr-loop-only"><small>BEST LAP</small><strong data-jr-result-best>—</strong></div>
-            <div class="jr-stat"><small>GATES</small><strong data-jr-result-gates>0</strong></div>
           </div>
           <div class="jr-actions">
             <button class="jr-btn primary" data-jr-action="restart">Race Again</button>
@@ -134,7 +125,6 @@
     secondaryTouch(screens.pause.querySelector('[data-jr-action="resume"]'), opts.onResume);
     const countdown = uiRoot.querySelector('[data-jr-countdown]');
     const toastEl = uiRoot.querySelector('[data-jr-toast]');
-    const controls = uiRoot.querySelector('[data-jr-controls]');
     const prepareNotice = uiRoot.querySelector('[data-jr-prepare-notice]');
     prepareNotice.querySelector('button').addEventListener('click', () => opts.onRecoveryOpenSea?.());
     function showPreparationNotice(){prepareNotice.hidden=false;}
@@ -143,9 +133,9 @@
     const gateEl = uiRoot.querySelector('[data-jr-gate]');
     const timeEl = uiRoot.querySelector('[data-jr-time]');
     const bestEl = uiRoot.querySelector('[data-jr-best]');
+    const bestItem = bestEl.parentElement;
     const resultTotal = uiRoot.querySelector('[data-jr-result-total]');
     const resultBest = uiRoot.querySelector('[data-jr-result-best]');
-    const resultGates = uiRoot.querySelector('[data-jr-result-gates]');
     let toastTimer = 0;
 
     function hideScreens() {
@@ -179,7 +169,6 @@
       uiRoot.dataset.raceFormat = d.format || 'loop';
       resultTotal.textContent = formatTime(d.elapsedMs || 0);
       resultBest.textContent = d.bestLapMs == null ? '—' : formatTime(d.bestLapMs);
-      resultGates.textContent = String(d.checkpointsPassed || 0);
     }
 
     function updateHud(data) {
@@ -194,6 +183,7 @@
       gateEl.textContent = gate;
       timeEl.textContent = formatTime(d.elapsedMs || 0);
       bestEl.textContent = d.bestLapMs == null ? '—' : formatTime(d.bestLapMs);
+      if (bestItem.hidden !== (d.bestLapMs == null)) bestItem.hidden = d.bestLapMs == null;
     }
 
     function setCountdown(value) {
@@ -218,10 +208,6 @@
       const action = event.target && event.target.closest ? event.target.closest('[data-jr-action]') : null;
       if (!action) return;
       const type = action.dataset.jrAction;
-      if (type === 'controls') {
-        controls.classList.toggle('show');
-        return;
-      }
       const handler = opts[`on${type.charAt(0).toUpperCase()}${type.slice(1)}`];
       if (typeof handler === 'function') handler();
     });

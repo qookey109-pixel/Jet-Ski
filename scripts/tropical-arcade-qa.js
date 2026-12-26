@@ -691,7 +691,7 @@ async function main() {
         `${profile.name}: T13 procedural cue preview did not fire`);
       assert(feedbackPreview.state.activeWorldBursts >= 1,
         `${profile.name}: T4 checkpoint world burst not active`);
-      assert(feedbackPreview.bannerVisible === true && ['CHECKPOINT', '通過檢查點'].includes(feedbackPreview.bannerText),
+      assert(feedbackPreview.bannerVisible === true && ['CHECKPOINT', '通過拱門'].includes(feedbackPreview.bannerText),
         `${profile.name}: T4 checkpoint banner not visible`);
       assert(stateBeforePreview && feedbackPreview.race &&
         stateBeforePreview.phase === feedbackPreview.race.phase &&

@@ -87,9 +87,7 @@
     const status = Core.standingStatus(entry);
     if (status.type === 'time') return Race.formatRaceTime(status.value);
     if (status.type === 'finished') return 'FINISHED';
-    const course = Manager.course;
-    const gate = status.gate === Race.finishIndex(course) ? 'FINAL GATE' : `GATE ${status.gate}`;
-    return Race.isSprint(course) ? gate : `LAP ${status.lap} · ${gate}`;
+    return 'STILL RACING';
   }
 
   function renderStandings(entries) {

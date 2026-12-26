@@ -288,7 +288,7 @@
     const buttons = document.querySelectorAll('button');
     for (const button of buttons) {
       const semantic = `${button.getAttribute('aria-label') || ''} ${button.textContent || ''}`;
-      if (/(?:boost|nitro|瞬間加速)/i.test(semantic)) return button;
+      if (/(?:boost|nitro|衝刺)/i.test(semantic)) return button;
     }
     // Language-neutral fallback for the existing V0.11.2 fixed Boost control. This only
     // identifies the visual surface; no event handlers or Boost state are changed.

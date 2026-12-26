@@ -28,7 +28,6 @@
   panel.className = 'jr-challenge-panel';
   panel.innerHTML = `
     <div class="jr-challenge-card">
-      <div style="font-size:11px;font-weight:900;letter-spacing:.24em;color:#8fe9ff;margin-bottom:8px">REPLAY OBJECTIVES</div>
       <div style="font-size:clamp(30px,6vw,48px);font-weight:950;line-height:1">CHALLENGES</div>
       <div class="jr-challenge-status" data-challenge-status></div>
       <div class="jr-challenge-grid" data-challenge-grid></div>
@@ -50,7 +49,7 @@
     const next = Core.nextIncomplete(profile);
     status.textContent = Core.complete(profile)
       ? `${medals} / ${Core.CHALLENGES.length} medals · All replay challenges complete.`
-      : `${medals} / ${Core.CHALLENGES.length} medals · Next objective: ${next ? next.name : '—'}`;
+      : `${medals} / ${Core.CHALLENGES.length} medals`;
     grid.innerHTML = '';
     for (const challenge of Core.CHALLENGES) {
       const done = Boolean(profile.completed[challenge.id]);
@@ -65,23 +64,6 @@
   function closeBoard() { panel.classList.remove('show'); }
   panel.querySelector('[data-challenge-close]').addEventListener('click', closeBoard);
   panel.addEventListener('click', event => { if (event.target === panel) closeBoard(); });
-
-  function installButtons() {
-    const targets = [
-      document.querySelector('[data-jr-screen="menu"] .jr-actions'),
-      document.querySelector('[data-jr-screen="pause"] .jr-actions')
-    ];
-    for (const target of targets) {
-      if (!target || target.querySelector('[data-challenge-open]')) continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'jr-btn';
-      button.dataset.challengeOpen = '1';
-      button.textContent = 'Challenges';
-      button.addEventListener('click', openBoard);
-      target.appendChild(button);
-    }
-  }
 
   function showCompletion(ids) {
     if (!ids || !ids.length) return;
@@ -142,7 +124,6 @@
     }, 120);
   });
 
-  installButtons();
   renderBoard();
 
   const versionNode = document.querySelector('#version');

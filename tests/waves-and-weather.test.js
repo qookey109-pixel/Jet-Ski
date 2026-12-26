@@ -23,8 +23,11 @@ for (const event of Tour.EVENTS) assert(Core.SEA_NAMES[event.seaState], event.id
 for (const id of ['clear', 'rain', 'downpour', 'thunder', 'snow', 'blizzard']) assert(Core.WEATHER_BY_ID[id], id);
 
 // Bad saved data falls back; a device that asks for less motion starts without flashes.
-assert.deepEqual(Core.sanitize(null), { waves: 'track', weather: 'clear', flash: true });
-assert.deepEqual(Core.sanitize({ waves: '__proto__', weather: 7, flash: 'x' }, false), { waves: 'track', weather: 'clear', flash: false });
+assert.deepEqual(Core.sanitize(null), { waves: 'track', freeWaves: 'normal', weather: 'clear', flash: true });
+assert.deepEqual(Core.sanitize({ waves: '__proto__', weather: 7, flash: 'x' }, false), { waves: 'track', freeWaves: 'normal', weather: 'clear', flash: false });
+assert.equal(Core.sanitize({ freeWaves: 'track' }).freeWaves, 'normal', 'Free Ride has no track size');
+for (const id of Core.FREE_WAVES) assert.equal(Core.sanitize({ freeWaves: id }).freeWaves, id);
+assert.deepEqual(Core.PLACES.map(place => place.id), ['open-sea', 'taiwan-coast', 'hawaii-coast', 'sun-moon-lake']);
 assert.equal(Core.sanitize({ flash: true }, false).flash, true, 'the player overrides the device default');
 
 // The chosen sizes really differ in height, in order.

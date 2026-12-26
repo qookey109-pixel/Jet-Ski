@@ -13,6 +13,9 @@
   const VERSION = 'V0.11.5';
   const CONFIG_MUTATION_KEYS = new Set(['Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'KeyP']);
   const PREPARE_TIMEOUT_MS = 15000;
+  // Physics, disaster and capture controls are for development: add ?dev=1 to the address.
+  const devTools = /[?&]dev=1(&|$)/.test(root.location && root.location.search || '');
+  document.body.classList.toggle('dev-tools', devTools);
   const RETURN_DISTANCE_M = 38;
   const RETURN_SPEED_MPS = 12;
   const RETURN_AFTER_M = 75;
@@ -82,10 +85,16 @@
 
   const launcher = document.createElement('button');
   launcher.type = 'button';
-  launcher.textContent = '🏁 Race';
-  launcher.setAttribute('aria-label', 'Open race menu');
-  launcher.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:27;display:none;min-height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(3,22,38,.62);color:#fff;font-weight:850;backdrop-filter:blur(8px);cursor:pointer';
-  launcher.addEventListener('click', showMainMenu);
+  launcher.className = 'jr-free-options';
+  launcher.dataset.conditionsOpen = 'free';
+  launcher.textContent = '☰ 選項';
+  launcher.style.display = 'none';
+  // The panel is built later (src/ui/conditions-runtime.js); without it the button still leads out.
+  function openFreeOptions() {
+    if (root.JETSKI_CONDITIONS) root.JETSKI_CONDITIONS.open('free');
+    else showMainMenu();
+  }
+  launcher.addEventListener('click', openFreeOptions);
   document.body.appendChild(launcher);
 
   const courseGroup = new THREE.Group();
@@ -397,6 +406,7 @@
     setCourseVisible(false);
     ui.root.style.display = 'none';
     launcher.style.display = '';
+    root.dispatchEvent(new CustomEvent('jetski:free-ride'));
   }
 
   function showMainMenu() {
@@ -566,7 +576,7 @@
   };
 
   addEventListener('keydown', event => {
-    if (raceBaselineLocked() && CONFIG_MUTATION_KEYS.has(event.code)) {
+    if ((raceBaselineLocked() || !devTools) && CONFIG_MUTATION_KEYS.has(event.code) && !/^(INPUT|TEXTAREA)$/.test(event.target && event.target.tagName)) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
@@ -583,6 +593,9 @@
       event.preventDefault();
     } else if (raceState.phase === 'paused') {
       resumeRace();
+      event.preventDefault();
+    } else if (raceState.phase === 'free-ride') {
+      openFreeOptions();
       event.preventDefault();
     }
   });

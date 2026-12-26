@@ -19,6 +19,7 @@
   const motionQuery = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const visualState = { opacity: 0, particles: 0, cameraMotion: false, level: 'medium' };
   let lastOpacity = -1;
+  let lastShownEnergy = '';
   function motionEnabled() {
     const q = root.JETSKI_QUALITY && root.JETSKI_QUALITY.state;
     return (!q || q.motionEffects !== false) && !(motionQuery && motionQuery.matches);
@@ -64,6 +65,7 @@
   document.body.appendChild(overlay);
 
   const hud = document.createElement('div');
+  hud.className = 'jr-boost-meter';
   hud.setAttribute('aria-label', 'nitro energy');
   hud.style.cssText = [
     'position:fixed', 'left:50%', 'bottom:18px', 'z-index:28', 'transform:translateX(-50%)',
@@ -80,6 +82,7 @@
 
   const boostButton = document.createElement('button');
   boostButton.type = 'button';
+  boostButton.className = 'jr-boost-button';
   boostButton.textContent = 'BOOST';
   boostButton.setAttribute('aria-label', 'Boost / Nitro');
   boostButton.style.cssText = [
@@ -250,6 +253,8 @@
     const ratio = Core.energyRatio(state, config);
     energyValue.textContent = `${Math.round(ratio * 100)}%`;
     energyFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    const shown = ratio.toFixed(2);
+    if (shown !== lastShownEnergy) boostButton.style.setProperty('--energy', lastShownEnergy = shown);
     boostButton.style.opacity = state.energy >= config.minActivateEnergy ? '1' : '.45';
     boostButton.style.transform = state.active ? 'scale(.96)' : 'scale(1)';
   }

@@ -36,7 +36,8 @@
         steer: 'Left stick · steer / throttle',
         brake: 'Left stick down · brake / reverse',
         boost: 'A · Boost',
-        camera: 'Right stick · camera · Start pauses'
+        camera: 'Right stick · camera · Start pauses',
+        missed: 'Press Back to the arch, or ride back'
       };
     }
     if (mode === 'touch') {
@@ -44,14 +45,16 @@
         steer: '◀ ▶ · steer · GAS · accelerate',
         brake: 'BRAKE / REV · slow / reverse',
         boost: 'BOOST · short surge assist',
-        camera: 'Drag the view · follow the glowing gate'
+        camera: 'Drag the view · pause button top right',
+        missed: 'Press Back to the arch, or ride back'
       };
     }
     return {
       steer: 'W / ↑ accelerate · A D / ← → steer',
       brake: 'S / ↓ · brake / reverse',
       boost: 'SPACE · Boost',
-      camera: 'Mouse drag · camera · ESC pauses'
+      camera: 'Mouse drag · camera · ESC pauses',
+      missed: 'Press R, or ride back'
     };
   }
 
@@ -63,7 +66,7 @@
   function careerSummary(input) {
     const i = input || {};
     return {
-      stars: clampInt(i.stars, 0, 12),
+      stars: clampInt(i.stars, 0, 99),
       medals: clampInt(i.medals, 0, 8),
       ghostEnabled: Boolean(i.ghostEnabled),
       livery: sanitizeLabel(i.livery, 'Sunset Orange')

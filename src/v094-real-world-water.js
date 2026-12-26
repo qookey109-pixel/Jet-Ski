@@ -23,7 +23,7 @@
   ];
 
   const statusRow = document.createElement('div');
-  statusRow.innerHTML = '地圖 <span id="world-map-state">尚未載入</span>';
+  statusRow.innerHTML = '<span id="world-map-state">尚未載入</span>';
   statusRow.hidden = true;
   statusRow.className = 'jet-lake-map-status';
   statusRow.setAttribute('role', 'status');
@@ -53,8 +53,13 @@
     collisions: 0
   };
 
+  let statusTimer = 0;
   function setStatus(text) {
     if (statusEl) statusEl.textContent = text;
+    clearTimeout(statusTimer);
+    statusRow.hidden = !state.requested || !text;
+    // A finished load needs no message; a failed one is read once and then leaves the view.
+    if (state.error) statusTimer = setTimeout(() => { statusRow.hidden = true; }, 7000);
   }
 
   function worldOffset() {
@@ -221,7 +226,7 @@
       speed = 0;
       lateralSlip = 0;
     }
-    setStatus(`${site.label} · OSM ${state.source}${state.fromCache ? ' · CACHE' : ''}`);
+    setStatus('');
   }
 
   function saveCache(json) {
@@ -285,7 +290,7 @@
       for (const endpoint of endpoints) {
         if (!state.requested) return;
         try {
-          setStatus(`OSM 載入中… ${endpoint.includes('kumi') ? '備援' : '主站'}`);
+          setStatus('日月潭地圖載入中…');
           const { polygon, json } = await fetchFromEndpoint(endpoint);
           activatePolygon(polygon, endpoint, false);
           saveCache(json);
@@ -300,7 +305,7 @@
         return;
       }
       state.error = lastError || new Error('OSM load failed');
-      setStatus('地圖暫時無法載入 · 保留純海洋模式');
+      setStatus('日月潭地圖暫時載不到，先在外海騎乘');
     } finally {
       state.loading = false;
     }
@@ -309,7 +314,7 @@
   function setEnabled(enabled) {
     const previouslyRequested = state.requested;
     state.requested = Boolean(enabled);
-    statusRow.hidden = !state.requested;
+    if (!state.requested) statusRow.hidden = true;
     state.active = Boolean(state.requested && state.polygon);
     worldGroup.visible = state.active;
     if (state.requested && !previouslyRequested && !state.polygon) loadWorld();
