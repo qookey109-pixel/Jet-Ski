@@ -10,11 +10,9 @@ This file tracks distributable art/audio/model assets separately from third-part
 
 Most rider detail, supporting craft parts, ocean geometry, particles, distant dressing, PB Ghost visuals and race UI are generated from project-owned HTML/CSS/JavaScript and Three.js primitives. T15/T16 additionally ship a reviewed Kenney Watercraft Kit CC0 subset for the Open Sea venue and the player/AI PWC outer shells; those assets are documented below and offline-baked into repository geometry.
 
-### Procedural audio
+### Music and sound effects
 
-Current countdown/checkpoint/finish cues, Boost/engine feedback, ocean/wind ambience and tonal music layer are generated at runtime with the Web Audio API.
-
-No third-party music track, ambience recording or sound-effect pack is bundled in V0.11.15.
+`assets/audio/music.mp3` and `assets/audio/sfx.mp3` hold short instrument and effect recordings, all CC0 1.0 or Unlicense (public domain): commercial use, changes and redistribution allowed, no attribution required. Checked 2026-12-25. Source, author, commit, licence and modifications of each one are in `docs/AUDIO_ASSETS.md`; file hashes are in `assets/audio/SOURCES-SHA256.txt`. The melodies and arrangements are original to this project; no third-party music track is bundled. The older synthesised sounds remain as a fallback.
 
 ### OpenStreetMap data
 
