@@ -335,7 +335,7 @@
       const foot = 1 + 0.5 * Math.pow(Math.abs(Math.cos(along)), 3);
       const thick = out > 0 ? tube * (0.8 + lump * 1.1) * foot : tube;
       const radius = 1 + out * thick;
-      return [-Math.cos(along) * radius * rx, Math.sin(along) * radius * ry + under * 130, side * tube * rz * (0.85 + lump * 0.5) * foot];
+      return [-Math.cos(along) * radius * rx, Math.sin(along) * radius * ry + under * 190, side * tube * rz * (0.85 + lump * 0.5) * foot];
     }, spec.color, { wrap: true });
   }
   // Inflatable race arch: smooth, with colour bands.
@@ -869,7 +869,7 @@
     // --- Pacific Crown ---
     'crown-monument'(m) {
       const gold = (p, n) => mix(hex(0xb87a14), hex(0xffdf7a), clamp01(0.45 + n[1] * 0.3 + n[0] * 0.25));
-      stack(m, { seed: 101, rx: 26, h: 5, low: -5, taper: 0.12, ledge: 0.1, rough: 0.2, cols: 26, rows: 8, wall: 0.7, color: layered(hex(0x2d3946), hex(0x5a6b7c), null, { seed: 101 }) });
+      stack(m, { seed: 101, rx: 26, h: 5, low: -14, taper: 0.12, ledge: 0.1, rough: 0.2, cols: 26, rows: 8, wall: 0.7, color: layered(hex(0x2d3946), hex(0x5a6b7c), null, { seed: 101 }) });
       m.lathe(0, 0, [[18.5, 3], [18.5, 5.4], [17.4, 6], [16.6, 7], [16.6, 13], [17.6, 13.8], [17.6, 15], [15.4, 15], [15.4, 12]], gold, { cols: m.segs(40, 24) });
       for (let i = 0; i < 10; i++) {
         const a = i / 10 * TAU, tall = i % 2 ? 11 : 17, x = Math.sin(a) * 16.6, z = Math.cos(a) * 16.6;
