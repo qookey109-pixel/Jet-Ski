@@ -50,7 +50,7 @@
   burstGroup.name = 'V01116ArcadeFeedbackBursts';
   scene.add(burstGroup);
 
-  const burstGeometry = new THREE.TorusGeometry(6.25, 0.19, 10, 44);
+  const burstGeometry = new THREE.TorusGeometry(1, 0.03, 10, 44, Math.PI);
   const bursts = [];
   for (let i = 0; i < poolSize; i++) {
     const material = new THREE.MeshBasicMaterial({
@@ -149,7 +149,7 @@
     const x = Number(cp.x) || 0;
     const z = Number(cp.z) || 0;
     const t = typeof clock !== 'undefined' ? clock.elapsedTime : 0;
-    const y = getWaveHeight(x, z, t) + 6.25;
+    const y = getWaveHeight(x, z, t);
     const mesh = bursts[cursor++ % bursts.length];
     const feedback = mesh.userData.feedback;
     feedback.active = true;
@@ -157,7 +157,8 @@
     feedback.duration = type === 'finish' ? 760 : Core.DEFAULTS.worldBurstMs;
     mesh.position.set(x, y, z);
     mesh.rotation.set(0, Race.gateYaw(course, i), 0);
-    mesh.scale.setScalar(type === 'finish' ? 0.72 : 0.82);
+    feedback.size = Race.gateHalfWidth(course);
+    mesh.scale.setScalar(feedback.size);
     mesh.material.color.setHex(type === 'finish' || type === 'final-lap' ? 0xffd334 : 0xfff2a8);
     mesh.material.opacity = type === 'finish' ? 0.96 : 0.8;
     mesh.visible = true;
@@ -198,7 +199,7 @@
         continue;
       }
       active += 1;
-      const s = 0.82 + p * 0.72;
+      const s = f.size * (1 + p * 0.5);
       mesh.scale.setScalar(s);
       mesh.material.opacity = (1 - p) * (1 - p) * 0.82;
     }

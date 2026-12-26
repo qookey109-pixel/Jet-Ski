@@ -45,14 +45,19 @@ assert.deepEqual(migrated.stars, oldSave.stars);
 assert.deepEqual(migrated.completions, oldSave.completions);
 assert.equal(migrated.totalFinishes, 8);
 assert.equal(Core.championshipTier(migrated), 'PACIFIC CROWN', 'a crown won before the tour is kept');
-// Records survive exactly on the tracks whose route did not change.
-const unchanged = ['harbor-city-sprint', 'volcano-isle-loop', 'glacier-drift'];
+// Times from when a gate counted from 16 m away are archived on every track, also where the
+// route itself is the same: the width of the arches is part of the key.
 for (const event of Core.EVENTS) {
-  const kept = unchanged.includes(event.id);
-  assert.equal(event.routeKey === Core.LEGACY.routeKeys[event.id], kept, `${event.id} route change`);
-  assert.equal(migrated.bestTimes[event.id], kept ? oldSave.bestTimes[event.id] : undefined, `${event.id} record`);
-  assert.equal(migrated.retiredTimes[event.id], kept ? undefined : oldSave.bestTimes[event.id], `${event.id} old time is archived`);
+  assert.notEqual(event.routeKey, Core.LEGACY.routeKeys[event.id], `${event.id} rule change`);
+  assert.equal(migrated.bestTimes[event.id], undefined, `${event.id} record`);
+  assert.equal(migrated.retiredTimes[event.id], oldSave.bestTimes[event.id], `${event.id} old time is archived`);
 }
+// The same goes for a save from the tour before the arches: its keys no longer match.
+const tourSave = Core.sanitizeProfile({ version: 3, stars: { 'volcano-isle-loop': 3 }, completions: { 'volcano-isle-loop': 2 },
+  bestTimes: { 'volcano-isle-loop': 63000 }, bestRoutes: { 'volcano-isle-loop': Core.LEGACY.routeKeys['volcano-isle-loop'] } });
+assert.equal(tourSave.bestTimes['volcano-isle-loop'], undefined);
+assert.equal(tourSave.retiredTimes['volcano-isle-loop'], 63000);
+assert.equal(tourSave.stars['volcano-isle-loop'], 3, 'stars stay');
 // A slower first run on a new route is a new record, and the save survives a reload.
 const rerun = Core.recordResult(migrated, { eventId: 'open-sea-circuit', elapsedMs: 88000, placement: 1, finished: true });
 assert.equal(rerun.newBest, true);
@@ -76,7 +81,7 @@ const samples = [[0, 0, 0, 0, 1, 1], [80, 1, 1, 0, 1, 1]];
 const load = (eventId, extra) => Ghost.sanitizeGhost({ eventId, timeMs: 60000, samples, ...extra }, eventId,
   Core.getEvent(eventId).routeKey, Core.LEGACY.routeKeys[eventId]);
 assert.equal(load('waikiki-offshore'), null, 'an old loop ghost never races on the new route');
-assert(load('volcano-isle-loop'), 'a ghost on an unchanged route is kept');
+assert.equal(load('volcano-isle-loop'), null, 'nor does a ghost that could cut past the gates');
 const key = Core.getEvent('waikiki-offshore').routeKey;
 assert(load('waikiki-offshore', { routeKey: key }));
 assert.equal(Ghost.createRecording('waikiki-offshore', 80, key).routeKey, key);

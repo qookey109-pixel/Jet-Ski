@@ -153,7 +153,7 @@ async function collect(page) {
       courseLengthM,
       courseSpanX: Number.isFinite(minX) && Number.isFinite(maxX) ? maxX - minX : 0,
       courseSpanZ: Number.isFinite(minZ) && Number.isFinite(maxZ) ? maxZ - minZ : 0,
-      courseCheckpointRadiusM: manager && manager.course ? manager.course.checkpointRadiusM : null,
+      ruleHalfWidthM: manager && manager.course ? window.JETSKI_RACE_COURSE.gateHalfWidth(manager.course) : null,
       rootVisible: Boolean(ringRoot && ringRoot.visible),
       gateChildren: gateLayer ? gateLayer.children.length : -1,
       visibleGateCount: gateLayer ? [...gateLayer.children].filter(gate => gate.visible).length : -1,
@@ -464,24 +464,18 @@ async function main() {
       assert(data.gateChildren >= 4, `${profile.name}: too few decorated gates ${data.gateChildren}`);
       assert(data.visibleGateCount >= 3, `${profile.name}: too few visible tropical gates ${data.visibleGateCount}`);
       assert(data.activeGateVisible === true, `${profile.name}: current target gate was hidden`);
-      if (data.activeIndex !== 0) {
-        assert(data.startGateVisible === false && data.state.nearNonActiveGateSuppressed === true,
-          `${profile.name}: nearby non-target start/finish gate still obstructs the launch view`);
-      }
+      assert(data.startGateVisible === true, `${profile.name}: the start arch is missing`);
       assert(data.buoyCount >= 12, `${profile.name}: too few lane buoys ${data.buoyCount}`);
       assert(data.buoyCount <= (profile.mobile ? 64 : 96), `${profile.name}: lane buoy density exceeded visual budget ${data.buoyCount}`);
-      assert(data.coreDefaults.gateRadius >= 7 && data.coreDefaults.gateRadius <= 7.5 &&
-        data.coreDefaults.laneHalfWidth >= 11 && data.coreDefaults.laneHalfWidth <= 12 &&
+      assert(data.coreDefaults.laneHalfWidth >= 11 && data.coreDefaults.laneHalfWidth <= 12 &&
         data.coreDefaults.buoySpacing >= 16,
         `${profile.name}: T5 widened course defaults outside guarded range`);
       assert(data.courseLengthM > 900 && data.courseLengthM < 1200,
         `${profile.name}: T6 Open Sea grand-loop length outside guarded range ${data.courseLengthM}`);
       assert(data.courseSpanX >= 230 && data.courseSpanZ >= 220,
         `${profile.name}: T6 Open Sea course footprint is still too compact ${data.courseSpanX}x${data.courseSpanZ}`);
-      assert(data.courseCheckpointRadiusM === 16,
-        `${profile.name}: T6 checkpoint radius drifted ${data.courseCheckpointRadiusM}`);
-      assert(data.state.lastNearestGateScale >= 0.55 && data.state.lastNearestGateScale <= 0.75,
-        `${profile.name}: near gate scale left the guarded readability range ${data.state.lastNearestGateScale}`);
+      assert(data.ruleHalfWidthM === 12.5 && data.state.gateHalfWidthM === data.ruleHalfWidthM,
+        `${profile.name}: the drawn arch is not the arch that counts ${data.state.gateHalfWidthM}/${data.ruleHalfWidthM}`);
       assert(data.legacyCourseFound === true && data.legacyCourseVisible === false && data.state.legacyGateVisualSuppressed === true,
         `${profile.name}: duplicate legacy gate renderer is still visible`);
       assert(data.state.lastCameraDistanceExtra >= 2.5, `${profile.name}: camera pull-back missing ${data.state.lastCameraDistanceExtra}`);

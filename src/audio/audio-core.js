@@ -65,6 +65,7 @@
     lap: Object.freeze({ tones: Object.freeze([560, 720, 900]), duration: 0.13, gain: 0.052, spacing: 0.070 }),
     'final-lap': Object.freeze({ tones: Object.freeze([620, 830, 1110]), duration: 0.16, gain: 0.058, spacing: 0.085 }),
     finish: Object.freeze({ tones: Object.freeze([523.25, 659.25, 783.99]), duration: 0.22, gain: 0.064, spacing: 0.13 }),
+    missed: Object.freeze({ tones: Object.freeze([300, 220]), duration: 0.16, gain: 0.050, spacing: 0.12 }),
     boost: Object.freeze({ tones: Object.freeze([180, 720]), duration: 0.20, gain: 0.050, spacing: 0.0, sweep: true })
   });
 

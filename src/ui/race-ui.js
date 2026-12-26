@@ -65,7 +65,7 @@
           </div>
           <div class="jr-controls" data-jr-controls>
             <strong>W / ↑</strong> Gas · <strong>S / ↓</strong> Brake / Reverse · <strong>A D / ← →</strong> Steer · <strong>ESC</strong> Pause<br>
-            Pass the glowing gate in order. Open Sea / Normal / 9-Point+ is locked during an active race for a stable baseline.
+            Ride through every glowing arch in order. If you miss one, ride back or press <strong>R</strong>. Open Sea / Normal / 9-Point+ is locked during an active race for a stable baseline.
           </div>
         </div>
       </div>

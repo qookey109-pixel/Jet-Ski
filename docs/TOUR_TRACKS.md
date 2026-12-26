@@ -18,10 +18,11 @@ The four older tracks now have a 28 m lane (23 m on the others).
 
 ## Rules
 
+- **Gates.** A gate counts when the craft rides through its arch, in either direction. See `V01116_GATE_ARCHES.md`.
 - **Finish.** A loop ends at gate 0 after the last lap. A sprint ends at its last gate; it has one lap. `src/game/race-course.js` holds the shared helpers (`isSprint`, `finishIndex`, `segmentAt`, `gateYaw`, `routeLengthM`), and AI, ranking, gates, buoys and scenery use them.
 - **Unlocks.** Three tracks are open at the start. Each track finished for the first time opens one more. The finale opens when the other eight are finished. 27 stars in total.
-- **Records follow the route.** Every event has a `routeKey`, a fingerprint of its route, format and laps. A best time or ghost counts only for the route it was driven on, so changing a route retires the old record by itself.
-- **Old saves** (profile version 2) load as they are: stars, finishes, unlocked tracks, liveries and an already earned tier stay. The five former themed tracks stay open. Best times and ghosts stay on the three unchanged tracks and start afresh on the other six.
+- **Records follow the route.** Every event has a `routeKey`, a fingerprint of its route, format, laps and arch width. A best time or ghost counts only for the route it was driven on, so changing a route retires the old record by itself.
+- **Old saves** (profile version 2) load as they are: stars, finishes, unlocked tracks, liveries and an already earned tier stay. The five former themed tracks stay open. Best times and ghosts from before the arches are archived and start afresh on every track.
 
 ## Coast tracks
 

@@ -357,6 +357,7 @@
 
   rebuildTrackers();
   root.addEventListener('jetski:race-ready', rebuildTrackers);
+  root.addEventListener('jetski:gate-return', () => resetMotionSamples(performance.now()));
   root.addEventListener('jetski:race-origin-shift', () => {
     resetMotionSamples(performance.now());
   });

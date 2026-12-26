@@ -11,10 +11,6 @@ assert.equal(Core.raceRulesUntouched,true);
 assert.equal(Core.checkpointAuthorityUntouched,true);
 assert.equal(Core.aiUntouched,true);
 assert.equal(Core.saveUntouched,true);
-assert(Core.DEFAULTS.finishForwardOffset>=8&&Core.DEFAULTS.finishForwardOffset<=10,'finish arch should sit ahead of the start grid');
-assert(Core.DEFAULTS.finishScaleX>=2.4&&Core.DEFAULTS.finishScaleX<=2.7,'finish arch width should stay presentation-scale');
-assert(Core.DEFAULTS.finishScaleY>=1.9&&Core.DEFAULTS.finishScaleY<=2.4,'finish arch must clear the chase camera (about 4 m up) so it never blocks the view');
-assert(Core.DEFAULTS.finishScaleZ<=0.9,'finish arch depth should remain visually light');
 
 for(const key of ['buoy','buoyFlag','finishGate']){
   const a=Data.assets[key];
@@ -31,7 +27,7 @@ const course={checkpoints:[
   {x:0,z:115},{x:70,z:94},{x:119,z:34},{x:100,z:-82},{x:0,z:-119},{x:-112,z:-45},{x:-105,z:70}
 ]};
 const before=JSON.stringify(course);
-const finish=Core.finishSeed(course);
+const finish=Core.finishPose(course);
 const flags=Core.flagSeeds(course);
 const buoys=Core.buoySeeds(course,{maxBuoys:12});
 assert(finish&&Number.isFinite(finish.x)&&Number.isFinite(finish.z));

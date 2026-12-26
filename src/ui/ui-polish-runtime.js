@@ -215,7 +215,7 @@
     ctx.lineWidth = 11; ctx.strokeStyle = 'rgba(2,16,28,.55)'; ctx.stroke();
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(214,244,255,.85)'; ctx.stroke();
     gates.forEach((g, i) => { if (i !== next) dot(view.project(g.x, g.z), 4.5, 'rgba(255,255,255,.95)'); });
-    if (gates[next]) dot(view.project(gates[next].x, gates[next].z), 10, '#ffd334', '#10202c');
+    if (gates[next]) dot(view.project(gates[next].x, gates[next].z), 10, Manager.state.gateMissed ? '#ff4b3e' : '#ffd334', '#10202c');
     const ai = root.JETSKI_RACE_AI;
     if (ai && Array.isArray(ai.racers)) for (const entry of ai.racers) {
       dot(view.project(entry.agent.x, entry.agent.z), 7, hex(entry.config && entry.config.color, '#ff8d7a'), 'rgba(6,22,34,.9)');

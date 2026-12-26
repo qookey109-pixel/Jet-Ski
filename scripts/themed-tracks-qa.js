@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium, webkit } = require('playwright');
 const { startStaticServer } = require('./static-server.js');
+const { crossCurrentGate } = require('./qa-gates.js');
 const Tour = require('../src/game/progression-core.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -111,7 +112,8 @@ async function menuCheck(page, r) {
   assert(menu.texts.every(text => /[\u4e00-\u9fff]/.test(text) && !/[A-Za-z]{3}/.test(text)), 'Track cards not translated: ' + JSON.stringify(menu.texts));
   assert(menu.texts.filter(text => text.includes('單程')).length === SPRINTS.length, 'Route format missing on cards: ' + JSON.stringify(menu.texts));
   assert(menu.status.includes('5 / 9') && menu.status.includes('★13/27') && menu.status.includes('太平洋皇冠'), 'Old progress not kept: ' + menu.status);
-  assert(menu.bestTimes['volcano-isle-loop'] === 63000 && Object.keys(menu.bestTimes).length === 1 &&
+  // Times from before the arches had to be ridden through are archived, not raced against.
+  assert(Object.keys(menu.bestTimes).length === 0 && menu.retiredTimes['volcano-isle-loop'] === 63000 &&
     menu.retiredTimes['open-sea-circuit'] === 61000, 'Old records mismatch: ' + JSON.stringify(menu));
   for (const key of ['start', 'free']) {
     const b = menu[key];
@@ -119,42 +121,6 @@ async function menuCheck(page, r) {
   }
   pass(r, 'menu/tour-and-old-save', menu);
   await shot(page, r, 'menu-tour');
-}
-
-async function crossCurrentGate(page) {
-  const before = await page.evaluate(() => {
-    const m = window.JETSKI_RACE_MANAGER;
-    if (m.state.phase !== 'racing') return { ok: false, phase: m.state.phase };
-    const gate = m.state.nextCheckpointIndex;
-    const cp = m.course.checkpoints[gate];
-    const radius = Number(m.course.checkpointRadiusM) || 14;
-    let craft = null;
-    try { craft = eval('ski'); } catch (_) {}
-    if (!cp || !craft) return { ok: false, reason: 'gate-or-craft-unavailable' };
-    // Approach from the local origin's side: the main loop holds the craft within 310 m of
-    // it, and long routes cross the floating origin on the way.
-    craft.position.x = cp.x - (cp.x < 0 ? -1 : 1) * radius * 3;
-    craft.position.z = cp.z;
-    return { ok: true, gate, lap: m.state.lap, checkpointsPassed: m.state.checkpointsPassed };
-  });
-  if (!before.ok) return before;
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const entered = await page.evaluate(expected => {
-    const m = window.JETSKI_RACE_MANAGER;
-    if (m.state.phase !== 'racing' || m.state.nextCheckpointIndex !== expected) return { ok: false, phase: m.state.phase, gate: m.state.nextCheckpointIndex };
-    const cp = m.course.checkpoints[expected];
-    let craft = null;
-    try { craft = eval('ski'); } catch (_) {}
-    craft.position.x = cp.x;
-    craft.position.z = cp.z;
-    return { ok: true };
-  }, before.gate);
-  if (!entered.ok) return entered;
-  await page.waitForFunction(prev => {
-    const s = window.JETSKI_RACE_MANAGER.state;
-    return s.phase === 'finished' || s.checkpointsPassed > prev.checkpointsPassed || s.lap !== prev.lap;
-  }, before, { timeout: 10000 });
-  return { ok: true };
 }
 
 // Put the craft on the lane, a third of the way along the segment behind the next gate, so
@@ -203,7 +169,7 @@ async function playTrack(page, r, id, finish) {
     const m = window.JETSKI_RACE_MANAGER, Race = window.JETSKI_RACE_COURSE;
     const t = window.JETSKI_THEMED_TRACKS.state;
     const artCore = window.JETSKI_ART_DIRECTION_CORE;
-    const venue = window.JETSKI_VENDOR_VENUE;
+    const arch = window.JETSKI_TROPICAL_ARCADE.gateLayer.children.find(g => g.userData.courseIndex === Race.finishIndex(m.course));
     const cps = m.course.checkpoints, end = cps[Race.finishIndex(m.course)];
     const coast = m.selectedEvent.worldMode === 'hawaii-coast' ? window.V097_HAWAII_COAST : window.V096_TAIWAN_COAST;
     const visible = selector => Array.from(document.querySelectorAll(selector)).some(node => getComputedStyle(node).display !== 'none');
@@ -215,7 +181,7 @@ async function playTrack(page, r, id, finish) {
       artProfile: window.JETSKI_ART_DIRECTION.profile === artCore.profileFor(m.selectedEvent.worldMode, m.selectedEvent.id),
       lapHud: visible('.jr-hud .jr-loop-only'),
       gateHud: document.querySelector('[data-jr-gate]').textContent,
-      archAtFinish: Math.hypot(venue.finishGate.position.x - end.x, venue.finishGate.position.z - end.z),
+      archAtFinish: Math.hypot(arch.position.x - end.x, arch.position.z - end.z),
       buoySegments: window.JETSKI_TROPICAL_ARCADE.state.coveredSegments, segments: Race.segmentCount(m.course),
       shore: Boolean(m.course.shore), collisions: m.selectedEvent.coastal ? coast.state.collisions : 0,
       drawCalls: renderer.info.render.calls, coastSource: m.selectedEvent.coastal ? coast.state.endpoint : '',
@@ -228,7 +194,7 @@ async function playTrack(page, r, id, finish) {
   assert(scene.artProfile, 'Sky/water profile not active: ' + JSON.stringify(scene));
   assert(scene.buoySegments === scene.segments, 'Buoys do not cover the route: ' + JSON.stringify(scene));
   assert(scene.lapHud === (event.format === 'loop'), 'Lap HUD mismatch: ' + JSON.stringify(scene));
-  assert(scene.archAtFinish < 12, 'Finish arch is not at the finish: ' + JSON.stringify(scene));
+  assert(scene.archAtFinish < 0.5, 'Finish arch is not at the finish: ' + JSON.stringify(scene));
   assert(!event.coastal || scene.shore, 'Coast route did not follow the coastline: ' + JSON.stringify(scene));
   const coast = { 'waikiki-offshore': ['bundled-osm', '© OpenStreetMap contributors'], 'qixingtan-bluewater': ['bundled-moi', '海岸線：內政部國土測繪中心 2020《村里界圖》'] }[id];
   assert(scene.coastSource === (coast ? coast[0] : '') && scene.credit === (coast ? coast[1] : ''), 'Coast source or map credit mismatch: ' + JSON.stringify(scene));

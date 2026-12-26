@@ -21,16 +21,29 @@ assert(slowCamera.height > 0.5, 'camera should lift');
 assert(fastCamera.distance > slowCamera.distance, 'speed should add modest pull-back');
 assert(fastCamera.height > slowCamera.height, 'speed should add modest height');
 
-const nearGate = Arcade.gateVisualScale(10, false);
-const midGate = Arcade.gateVisualScale(36, false);
-const farGate = Arcade.gateVisualScale(80, false);
-const activeNearGate = Arcade.gateVisualScale(10, true);
-assert(nearGate >= 0.55 && nearGate <= 0.7, 'near gate should shrink enough to preserve forward visibility');
-assert(midGate > nearGate && midGate < farGate, 'gate scale should recover smoothly with distance');
-assert(Math.abs(farGate - 1) < 0.001, 'far gate should return to authored visual scale');
-assert(activeNearGate > nearGate && activeNearGate < 0.75, 'active emphasis must remain subtle near the camera');
+// The arch that is drawn is the arch that counts: legs at the rule's half width, half a circle
+// above the water, legs that reach below it and a triangle budget.
+for (const half of [10, 12.5]) {
+  const arch = Arcade.archGeometry(half);
+  const tube = Arcade.DEFAULTS.gateTube;
+  assert.equal(arch.half, half);
+  assert.equal(arch.positions.length, arch.normals.length);
+  const count = arch.positions.length / 3;
+  for (const group of arch.groups) assert(group.length > 0 && group.length % 3 === 0 && group.every(i => i >= 0 && i < count));
+  assert(arch.groups[0].length + arch.groups[1].length <= 3 * 1100, 'arch triangle budget');
+  let top = -Infinity, low = Infinity, inside = Infinity;
+  for (let i = 0; i < arch.positions.length; i += 3) {
+    const [x, y, z] = arch.positions.slice(i, i + 3);
+    assert([x, y, z].every(Number.isFinite));
+    assert(Math.abs(Math.hypot(...arch.normals.slice(i, i + 3)) - 1) < 1e-6);
+    top = Math.max(top, y); low = Math.min(low, y);
+    // Head height of a rider: nothing may hang into the opening beyond the tube itself.
+    if (y > tube && y < 4) inside = Math.min(inside, Math.hypot(x, y));
+  }
+  assert(Math.abs(top - half - tube) < 1e-6 && low <= -3, 'half a circle standing in the water');
+  assert(inside >= half - tube - 1e-6, 'the opening is clear');
+}
 assert(Arcade.DEFAULTS.buoySpacing >= 16, 'lane buoys should not crowd the forward view');
-assert(Arcade.DEFAULTS.gateRadius >= 7 && Arcade.DEFAULTS.gateRadius <= 7.5, 'T5 gate should be wider without becoming oversized');
 assert(Arcade.DEFAULTS.laneHalfWidth >= 11 && Arcade.DEFAULTS.laneHalfWidth <= 12, 'T5 lane corridor should be visibly wider');
 
 const course = {
