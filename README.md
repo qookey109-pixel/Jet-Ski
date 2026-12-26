@@ -42,7 +42,7 @@ One tour, nine tracks. Three are open at the start, each first finish opens one 
 | Waikīkī Offshore Sprint | start to finish, real coast | about 1540 m |
 | Glacier Drift | 2 laps | 968 m per lap |
 | Jungle Canyon Run | start to finish | 1599 m |
-| Qixingtan Bluewater Run | start to finish, real coast | about 1890 m |
+| Qixingtan Bluewater Run | start to finish, real coast | about 1840 m |
 | Volcano Isle Loop | 2 laps | 965 m per lap |
 | Pacific Crown Final | 3 laps, rough sea | 1070 m per lap |
 

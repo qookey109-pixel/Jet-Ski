@@ -124,7 +124,7 @@
 - [ ] Ixx / Iyy、Heave/Roll/Pitch added mass 等缺口用 CFD/SPH / system-identification evidence 補，不先猜值
 - [ ] Voxel 保留研究用途；除非有明確優勢，不再投入主線調參
 - [ ] V0.9.7 Safari 實機驗收：Waikīkī 岸線方向、靠岸碰撞、離岸長距離航行
-- [ ] repository 內建 Waikīkī / 七星潭 OSM snapshots
+- [x] repository 內建 Waikīkī（OSM）/ 七星潭（內政部村里界）海岸線 snapshots
 - [ ] Issue #12 Phase 2B：coastline chunk/tile streaming + 前方預載 + 遠方卸載
 - [ ] Oʻahu / 台灣東岸相鄰 coastline chunks
 - [ ] DEM 高程 + 真實海岸地形（Google 3D unavailable/offline fallback 仍需要開放資料方案）

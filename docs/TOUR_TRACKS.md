@@ -10,7 +10,7 @@ One tour of nine tracks. It replaces the separate Championship and Themed Tracks
 | 4 | `waikiki-offshore` | sprint, along the real coast | about 1540 m | hotels, palms, Diamond Head | new |
 | 5 | `glacier-drift` | loop × 2 | 968 m per lap | icebergs | unchanged |
 | 6 | `jungle-canyon-run` | sprint | 1599 m | winding river canyon to the sea | new |
-| 7 | `qixingtan-bluewater` | sprint, along the real coast | about 1890 m | coast range, lighthouse, boats | new |
+| 7 | `qixingtan-bluewater` | sprint, along the real coast | about 1840 m | coast range, lighthouse, boats | new |
 | 8 | `volcano-isle-loop` | loop × 2 | 965 m per lap | volcano | unchanged |
 | 9 | `pacific-crown-final` | loop × 3, rough sea | 1070 m per lap | grandstands, storm rocks | new, finale |
 
@@ -25,9 +25,13 @@ The four older tracks now have a 28 m lane (23 m on the others).
 
 ## Coast tracks
 
-Waikīkī and Qixingtan routes are written as `[along, offshore]` metres and fitted to the loaded OpenStreetMap coastline by `src/game/coast-route-core.js`, so the route follows the bay. If a point would come too close to land the route is pulled in; if no fit is safe, the race keeps the older offshore-relative placement.
+Waikīkī and Qixingtan routes are written as `[along, offshore]` metres and fitted to the track's coastline by `src/game/coast-route-core.js`, so the route follows the bay. If a point would come too close to land the route is pulled in; if no fit is safe, the race keeps the older offshore-relative placement.
 
-Waikīkī uses coastline data bundled with the game. Qixingtan asks the public Overpass servers once and keeps the answer on the device. When they do not answer, the race runs on a simplified bay (`simplifiedBay`), so the track and the final can always be reached.
+Both coastlines ship with the game, so neither track asks a map server when a race starts. Waikīkī uses an OpenStreetMap extract. Qixingtan uses the shoreline side of the official village boundaries (Ministry of the Interior), about one point every 30 m, thinned to 4 m; `scripts/extract-qixingtan-coast.js` rebuilds it and `THIRD_PARTY_ASSETS.md` records source and licence. The race credit in the corner names the source of the coast on screen.
+
+The Qixingtan route runs south-east from the beach to Qilaibi, the cape where the lighthouse stands. The simplified bay (`simplifiedBay`) only stands in if the bundled file is missing or damaged.
+
+The coastline is part of the course: changing a coast file moves the gates, so change the route as well (or a best time from the old shore would still count).
 
 `src/real-world-coast.js` used to pick the wrong side at sharp coastline corners, which made thin strips of open water count as land. That is fixed in `nearestCoast`.
 
@@ -44,4 +48,4 @@ Menu cards, unlocks, stars, finale rule, AI, HUD, buoys and records follow from 
 
 - `npm run test:tour-routes`, `test:championship`, `test:progression`, `test:themed-tracks` (Node).
 - `npm run test:browser-release` drives the whole nine-track tour; `npm run test:themed-browser` loads an old save and photographs the routes (Chromium and WebKit, desktop and 844 × 390).
-- Not verified: real iPhone / Safari play, and Qixingtan on the live OpenStreetMap coastline (the tests use a synthetic bay; Waikīkī uses the bundled real coastline).
+- Not verified: real iPhone / Safari play.
