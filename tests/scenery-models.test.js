@@ -81,5 +81,9 @@ for (let i = 0; i < land.position.length; i += 3) {
   assert(Coast.nearestCoast(at, lines).signedDistance < 1, `land over water at ${at.x.toFixed(0)}, ${at.z.toFixed(0)}`);
 }
 
+// The island scripts are added by art-direction-runtime.js and can run before the rest of the page.
+const page = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+assert(page.indexOf('rendering/scenery-models.js') < page.indexOf('rendering/art-direction-runtime.js"'), 'models load before the island loader');
+
 assert(Progression.EVENTS.length === 9);
 console.log('Scenery models PASS', JSON.stringify(cost));
