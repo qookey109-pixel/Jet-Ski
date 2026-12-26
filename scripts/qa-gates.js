@@ -6,8 +6,8 @@
 const frames = page => page.evaluate(() => new Promise(resolve =>
   requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
 
-// forward: metres past the arch, side: metres from its middle.
-function place(page, forward, side) {
+// forward: metres past the arch, side: metres from its middle, turned: facing back toward it.
+function place(page, forward, side, turned) {
   return page.evaluate(pose => {
     const m = window.JETSKI_RACE_MANAGER, Race = window.JETSKI_RACE_COURSE;
     if (!m || m.state.phase !== 'racing') return { ok: false, reason: 'not-racing', phase: m && m.state.phase };
@@ -16,11 +16,11 @@ function place(page, forward, side) {
     window.__qaGate = {
       x: cp.x + Math.sin(heading) * pose.forward + Math.cos(heading) * pose.side,
       z: cp.z + Math.cos(heading) * pose.forward - Math.sin(heading) * pose.side,
-      yaw: heading
+      yaw: heading + (pose.turned ? Math.PI : 0)
     };
     eval('ski.position.x = __qaGate.x; ski.position.z = __qaGate.z; yaw = __qaGate.yaw; speed = 0; lateralSlip = 0;');
     return { ok: true, gate, lap: m.state.lap, checkpointsPassed: m.state.checkpointsPassed };
-  }, { forward, side });
+  }, { forward, side, turned: Boolean(turned) });
 }
 
 function snapshot(page) {
@@ -53,22 +53,21 @@ async function crossCurrentGate(page) {
   return Object.assign({ ok: true }, await snapshot(page));
 }
 
-// Rides past beside the arch, where the old rule still counted, then takes the offered way back.
-async function missAndReturn(page) {
+async function ridePast(page, turned) {
   for (let i = 0; i < 2; i++) {
     const put = await place(page, -10, 15);
     if (!put.ok) return put;
     await frames(page);
   }
-  const before = await place(page, 6, 15);
+  return place(page, 6, 15, turned);
+}
+
+// Rides past beside the arch, where the old rule still counted, then takes the offered way back.
+// The craft faces the arch again, so the game leaves it alone however slow the browser is.
+async function missAndReturn(page) {
+  const before = await ridePast(page, true);
+  if (!before.ok) return before;
   await page.waitForSelector('.jr-gate-guide.show button', { state: 'visible', timeout: 10000 });
-  // Turn round to face the arch, as a rider looking for it would. One who keeps riding away is
-  // taken back after 6 s, and a slow software renderer needs longer than that to press a button.
-  await page.evaluate(() => {
-    eval('yaw += Math.PI; speed = 0;');
-    const planar = window.V0992_PLANAR_3DOF && window.V0992_PLANAR_3DOF.state;
-    if (planar) Object.assign(planar, { u: 0, v: 0, r: 0 });
-  });
   const missed = await snapshot(page);
   const notice = await page.locator('.jr-gate-guide').innerText();
   await page.locator('.jr-gate-guide button').click();
@@ -76,7 +75,16 @@ async function missAndReturn(page) {
   const back = await snapshot(page);
   const ok = missed.gateMissed && missed.gate === before.gate && missed.checkpointsPassed === before.checkpointsPassed &&
     !back.gateMissed && back.gate === before.gate && back.distance > 20 && back.distance < 50;
-  return { ok, notice, before, missed, back };
+  if (!ok) return { ok, notice, before, missed, back };
+
+  // And a rider who faces away from a missed arch is taken back without pressing anything.
+  const returns = await page.evaluate(() => window.JETSKI_GATE_GUIDE.state.returned);
+  await ridePast(page, false);
+  await page.waitForFunction(count => window.JETSKI_GATE_GUIDE.state.returned > count, returns, { timeout: 30000 });
+  await frames(page);
+  const taken = await snapshot(page);
+  return { ok: !taken.gateMissed && taken.gate === before.gate && taken.distance > 20 && taken.distance < 50,
+    notice, before, missed, back, taken };
 }
 
 module.exports = { crossCurrentGate, missAndReturn };
