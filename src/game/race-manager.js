@@ -257,8 +257,16 @@
   // running and the craft starts slowly, so it always costs time.
   function returnToGate() {
     if (raceState.phase !== 'racing' || !raceState.gateMissed) return false;
-    const pose = Race.gateApproach(course, raceState.nextCheckpointIndex, RETURN_DISTANCE_M);
+    let pose = Race.gateApproach(course, raceState.nextCheckpointIndex, RETURN_DISTANCE_M);
     if (!pose) return false;
+    if (Math.max(Math.abs(pose.x), Math.abs(pose.z)) > 220) {
+      // Outside the area the main loop allows around the local origin: move the origin first.
+      const offset = oceanOffset();
+      moveOceanOrigin(offset, { x: pose.x + offset.x, z: pose.z + offset.y });
+      const sync = root.JETSKI_RACE_ORIGIN_SYNC;
+      if (sync && typeof sync.syncFromOceanOffset === 'function') sync.syncFromOceanOffset();
+      pose = Race.gateApproach(course, raceState.nextCheckpointIndex, RETURN_DISTANCE_M);
+    }
     placeCraft(pose, RETURN_SPEED_MPS);
     raceState.gateMissed = false;
     ridden = null;
@@ -411,6 +419,7 @@
     const pausedFor = Math.max(0, now - pauseStartedMs);
     raceState.raceStartMs += pausedFor;
     raceState.lapStartMs += pausedFor;
+    missedAtMs += pausedFor;
     raceState.phase = 'racing';
     pauseStartedMs = 0;
     ui.showRaceHud();

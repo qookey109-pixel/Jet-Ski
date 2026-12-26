@@ -94,7 +94,7 @@
   // One step of a craft against one gate. The path from the last position to this one is
   // tested, not the position alone, so a fast craft or a slow device cannot skip a gate.
   // Returns null when the line of the gate was not crossed, otherwise where it was crossed:
-  // side = metres right (+) or left (-) of the middle, forward = in race direction,
+  // side = metres from the middle along the arch, forward = in race direction,
   // through = between the feet of the arch.
   function gateCrossing(course, index, from, to) {
     const cp = checkpointsOf(course)[index];

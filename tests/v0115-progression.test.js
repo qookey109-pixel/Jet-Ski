@@ -13,7 +13,7 @@ assert.equal(Core.getEvent('qixingtan-bluewater').worldMode, 'taiwan-coast');
 assert.deepEqual(new Set(Core.EVENTS.map(event => event.format)), new Set(['loop', 'sprint']), 'the tour mixes both formats');
 
 const open = Core.buildCourse('open-sea-circuit');
-assert.equal(open.checkpointRadiusM, 16);
+assert.equal(open.laneHalfWidth, 14);
 assert(Race.routeLengthM(open) > 900 && Race.routeLengthM(open) < 1200, 'Open Sea is a larger loop than the original 735 m');
 
 // Fallback layout of a coast track, without coastline data: starts at the anchor, stays rigid.

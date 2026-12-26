@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium, webkit } = require('playwright');
 const { startStaticServer } = require('./static-server.js');
+const { crossCurrentGate, missAndReturn } = require('./qa-gates.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -397,98 +398,6 @@ async function installCoastFlowStubs(page) {
   });
 }
 
-async function gateDiagnostics(page, before, reason) {
-  return page.evaluate(({ previous, why }) => {
-    const manager = window.JETSKI_RACE_MANAGER;
-    const state = manager && manager.state;
-    let craft = null;
-    try { craft = eval('ski'); } catch (_) {}
-    const target = state && manager.course && manager.course.checkpoints[state.nextCheckpointIndex];
-    const radius = Number(manager && manager.course && manager.course.checkpointRadiusM) || 14;
-    const dx = craft && target ? craft.position.x - target.x : null;
-    const dz = craft && target ? craft.position.z - target.z : null;
-    return {
-      ok: false,
-      reason: why,
-      previous,
-      phase: state && state.phase,
-      gate: state && state.nextCheckpointIndex,
-      lap: state && state.lap,
-      checkpointsPassed: state && state.checkpointsPassed,
-      craft: craft ? { x: craft.position.x, z: craft.position.z } : null,
-      target: target ? { x: target.x, z: target.z, radius } : null,
-      distanceToTarget: Number.isFinite(dx) && Number.isFinite(dz) ? Math.hypot(dx, dz) : null
-    };
-  }, { previous: before, why: reason });
-}
-
-async function crossCurrentGate(page) {
-  const before = await page.evaluate(() => {
-    const manager = window.JETSKI_RACE_MANAGER;
-    if (!manager || manager.state.phase !== 'racing') return { ok: false, phase: manager && manager.state.phase };
-    const gate = manager.state.nextCheckpointIndex;
-    const cp = manager.course.checkpoints[gate];
-    const radius = Number(manager.course.checkpointRadiusM) || 14;
-    let craft = null;
-    try { craft = eval('ski'); } catch (_) {}
-    if (!cp || !craft || !craft.position) return { ok: false, reason: 'gate-or-craft-unavailable' };
-    // Approach from the local origin's side: the main loop holds the craft within 310 m of
-    // it, and long routes cross the floating origin on the way.
-    craft.position.x = cp.x - (cp.x < 0 ? -1 : 1) * radius * 3;
-    craft.position.z = cp.z;
-    return {
-      ok: true,
-      gate,
-      lap: manager.state.lap,
-      checkpointsPassed: manager.state.checkpointsPassed
-    };
-  });
-  if (!before.ok) return before;
-
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-
-  const entered = await page.evaluate(expectedGate => {
-    const manager = window.JETSKI_RACE_MANAGER;
-    if (!manager || manager.state.phase !== 'racing') return { ok: false, phase: manager && manager.state.phase };
-    if (manager.state.nextCheckpointIndex !== expectedGate) {
-      return { ok: false, reason: 'gate-advanced-before-entry', gate: manager.state.nextCheckpointIndex };
-    }
-    const cp = manager.course.checkpoints[expectedGate];
-    let craft = null;
-    try { craft = eval('ski'); } catch (_) {}
-    if (!cp || !craft || !craft.position) return { ok: false, reason: 'gate-or-craft-unavailable' };
-    craft.position.x = cp.x;
-    craft.position.z = cp.z;
-    return { ok: true };
-  }, before.gate);
-  if (!entered.ok) return entered;
-
-  try {
-    await page.waitForFunction(previous => {
-      const manager = window.JETSKI_RACE_MANAGER;
-      const state = manager && manager.state;
-      if (!state) return false;
-      return state.phase === 'finished'
-        || state.checkpointsPassed > previous.checkpointsPassed
-        || state.lap !== previous.lap
-        || state.nextCheckpointIndex !== previous.gate;
-    }, before, { timeout: 10000 });
-  } catch (_) {
-    return gateDiagnostics(page, before, 'gate-cross-timeout');
-  }
-
-  return page.evaluate(() => {
-    const state = window.JETSKI_RACE_MANAGER.state;
-    return {
-      ok: true,
-      phase: state.phase,
-      gate: state.nextCheckpointIndex,
-      lap: state.lap,
-      checkpointsPassed: state.checkpointsPassed
-    };
-  });
-}
-
 async function finishRace(page, r, label) {
   for (let i = 0; i < 90; i++) {
     const phase = await page.evaluate(() => window.JETSKI_RACE_MANAGER.state.phase);
@@ -546,6 +455,11 @@ async function championship(page, r) {
     assert(route.id === ids[i] && route.covered === route.segments && route.buoys <= route.capacity &&
       route.buoys % 2 === 0 && route.colorsMatch, 'Full-course readability mismatch: ' + JSON.stringify(route));
     pass(r, 'course/readability-' + ids[i], route);
+    if (i === 0) {
+      const miss = await missAndReturn(page);
+      assert(miss.ok, 'riding past an arch: ' + JSON.stringify(miss));
+      pass(r, 'race/missed-arch', miss);
+    }
     await finishRace(page, r, `championship/${ids[i]}`);
     await shot(page, r, `result-${i + 1}-${ids[i]}`);
     if (i < ids.length - 1) await nextRace(page);

@@ -88,7 +88,15 @@ for (const event of Core.EVENTS) {
   while (state.phase === 'racing') {
     const index = state.nextCheckpointIndex;
     assert(index > 0 || !sprint, 'a sprint never targets its start again');
-    assert(Race.isInsideTarget(state, cps[index], course));
+    const yaw = Race.gateYaw(course, index), half = Race.gateHalfWidth(course);
+    const step = (side, forward) => ({ x: cps[index].x + Math.cos(yaw) * side + Math.sin(yaw) * forward, z: cps[index].z - Math.sin(yaw) * side + Math.cos(yaw) * forward });
+    for (const side of [-half + 0.2, 0, half - 0.2]) assert(Race.gateCrossing(course, index, step(side, -4), step(side, 4)).through, `${event.id} gate ${index} between the feet`);
+    for (const side of [-15.9, -half - 0.2, half + 0.2, 15.9]) assert.equal(Race.gateCrossing(course, index, step(side, -4), step(side, 4)).through, false, `${event.id} gate ${index} beside the arch`);
+    assert.equal(Race.gateCrossing(course, index, step(0, -4), step(0, -1)), null, 'not reached yet');
+    // The rider arrives in front of every arch and leaves behind it, even in the sharpest bend,
+    // and one who is put back stands on the lane in front of it.
+    const previous = cps[(index - 1 + cps.length) % cps.length], back = Race.gateApproach(course, index, 38);
+    for (const p of [previous, back]) assert((p.x - cps[index].x) * Math.sin(yaw) + (p.z - cps[index].z) * Math.cos(yaw) < -20, `${event.id} gate ${index} faces the wrong way`);
     assert.equal(Race.passCheckpoint(state, (index + 1) % cps.length, now, course).accepted, false, 'gates cannot be skipped');
     const before = { ...state };
     const result = Race.passCheckpoint(state, index, now += 5000, course);
@@ -132,16 +140,20 @@ for (const event of Core.EVENTS) {
   // Gates, buoys, start line and finish arch.
   for (let i = 0; i < cps.length; i++) {
     const pose = Arcade.gatePose(course, i);
-    const { a, b } = Race.segmentAt(course, sprint && i === cps.length - 1 ? i - 1 : i);
-    assert(Math.abs(AI.normalizeAngle(pose.yaw - AI.targetYaw(a, b))) < 1e-9);
+    // An arch in a bend stands halfway between the way in and the way out.
+    const into = sprint && i === 0 ? null : AI.targetYaw(cps[(i - 1 + cps.length) % cps.length], cps[i]);
+    const out = sprint && i === cps.length - 1 ? null : AI.targetYaw(cps[i], cps[(i + 1) % cps.length]);
+    const a = AI.normalizeAngle(pose.yaw - (into == null ? out : into)), b = AI.normalizeAngle((out == null ? into : out) - pose.yaw);
+    assert(Math.abs(a - b) < 1e-9 && Math.abs(a) < Math.PI / 3.5, `${event.id} arch ${i} direction`);
   }
   const markers = Arcade.sampleLaneMarkers(course, { maxBuoys: 96 });
   assert.equal(new Set(markers.map(m => m.segment)).size, n, 'buoys cover every segment');
   for (const m of markers.concat(Venue.buoySeeds(course, { maxBuoys: 200 }))) {
     assert(Themed.minDistanceToCourse(m.x, m.z, course) <= event.laneHalfWidth + 3, `${event.id} buoy away from the route`);
   }
-  const finish = Venue.finishSeed(course), end = cps[Race.finishIndex(course)];
-  assert(Math.hypot(finish.x - end.x, finish.z - end.z) < 10, `${event.id} finish arch belongs at the finish`);
+  const finish = Venue.finishPose(course), end = cps[Race.finishIndex(course)];
+  assert(Math.hypot(finish.x - end.x, finish.z - end.z) < 1e-9, `${event.id} finish flags belong at the finish`);
+  for (const f of Venue.flagSeeds(course)) assert(Math.hypot(f.x - end.x, f.z - end.z) > Race.gateHalfWidth(course) + 1.5, 'flags stand clear of the arch');
   for (const p of Staging.pylonSeeds(course)) assert(Math.abs(Math.hypot(p.x - cps[0].x, p.z - cps[0].z)) >= event.laneHalfWidth);
   const seeds = Landmarks.landmarkSeeds(course);
   assert.equal(seeds.length, 4);

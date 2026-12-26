@@ -207,7 +207,7 @@
       const lateral = dx * fz - dz * fx;
       if (Math.abs(ahead) >= RACECRAFT.craftLengthM || Math.abs(lateral) >= RACECRAFT.craftWidthM) continue;
       const side = Math.abs(lateral) > 0.05 ? -Math.sign(lateral) : (agent.passSide || 1);
-      const push = Math.min(RACECRAFT.craftWidthM - Math.abs(lateral), 11 * dt) * side;
+      const push = Math.min(RACECRAFT.craftWidthM - Math.abs(lateral), 14 * dt) * side;
       agent.x += fz * push;
       agent.z -= fx * push;
       agent.contacts += 1;
@@ -293,7 +293,7 @@
       // Lift before a sharp gate, later and less for a style that is good in corners.
       const sharp = smooth01((aim.turn - 0.75) / 1.2);
       const near = 1 - clamp((distance - 14) / 34, 0, 1);
-      goal *= 1 - sharp * near * (0.36 + profile.cornerLoss);
+      goal *= 1 - sharp * near * (0.44 + profile.cornerLoss);
     }
     // Slow enough that the turning circle still reaches the gate.
     const miss = Math.abs(Math.sin(clamp(headingError, -Math.PI / 2, Math.PI / 2)));
