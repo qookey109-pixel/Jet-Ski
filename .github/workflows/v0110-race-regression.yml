@@ -112,6 +112,10 @@ jobs:
           node --check src/rendering/themed-track-runtime.js
           node --check src/audio/audio-core.js
           node --check src/audio/audio-runtime.js
+          node --check src/audio/audio-bank.js
+          node --check src/audio/score-core.js
+          node --check src/audio/score-player.js
+          node --check scripts/audio-browser-qa.js
           node --check scripts/static-server.js
           node --check scripts/dev-server.js
           node --check scripts/build.js

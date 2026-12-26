@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'assets/audio/**'
       - 'scripts/**'
       - 'index.html'
       - 'styles.css'
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'assets/audio/**'
       - 'scripts/**'
       - 'index.html'
       - 'styles.css'
@@ -107,5 +109,32 @@ jobs:
         with:
           name: v01116-themed-tracks-qa
           path: artifacts/themed-tracks-qa/
+          if-no-files-found: warn
+          retention-days: 14
+
+  audio-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build production output
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - name: Install Playwright 1.63.0 without changing repository manifests
+        run: |
+          npm install --no-save --package-lock=false playwright@1.63.0
+          npx playwright install --with-deps chromium webkit
+      - name: Play a race and measure the sound
+        run: npm run test:audio-browser
+      - name: Upload audio evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v01116-audio-qa
+          path: artifacts/audio-qa/
           if-no-files-found: warn
           retention-days: 14
