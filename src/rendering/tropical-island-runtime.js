@@ -7,7 +7,6 @@
   const Models = root.JETSKI_SCENERY_MODELS;
   const THREE = root.THREE;
   if (!Core || !Models || !Models.geometry || !Manager || !THREE || typeof scene === 'undefined') return;
-  if (typeof getWaveHeight !== 'function') return;
 
   const VERSION = Core.VERSION;
   const mobileLike = Math.min(root.innerWidth || 9999, root.innerHeight || 9999) < 620
@@ -84,11 +83,10 @@
     const nextPlacements = Core.deriveIslandPlacements(course, { maxIslands });
     placements.push(...nextPlacements);
     let minClearance = Infinity;
-    const t = typeof clock !== 'undefined' ? clock.elapsedTime : 0;
 
     placements.forEach((island, i) => {
       minClearance = Math.min(minClearance, island.courseDistance);
-      position.set(island.x, getWaveHeight(island.x, island.z, t) - 0.35, island.z);
+      position.set(island.x, 0.6, island.z);
       quaternion.setFromAxisAngle(upAxis, island.yaw + i * 1.7);
       matrix.compose(position, quaternion, scale.setScalar(island.radius / Models.ISLAND.r));
       islands.setMatrixAt(i, matrix);

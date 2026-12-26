@@ -18,7 +18,8 @@
   // A prop is one procedural model from scenery-models.js. Each kind it has ('solid', 'lava',
   // 'mist') and each variant becomes one InstancedMesh in the runtime, so draw calls stay at
   // (parts per theme) however many copies stand along the route.
-  // Prop fields: radius (m, footprint for clearance), sink (m), lod (triangle factor for props
+  // Prop fields: radius (m, footprint for clearance), sink (m below
+  // the mean sea level, or below the moving water for float props), lod (triangle factor for props
   // with many copies) and placement:
   //   'side'    beside the lane; landSide keeps them on one side, seaSide on the open-water side
   //   'bank'    both sides of the lane in turn, close together; range = part of the route used
@@ -41,19 +42,19 @@
 
   const THEMES = Object.freeze({
     harbor: theme('harbor', 'Harbor City', 0xcfe4f2, 0.12, [
-      prop('breakwater', 'breakwater', 'solid', { placement: 'side', desktop: 6, mobile: 4, radius: 18, offset: [38, 58], scale: [0.85, 1.2] }),
-      prop('container-pier', 'container-pier', 'solid', { placement: 'side', desktop: 5, mobile: 3, radius: 13, offset: [44, 70], scale: [0.9, 1.15] }),
-      prop('crane', 'crane', 'solid', { placement: 'side', desktop: 3, mobile: 2, radius: 15, offset: [54, 78], scale: [0.9, 1.1] }),
-      prop('lighthouse', 'harbor-lighthouse', 'solid', { placement: 'side', desktop: 2, mobile: 1, radius: 7, offset: [34, 48], scale: [1, 1.1] }),
-      prop('skyline', 'city-block', 'solid', { placement: 'far', desktop: 15, mobile: 11, radius: 26, arc: [-0.25, 3], farOffset: [34, 52], scale: [0.95, 1.1], variants: 3, facesCourse: true }),
+      prop('breakwater', 'breakwater', 'solid', { placement: 'side', desktop: 6, mobile: 4, radius: 18, offset: [38, 58], scale: [0.85, 1.2], sink: -1.2 }),
+      prop('container-pier', 'container-pier', 'solid', { placement: 'side', desktop: 5, mobile: 3, radius: 13, offset: [44, 70], scale: [0.9, 1.15], sink: -1.8 }),
+      prop('crane', 'crane', 'solid', { placement: 'side', desktop: 3, mobile: 2, radius: 15, offset: [54, 78], scale: [0.9, 1.1], sink: -1.8 }),
+      prop('lighthouse', 'harbor-lighthouse', 'solid', { placement: 'side', desktop: 2, mobile: 1, radius: 7, offset: [34, 48], scale: [1, 1.1], sink: -0.8 }),
+      prop('skyline', 'city-block', 'solid', { placement: 'far', desktop: 15, mobile: 11, radius: 26, arc: [-0.25, 3], farOffset: [34, 52], scale: [0.95, 1.1], variants: 3, facesCourse: true, sink: -1.6 }),
       prop('harbor-hills', 'harbor-hills', 'solid', { placement: 'far', desktop: 5, mobile: 4, radius: 80, arc: [0, 2.6], farOffset: [110, 150], scale: [0.9, 1.25], facesCourse: true })
     ]),
     jungle: theme('jungle', 'Jungle Canyon', 0xd8f0e0, 0.05, [
-      prop('canyon-wall', 'canyon-wall', 'solid', { placement: 'bank', desktop: 44, mobile: 26, radius: 14, offset: [36, 44], range: [0, 0.84], scale: [0.85, 1.3], variants: 3, lod: 0.75 }),
+      prop('canyon-wall', 'canyon-wall', 'solid', { placement: 'bank', desktop: 44, mobile: 26, radius: 14, offset: [36, 44], range: [0, 0.84], scale: [0.85, 1.3], variants: 3, lod: 0.55 }),
       prop('rock-bridge', 'rock-bridge', 'solid', { placement: 'over', desktop: 2, mobile: 2, radius: 30, clearHalf: 18, at: [0.3, 0.72], scale: [1, 1] }),
-      prop('jungle-tree', 'jungle-tree', 'solid', { placement: 'side', desktop: 16, mobile: 9, radius: 6.5, offset: [36, 64], scale: [0.8, 1.35], lod: 0.8 }),
+      prop('jungle-tree', 'jungle-tree', 'solid', { placement: 'side', desktop: 16, mobile: 9, radius: 6.5, offset: [36, 64], scale: [0.8, 1.35], lod: 0.65, sink: -0.6 }),
       prop('waterfall', 'waterfall', 'solid mist', { placement: 'side', desktop: 3, mobile: 2, radius: 13, offset: [44, 54], scale: [1, 1.1], facesCourse: true }),
-      prop('jungle-peak', 'jungle-peak', 'solid mist', { placement: 'far', desktop: 9, mobile: 5, radius: 36, farOffset: [50, 110], scale: [0.8, 1.4] })
+      prop('jungle-peak', 'jungle-peak', 'solid mist', { placement: 'far', desktop: 9, mobile: 5, radius: 36, farOffset: [50, 110], scale: [0.8, 1.4], lod: 0.8 })
     ]),
     volcano: theme('volcano', 'Volcano Isle', 0xe08a60, 0.2, [
       prop('volcano', 'volcano', 'solid lava mist', { placement: 'center', desktop: 1, mobile: 1, radius: 58, scale: [0.6, 1] }),
@@ -64,24 +65,25 @@
       prop('sandstone-cliff', 'sandstone-cliff', 'solid', { placement: 'side', landSide: true, desktop: 9, mobile: 6, radius: 17, offset: [44, 66], scale: [0.85, 1.3], variants: 2, facesCourse: true }),
       prop('sea-arch', 'sea-arch', 'solid', { placement: 'side', desktop: 2, mobile: 1, radius: 19, offset: [46, 58], scale: [1, 1.15], facesCourse: true }),
       prop('grand-arch', 'grand-arch', 'solid', { placement: 'over', desktop: 2, mobile: 2, radius: 34, clearHalf: 19, at: [0.42, 0.93], scale: [1, 1] }),
-      prop('sunset-palm', 'palm-islet', 'solid', { placement: 'side', desktop: 12, mobile: 7, radius: 7, offset: [34, 60], scale: [0.85, 1.3], sink: 0.4 }),
-      prop('beach-house', 'beach-house', 'solid', { placement: 'side', landSide: true, desktop: 4, mobile: 2, radius: 10, offset: [50, 74], scale: [0.9, 1.1], facesCourse: true }),
+      prop('sunset-palm', 'palm-islet', 'solid', { placement: 'side', desktop: 12, mobile: 7, radius: 7, offset: [34, 60], scale: [0.85, 1.3], sink: -0.8 }),
+      prop('beach-house', 'beach-house', 'solid', { placement: 'side', landSide: true, desktop: 4, mobile: 2, radius: 10, offset: [50, 74], scale: [0.9, 1.1], facesCourse: true, sink: -1.8 }),
       prop('headland', 'headland', 'solid', { placement: 'far', desktop: 6, mobile: 4, radius: 44, arc: [2.6, 2.6], farOffset: [30, 80], scale: [0.8, 1.3], facesCourse: true })
     ]),
     glacier: theme('glacier', 'Polar Glacier', 0xe6f6ff, 0, [
-      prop('iceberg', 'iceberg', 'solid', { placement: 'side', desktop: 12, mobile: 8, radius: 13, offset: [38, 60], scale: [0.7, 1.4], variants: 3 }),
-      prop('ice-floe', 'ice-floe', 'solid', { placement: 'side', desktop: 16, mobile: 9, radius: 5, offset: [27, 40], scale: [0.6, 1.3], sink: 0.2 }),
+      prop('iceberg', 'iceberg', 'solid', { placement: 'side', desktop: 12, mobile: 8, radius: 13, offset: [38, 60], scale: [0.7, 1.4], variants: 3, float: true }),
+      prop('ice-floe', 'ice-floe', 'solid', { placement: 'side', desktop: 16, mobile: 9, radius: 5, offset: [27, 40], scale: [0.6, 1.3], sink: 0.2, float: true }),
       prop('ice-shelf', 'ice-shelf', 'solid', { placement: 'far', desktop: 11, mobile: 7, radius: 28, arc: [3.2, 3.2], farOffset: [30, 60], scale: [0.9, 1.35], facesCourse: true }),
       prop('snow-peak', 'snow-peak', 'solid', { placement: 'far', desktop: 9, mobile: 6, radius: 44, farOffset: [80, 140], scale: [0.8, 1.6] })
     ]),
     // Coast tracks: the land is the real OSM coastline; these only dress it.
     waikiki: theme('waikiki', 'Waikīkī Shore', 0xd6ecf4, 0.06, [
       prop('hotel-tower', 'hotel-tower', 'solid', { placement: 'shore', desktop: 26, mobile: 15, radius: 17, inland: [62, 190], scale: [0.75, 1.3], variants: 3 }),
+      prop('koolau-range', 'harbor-hills', 'solid', { placement: 'shore', desktop: 7, mobile: 5, radius: 90, inland: [430, 560], scale: [1.3, 1.9] }),
       prop('beach-palm', 'beach-palm', 'solid', { placement: 'shore', desktop: 30, mobile: 16, radius: 4, inland: [20, 44], scale: [0.85, 1.3], lod: 0.8 }),
       prop('beach-umbrella', 'beach-umbrella', 'solid', { placement: 'shore', desktop: 20, mobile: 12, radius: 3, inland: [12, 19], scale: [0.9, 1.2] }),
       prop('diamond-head', 'diamond-head', 'solid', { placement: 'shore', end: true, desktop: 1, mobile: 1, radius: 150, inland: [265, 265], scale: [1, 1] }),
       prop('surf-arch', 'surf-arch', 'solid', { placement: 'over', desktop: 2, mobile: 2, radius: 24, clearHalf: 18, at: [0.36, 0.7], scale: [1, 1] }),
-      prop('catamaran', 'catamaran', 'solid', { placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 7, offset: [40, 78], scale: [0.9, 1.25], sink: 0.1 })
+      prop('catamaran', 'catamaran', 'solid', { placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 7, offset: [40, 78], scale: [0.9, 1.25], sink: 0.1, float: true })
     ]),
     qixingtan: theme('qixingtan', 'Qixingtan Bay', 0xdcecf4, 0.05, [
       prop('coast-range', 'coast-range', 'solid mist', { placement: 'shore', desktop: 11, mobile: 7, radius: 90, inland: [400, 560], scale: [0.8, 1.35] }),
@@ -89,14 +91,14 @@
       prop('shore-pine', 'shore-pine', 'solid', { placement: 'shore', desktop: 34, mobile: 18, radius: 5, inland: [36, 90], scale: [0.8, 1.5], lod: 0.8 }),
       prop('bay-lighthouse', 'bay-lighthouse', 'solid', { placement: 'shore', end: true, desktop: 1, mobile: 1, radius: 8, inland: [26, 26], scale: [1.35, 1.35] }),
       prop('harbour-gate', 'harbour-gate', 'solid', { placement: 'over', desktop: 2, mobile: 2, radius: 24, clearHalf: 18, at: [0.3, 0.8], scale: [1, 1] }),
-      prop('fishing-boat', 'fishing-boat', 'solid', { placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 8, offset: [42, 84], scale: [0.9, 1.25], sink: 0.2 })
+      prop('fishing-boat', 'fishing-boat', 'solid', { placement: 'side', seaSide: true, desktop: 9, mobile: 5, radius: 8, offset: [42, 84], scale: [0.9, 1.25], sink: 0.2, float: true })
     ]),
     // The finale: stands, yachts and torches around a golden crown in rough water.
     crown: theme('crown', 'Pacific Crown', 0xb8c8e8, 0.7, [
       prop('crown-monument', 'crown-monument', 'solid mist', { placement: 'center', desktop: 1, mobile: 1, radius: 30, scale: [0.7, 1.7] }),
-      prop('grandstand', 'grandstand', 'solid', { placement: 'side', desktop: 8, mobile: 5, radius: 15, offset: [43, 60], scale: [0.9, 1.1], facesCourse: true, sink: 0.3, lod: 0.8 }),
-      prop('torch-buoy', 'torch-buoy', 'solid mist', { placement: 'side', desktop: 12, mobile: 8, radius: 2.4, offset: [28, 36], scale: [0.9, 1.2] }),
-      prop('yacht', 'yacht', 'solid', { placement: 'side', desktop: 5, mobile: 3, radius: 12, offset: [58, 92], scale: [0.9, 1.3], sink: 0.2 }),
+      prop('grandstand', 'grandstand', 'solid', { placement: 'side', desktop: 8, mobile: 5, radius: 15, offset: [43, 60], scale: [0.9, 1.1], facesCourse: true, sink: 0.3, lod: 0.8, float: true }),
+      prop('torch-buoy', 'torch-buoy', 'solid mist', { placement: 'side', desktop: 12, mobile: 8, radius: 2.4, offset: [28, 36], scale: [0.9, 1.2], float: true }),
+      prop('yacht', 'yacht', 'solid', { placement: 'side', desktop: 5, mobile: 3, radius: 12, offset: [58, 92], scale: [0.9, 1.3], sink: 0.2, float: true }),
       prop('storm-stack', 'storm-stack', 'solid mist', { placement: 'far', desktop: 11, mobile: 6, radius: 26, farOffset: [70, 130], scale: [0.8, 1.7] })
     ])
   });

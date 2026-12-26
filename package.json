@@ -30,7 +30,7 @@
     "test:racer-craft": "node tests/v01116-racer-craft.test.js",
     "test:wake-spray": "node tests/v01116-wake-spray.test.js",
     "test:route-landmark": "node tests/v01116-route-landmark.test.js",
-    "test:themed-tracks": "node tests/v01116-themed-tracks.test.js",
+    "test:themed-tracks": "node tests/scenery-models.test.js && node tests/v01116-themed-tracks.test.js",
     "test:tour-routes": "node tests/tour-routes.test.js && node tests/waikiki-bundled-coast.test.js && node tests/real-world-coast.test.js",
     "test:ghost": "node tests/v0119-ghost.test.js",
     "test:cosmetics": "node tests/v01110-cosmetics.test.js",

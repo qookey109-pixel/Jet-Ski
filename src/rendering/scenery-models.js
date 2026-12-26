@@ -53,7 +53,7 @@
     if (!cache.has(value)) cache.set(value, [value >> 16 & 255, value >> 8 & 255, value & 255].map(v => linear(v / 255)));
     return cache.get(value);
   }
-  const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  const mix = (a, b, k) => { const t = clamp01(k); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
   const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
   // -------------------------------------------------------------- builder ----
@@ -281,7 +281,7 @@
       for (const [px, pz, pr, ph] of peaks) base = Math.max(base, ph * Math.pow(Math.max(0, 1 - Math.hypot(x - px * r, z - pz * r) / (pr * r)), sharp));
       const warp = (noise(x * f * 0.7 + seed, 3, z * f * 0.7) - 0.5) * 0.9;
       const crest = ridge(x * f + warp + seed, seed * 0.37, z * f - warp, 4);
-      return h * base * (0.34 + 0.86 * crest) + h * 0.05 * (1 - d) - (spec.skirt == null ? 5 : spec.skirt) * step(0.8, 1, d);
+      return h * base * (0.34 + 0.86 * crest) + h * 0.05 * (1 - d) - (spec.skirt == null ? 10 : spec.skirt) * step(0.8, 1, d);
     };
     m.grid(m.segs(spec.cols || 36, 14), m.segs(spec.rows || 12, 7), (u, v) => {
       const a = u * TAU, d = r * Math.pow(1 - v, 0.85), x = Math.sin(a) * d * (spec.sx || 1), z = Math.cos(a) * d * (spec.sz || 1);
@@ -293,7 +293,7 @@
   // Tall rock with near vertical, layered walls and its own top: cliffs, sea stacks, icebergs.
   function stack(m, spec) {
     const { seed, h } = spec, rx = spec.rx, rz = spec.rz || rx, n = spec.box || 2, taper = spec.taper == null ? 0.2 : spec.taper;
-    const ledge = spec.ledge == null ? 0.12 : spec.ledge, rough = spec.rough == null ? 0.22 : spec.rough, low = spec.low == null ? -5 : spec.low;
+    const ledge = spec.ledge == null ? 0.12 : spec.ledge, rough = spec.rough == null ? 0.22 : spec.rough, low = spec.low == null ? -10 : spec.low;
     const wall = spec.wall || 0.76, lean = spec.lean || 0;
     m.grid(m.segs(spec.cols || 18, 9), m.segs(spec.rows || 10, 6), (u, v) => {
       const a = u * TAU, sx = Math.sin(a), sz = Math.cos(a);
@@ -330,7 +330,7 @@
       const foot = 1 + 0.5 * Math.pow(Math.abs(Math.cos(along)), 3);
       const thick = out > 0 ? tube * (0.8 + lump * 1.1) * foot : tube;
       const radius = 1 + out * thick;
-      return [-Math.cos(along) * radius * rx, Math.sin(along) * radius * ry + under * 60, side * tube * rz * (0.85 + lump * 0.5) * foot];
+      return [-Math.cos(along) * radius * rx, Math.sin(along) * radius * ry + under * 130, side * tube * rz * (0.85 + lump * 0.5) * foot];
     }, spec.color, { wrap: true });
   }
   // Inflatable race arch: smooth, with colour bands.
@@ -338,7 +338,7 @@
     const o = options || {}, tube = o.tube || 0.17, bands = o.bands || 16;
     m.grid(m.segs(12, 8), 40, (u, v) => {
       const along = v * Math.PI, a = u * TAU, radius = 1 + tube * (0.35 + Math.cos(a));
-      return [-Math.cos(along) * radius * rx, Math.sin(along) * radius * ry - (v < 0.01 || v > 0.99 ? 3 : 0), Math.sin(a) * tube * rz];
+      return [-Math.cos(along) * radius * rx, Math.sin(along) * radius * ry - (v < 0.01 || v > 0.99 ? 12 : 0), Math.sin(a) * tube * rz];
     }, (p, n, v) => hex(colors[Math.floor(v * bands * 0.999) % colors.length]), { wrap: true, detail: 0 });
   }
 
@@ -421,7 +421,7 @@
     }
   }
   function lighthouse(m, h, stripe, seed) {
-    m.blob(0, -0.8, 0, 6.4, 3.4, 6, layered(hex(0x57534c), hex(0x8a847a), null, { seed }), { seed, amp: 0.5, freq: 2 });
+    m.blob(0, -3.4, 0, 7.4, 6.4, 7, layered(hex(0x57534c), hex(0x8a847a), null, { seed }), { seed, amp: 0.5, freq: 2 });
     const r = y => lerp(2.3, 1.45, y / h);
     m.grid(m.segs(14, 10), 9, (u, v) => {
       const y = 1.4 + v * h;
@@ -454,7 +454,7 @@
   // -------------------------------------------------------------- models ----
   const SANDSTONE = [hex(0xb8683a), hex(0xe6ac72), hex(0x6f7a3c)];
   const CANYON = [hex(0x6b4a34), hex(0xa98660), hex(0x2f7a38)];
-  const BASALT = hex(0x2b2624), BASALT_LIGHT = hex(0x5b4f49);
+  const BASALT = hex(0x3a322f), BASALT_LIGHT = hex(0x7a675d);
 
   const ISLAND = Object.freeze({ r: 18, palms: 6 });
   const VOLCANO = Object.freeze({ r: 58, h: 76, crater: 9.5, seed: 4 });
@@ -465,7 +465,7 @@
     if (d < crater) return h * (0.8 + 0.2 * Math.pow(d / crater, 3)) + rim * Math.pow(d / crater, 2) - 3;
     const gully = ridge(ux * 2.6 + seed, d * 0.018, uz * 2.6 + seed, 3) - 0.5;
     const lumps = fbm(x * 0.09 + seed, 4, z * 0.09, 3) - 0.5;
-    return h * (0.86 * Math.pow(1 - t, 1.7) + 0.14 * (1 - t)) + rim + (gully * 0.2 + lumps * 0.12) * h * Math.sin(Math.min(1, t * 1.05) * Math.PI) - 3 - 4 * step(0.93, 1, t);
+    return h * (0.86 * Math.pow(1 - t, 1.7) + 0.14 * (1 - t)) + rim + (gully * 0.2 + lumps * 0.12) * h * Math.sin(Math.min(1, t * 1.05) * Math.PI) - 3 - 8 * step(0.95, 1, t);
   }
   function volcano(m, spec, streams, options) {
     const o = options || {}, cols = m.segs(o.cols || 72, 28), rows = m.segs(o.rows || 22, 12);
@@ -524,28 +524,60 @@
     }, 30);
   }
 
+  // Land behind a real shoreline: beach, grass, tree patches. It stops where the far shore of a
+  // cape or pier is nearer than its own, so it never folds over itself or out across the water.
+  // nearest(point) gives the distance to the closest shore and whether the point is on land.
+  const INLAND = [22, 34, 52, 84, 140, 230, 380, 620];
+  function coastLand(points, nearest) {
+    const m = new Mesh(1), n = points.length;
+    const inward = points.map((p, i) => {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      return [(b.z - a.z) / l, -(b.x - a.x) / l];
+    });
+    const reach = points.map((p, i) => {
+      let far = INLAND[0];
+      for (const w of INLAND) {
+        const at = nearest({ x: p.x + inward[i][0] * w, z: p.z + inward[i][1] * w });
+        if (!at.land || at.distance < w * 0.8) break;
+        far = w;
+      }
+      return far;
+    });
+    const height = (x, z, w) => 1.6 + (w - 22) * 0.061 + (fbm(x * 0.011, 2, z * 0.011, 3) - 0.5) * 9 * step(60, 260, w);
+    m.grid(n - 1, INLAND.length - 1, (u, v) => {
+      const i = Math.round(u * (n - 1)), w = Math.min(reach[i], INLAND[Math.round(v * (INLAND.length - 1))]);
+      const x = points[i].x + inward[i][0] * w, z = points[i].z + inward[i][1] * w;
+      return [x, height(x, z, w), z];
+    }, (p, normal, v) => {
+      const patch = fbm(p[0] * 0.03, 5, p[2] * 0.03, 3);
+      const green = mix(mix(hex(0x8fb552), hex(0x5f9a45), step(0.3, 0.5, patch)), hex(0x2f6d38), step(0.52, 0.62, patch));
+      return mix(SAND, green, step(0.02, 0.2, v + (patch - 0.5) * 0.12));
+    }, { detail: 0.9 });
+    return m;
+  }
+
   const MODELS = {
     // --- volcano ---
     volcano(m) {
-      volcano(m, VOLCANO, [[0.2, 4.6, 0.16], [1.15, 3.6, 0.12], [2.05, 4.8, 0.14], [2.95, 3.4, 0.16], [3.85, 4.4, 0.13], [4.75, 3.6, 0.15], [5.6, 4.2, 0.12]], { steam: true, green: true });
+      volcano(m, VOLCANO, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [0.2 + i * 0.698, i % 2 ? 4.4 : 6.2, 0.11 + (i % 3) * 0.02]), { steam: true, green: true });
       const top = VOLCANO.h;
-      m.puff(0, top, 0, 30, 0xff5a1c, 0.55);
+      m.puff(0, top + 2, 0, 38, 0xff5a1c, 0.6);
       m.puff(0, top - 2, 0, 15, 0xffb35a, 0.75);
-      for (let i = 0; i < 10; i++) m.puff(Math.sin(i * 2.4) * 4, top - 2, Math.cos(i * 2.4) * 4, 13 + (i % 3) * 3, i % 2 ? 0x54443f : 0x7a655c, 0.62, { phase: i / 10, rise: 62, speed: 0.045 });
+      for (let i = 0; i < 10; i++) m.puff(Math.sin(i * 2.4) * 4, top - 2, Math.cos(i * 2.4) * 4, 17 + (i % 3) * 4, i % 2 ? 0x4a3a38 : 0x7a5a4e, 0.75, { phase: i / 10, rise: 78, speed: 0.045 });
       // Fire fountain.
       for (let i = 0; i < 7; i++) m.puff(Math.sin(i * 2.1) * 3.4, top - 4, Math.cos(i * 2.1) * 3.4, 2.4, 0xffc060, 1, { phase: i / 7, rise: 15 + (i % 3) * 5, speed: 0.55 });
     },
     'volcano-small'(m) {
       volcano(m, { r: 34, h: 44, crater: 5, seed: 9 }, [[0.4, 3, 0.2], [2.5, 2.6, 0.18], [4.5, 2.8, 0.2]], { cols: 34, rows: 13 });
       m.puff(0, 45, 0, 13, 0xff6a24, 0.5);
-      for (let i = 0; i < 4; i++) m.puff(0, 42, 0, 9, 0x6e5a52, 0.5, { phase: i / 4, rise: 34, speed: 0.05 });
+      for (let i = 0; i < 4; i++) m.puff(0, 42, 0, 11, 0x5e4a44, 0.62, { phase: i / 4, rise: 42, speed: 0.05 });
     },
     'basalt-stack'(m) {
       // A cluster of six-sided columns with lava breaking out at the waterline.
       for (let i = 0; i < 13; i++) {
         const a = i * 2.4, d = Math.sqrt(i) * 1.75, h = 11.5 - d * 1.35 + hash(i, 2, 8) * 3.4;
         const x = Math.sin(a) * d, z = Math.cos(a) * d, c = mix(BASALT, BASALT_LIGHT, 0.25 + hash(i, 4, 4) * 0.7);
-        m.lathe(x, z, [[1.25, -4], [1.2, h], [0, h + 0.25]], c, { cols: 6, flat: true, detail: 0.9 });
+        m.lathe(x, z, [[1.3, -10], [1.2, h], [0, h + 0.25]], c, { cols: 6, flat: true, detail: 0.9 });
       }
       for (let i = 0; i < 5; i++) { const a = i * 1.35 + 0.5; m.blob(Math.sin(a) * 6.2, 0, Math.cos(a) * 6.2, 1.8, 1.5, 1.6, (p, n) => mix(BASALT, BASALT_LIGHT, n[1] * 0.5 + 0.2), { seed: i, cols: 7, rows: 5, flat: true }); }
       for (const a of [0.9, 3.1, 5.2]) m.flow(7, 3, (t, x) => {
@@ -579,7 +611,7 @@
       }
     },
     'jungle-tree'(m) {
-      m.blob(0, -0.6, 0, 6.4, 2.3, 6, layered(hex(0x5c4a36), hex(0x8a7454), hex(0x3d8038), { seed: 2 }), { seed: 2, amp: 0.4, freq: 2 });
+      m.blob(0, -3.6, 0, 7.2, 5.4, 6.8, layered(hex(0x5c4a36), hex(0x8a7454), hex(0x3d8038), { seed: 2 }), { seed: 2, amp: 0.4, freq: 2 });
       broadleaf(m, 0, 1, 0, 1, 1); broadleaf(m, 3.4, 0.6, -2.2, 0.62, 5);
       palm(m, -3.2, 0.9, 2, 0.72, 3);
     },
@@ -622,16 +654,16 @@
     },
     'palm-islet'(m) {
       m.grid(m.segs(16, 10), 5, (u, v) => {
-        const a = u * TAU, d = 6.4 * (1 - v) * (1 + (noise(Math.sin(a) * 1.5 + 3, 1, Math.cos(a) * 1.5) - 0.5) * 0.4);
-        return [Math.sin(a) * d, -2.4 + 3.8 * Math.sin(v * Math.PI / 2), Math.cos(a) * d];
+        const a = u * TAU, d = 8 * (1 - v) * (1 + (noise(Math.sin(a) * 1.5 + 3, 1, Math.cos(a) * 1.5) - 0.5) * 0.4);
+        return [Math.sin(a) * d, -8 + 9.4 * Math.sin(v * Math.PI / 2), Math.cos(a) * d];
       }, (p, n) => mix(shade(SAND, 0.75), mix(SAND, GRASS, step(1.1, 1.4, p[1])), step(-0.6, 0.7, p[1])), { wrap: true, detail: 0.5 });
       const tone = { dark: 0x27481f, light: 0x86983a, trunk: 0x6e4a2c };
       palm(m, 0.4, 1, 0, 1, 1, tone); palm(m, -1.6, 0.8, 1.2, 0.78, 4, tone); palm(m, 1.4, 0.8, -1.6, 0.66, 6, tone);
       m.blob(3.4, 0.4, 1.8, 1.3, 0.9, 1.1, layered(hex(0x6f5a48), hex(0x9a8068), null, {}), { seed: 3, cols: 7, rows: 5 });
     },
     'beach-house'(m) {
-      m.box(0, -3, 0, 17, 4.4, 14, 0xb59472, { detail: 0.6, roof: 0xcaa67c });
-      for (const x of [-7.4, -2.5, 2.5, 7.4]) m.rod([x, -3, 7.4], [x, 1.4, 7.4], 0.28, 0.28, 0x6e543c, { cols: 5 });
+      m.box(0, -0.2, 0, 17, 1.6, 14, 0xb59472, { detail: 0.6, roof: 0xcaa67c });
+      for (const x of [-7.4, -2.5, 2.5, 7.4]) { m.rod([x, -9, 6.6], [x, 1.2, 6.6], 0.3, 0.3, 0x6e543c, { cols: 5 }); m.rod([x, -9, -6.6], [x, 1.2, -6.6], 0.3, 0.3, 0x6e543c, { cols: 5 }); }
       m.box(-1, 1.4, -1, 10, 3.6, 8, 0xf6ece0, { roof: 0xf6ece0 });
       m.box(4.6, 1.4, 0.6, 5, 3.2, 6, 0xeed9c2);
       const roof = (x, y, z, w, h, d, c) => {
@@ -683,7 +715,7 @@
 
     // --- harbour city ---
     breakwater(m) {
-      m.box(0, -3, 0, 36, 5.6, 4.6, 0xa9aeb0, { detail: 0.7, taper: 0.97, roof: 0xc3c7c6 });
+      m.box(0, -9, 0, 36, 11.6, 4.6, 0xa9aeb0, { detail: 0.7, taper: 0.97, roof: 0xc3c7c6 });
       m.box(0, 2.6, -1.9, 35, 1.3, 0.6, 0xc3c7c6, { detail: 0.4 });
       const stone = (p, n) => shade(mix(hex(0x5c6266), hex(0xa3a7a6), clamp01(n[1] * 0.5 + 0.4)), 0.55 + 0.5 * step(-0.6, 1.2, p[1]));
       for (let i = 0; i < 18; i++) {
@@ -695,8 +727,8 @@
       for (const x of [-12, -4, 4, 12]) { m.rod([x, 2.6, 1.4], [x, 7.4, 1.4], 0.12, 0.09, 0x59636a, { cols: 4 }); m.box(x, 7.3, 1.1, 0.4, 0.25, 1.2, 0xfff0c0, { kind: -2, detail: 1.2 }); }
     },
     'container-pier'(m) {
-      m.box(0, -3, 0, 24, 4.6, 15, 0x8b9194, { detail: 0.7, roof: 0x9ea4a5 });
-      for (const x of [-10, -5, 0, 5, 10]) for (const z of [-7.3, 7.3]) m.rod([x, -3, z], [x, 1.2, z], 0.6, 0.6, 0x39424a, { cols: 6 });
+      m.box(0, -9, 0, 24, 10.6, 15, 0x8b9194, { detail: 0.7, roof: 0x9ea4a5 });
+      for (const x of [-10, -5, 0, 5, 10]) for (const z of [-7.3, 7.3]) m.rod([x, -9, z], [x, 1.2, z], 0.6, 0.6, 0x39424a, { cols: 6 });
       const paint = [0xc9402a, 0x2a65b8, 0xe0a52a, 0x2f8a62, 0xd8dcdc, 0x7d4a9a, 0xd96a2a];
       const crate = (x, y, z, i) => {
         const c = hex(paint[Math.floor(hash(i, 5, 5) * paint.length)]);
@@ -708,7 +740,7 @@
     },
     crane(m) {
       const y = 0xf0a21c, d = 0x37424a;
-      m.box(0, -3, 0, 15, 4.4, 13, 0x8b9194, { detail: 0.7, roof: 0x9ea4a5 });
+      m.box(0, -9, 0, 15, 10.4, 13, 0x8b9194, { detail: 0.7, roof: 0x9ea4a5 });
       for (const x of [-5, 5]) for (const z of [-4.4, 4.4]) { m.box(x, 1.4, z, 1.2, 23, 1.2, y); m.box(x, 1.4, z, 2.4, 1.2, 1.8, d); }
       for (const z of [-4.4, 4.4]) { m.box(0, 9, z, 10, 1, 0.9, y); m.rod([-5, 10, z], [5, 23, z], 0.3, 0.3, y, { cols: 4 }); m.rod([5, 10, z], [-5, 23, z], 0.3, 0.3, y, { cols: 4 }); }
       for (const z of [-2.2, 2.2]) m.box(9, 24, z, 48, 1.5, 0.7, y);
@@ -725,7 +757,7 @@
     'city-block'(m, seed) {
       const w = 46;
       // Quay wall with fenders, promenade, trees and a mixed skyline. +z faces the water.
-      m.box(0, -4, 0, w, 6.6, 42, 0x9aa1a3, { detail: 0.6, roof: 0xb9bcb8 });
+      m.box(0, -10, 0, w, 12.6, 42, 0x9aa1a3, { detail: 0.6, roof: 0xb9bcb8 });
       for (let i = 0; i < 9; i++) m.box(-20 + i * 5, -1, 21.1, 0.7, 2.6, 0.5, 0x2e363b);
       for (let i = 0; i < 6; i++) if (i % 3 !== seed % 3) m.blob(-19 + i * 7.6, 5.2, 17.5, 1.9, 2, 1.9, leaves(0x2a6a38, 0x79b554), { seed: i, cols: 6, rows: 4, amp: 0.4 });
       for (let i = 0; i < 4; i++) { const x = -17 + i * 11.4; m.rod([x, 2.6, 19.6], [x, 7.6, 19.6], 0.12, 0.1, 0x4a545a, { cols: 4 }); m.box(x, 7.5, 19.6, 0.7, 0.35, 0.7, 0xffe7a8, { kind: -2, detail: 1.4 }); }
@@ -843,7 +875,7 @@
       m.puff(0, 30, 0, 16, 0x9fdcff, 0.3);
     },
     grandstand(m) {
-      m.box(0, -3, 0, 28, 5, 15, 0x55606e, { detail: 0.5 });
+      m.box(0, -4, 0, 28, 6, 15, 0x55606e, { detail: 0.5 });
       const cloth = [0xe8443a, 0xf6c23a, 0x2f7fd8, 0xffffff, 0x35b36a, 0x8a55d8, 0xff8a3a], skin = [0xf0c8a0, 0xc98e62, 0x8a5a3c];
       const rows = m.q < 0.9 ? 5 : 7;
       for (let r = 0; r < rows; r++) {
@@ -873,7 +905,7 @@
       m.box(0, 3.2, 3.9, 4.4, 0.12, 0.12, 0xffe7a8, { kind: -2, detail: 1.2 });
     },
     'storm-stack'(m) {
-      const color = layered(hex(0x263442), hex(0x55687a), hex(0x4c6250), { seed: 111, band: 0.26, top: 44 });
+      const color = layered(hex(0x44566a), hex(0x64798d), hex(0x5c7a60), { seed: 111, band: 0.26, top: 44 });
       stack(m, { seed: 111, rx: 17, rz: 14, h: 46, taper: 0.62, ledge: 0.09, rough: 0.34, jag: 0.5, cols: 18, rows: 13, wall: 0.86, flat: true, color });
       m.at(17, 0, 8, 1, 1, k => stack(k, { seed: 114, rx: 10, h: 25, taper: 0.6, ledge: 0.09, rough: 0.34, jag: 0.5, cols: 13, rows: 9, wall: 0.86, flat: true, color }));
       m.at(-14, 0, -9, 2, 1, k => stack(k, { seed: 117, rx: 7, h: 13, taper: 0.5, ledge: 0.09, rough: 0.34, jag: 0.5, cols: 10, rows: 7, flat: true, color }));
@@ -887,7 +919,7 @@
         const d = Math.hypot(x, z / 0.82) / ISLAND.r, a = Math.atan2(x, z);
         const t = d / (1 + (noise(Math.sin(a) * 1.6 + 5, 1, Math.cos(a) * 1.6) - 0.5) * 0.34);
         const hill = Math.pow(Math.max(0, 1 - Math.hypot(x / ISLAND.r + 0.2, z / ISLAND.r - 0.12) / 0.7), 1.1) * 15 * (0.5 + 0.8 * ridge(x * 0.13 + 3, 1, z * 0.13, 3));
-        return lerp(1.7, -3.2, step(0.66, 1.18, t)) + hill;
+        return lerp(1.7, -6, step(0.66, 1.18, t)) + hill;
       };
       m.grid(m.segs(36, 20), m.segs(12, 8), (u, v) => {
         const d = ISLAND.r * 1.18 * (1 - v), x = Math.sin(u * TAU) * d, z = Math.cos(u * TAU) * d * 0.82;
@@ -931,7 +963,7 @@
   }
 
   const Core = {
-    VERSION, MODELS: Object.freeze(Object.keys(MODELS)), VOLCANO, ISLAND, build, stats, noise, fbm, ridge,
+    VERSION, MODELS: Object.freeze(Object.keys(MODELS)), VOLCANO, ISLAND, build, stats, coastLand, noise, fbm, ridge,
     visualOnly: true, collisionAdded: false, physicsUntouched: true, externalAssets: false
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
@@ -1014,11 +1046,13 @@
         } else if (vKind.y > -1.5) {
           float up = smoothstep(0.45, 0.8, abs(vFacing.y));
           float turn = smoothstep(0.35, 0.65, vFacing.x * vFacing.x / max(0.001, vFacing.x * vFacing.x + vFacing.z * vFacing.z));
-          vec4 wall = mix(texture2D(sceneryGrain, vSpot.xy * 0.075), texture2D(sceneryGrain, vSpot.zy * 0.075), turn);
+          vec4 wall = mix(texture2D(sceneryGrain, vSpot.xy * vec2(0.04, 0.11)), texture2D(sceneryGrain, vSpot.zy * vec2(0.04, 0.11)), turn);
           vec4 fine = mix(wall, texture2D(sceneryGrain, vSpot.xz * 0.075), up);
           vec4 broad = texture2D(sceneryGrain, vSpot.xz * 0.013 + vSpot.y * vec2(0.009, 0.006));
-          diffuseColor.rgb *= 1.0 + vKind.x * ((fine.r - 0.5) * 0.7 + (broad.r - 0.5) * 0.5);
-          sceneryBump = (fine.gbr - 0.5) * vKind.x * 1.1 + (broad.gbr - 0.5) * vKind.x * 0.5;
+          // Close rock is rough; far mountains keep only the large shapes, so nothing repeats.
+          float close = vKind.x / (1.0 + vViewPosition.z * 0.008);
+          diffuseColor.rgb *= 1.0 + close * (fine.r - 0.5) + vKind.x * (broad.r - 0.5) * 0.4;
+          sceneryBump = (fine.gbr - 0.5) * close * 1.3 + (broad.gbr - 0.5) * vKind.x * 0.5;
         } else {
           float beat = vKind.y > -2.5 ? 0.88 + 0.12 * sin(sceneryTime * 2.4) : step(fract(sceneryTime * 0.6), 0.5) + 0.04;
           sceneryGlow = diffuseColor.rgb * vKind.x * beat;
@@ -1078,23 +1112,25 @@
     return materials[kind];
   }
 
+  function toGeometry(source, extra) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(source.position, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(source.uv, 2));
+    for (const [attribute, list, size] of extra) g.setAttribute(attribute, new THREE.Float32BufferAttribute(list, size));
+    g.setIndex(source.index);
+    return g;
+  }
+  const solidGeometry = m => toGeometry(m, [['normal', m.normal, 3], ['color', m.color, 3]]);
+
   // Finished geometry is kept, so coming back to a track costs nothing.
   const geometries = new Map();
   function geometry(name, kind, options) {
     const o = options || {}, key = [name, o.variant || 0, o.quality || 1].join('|');
     if (!geometries.has(key)) {
       const m = build(name, o), set = {};
-      const make = (source, extra) => {
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(source.position, 3));
-        g.setAttribute('uv', new THREE.Float32BufferAttribute(source.uv, 2));
-        for (const [attribute, list, size] of extra) g.setAttribute(attribute, new THREE.Float32BufferAttribute(list, size));
-        g.setIndex(source.index);
-        return g;
-      };
-      if (m.index.length) set.solid = make(m, [['normal', m.normal, 3], ['color', m.color, 3]]);
-      if (m.lava.index.length) set.lava = make(m.lava, []);
-      if (m.mist.index.length) set.mist = make(m.mist, [['color', m.mist.color, 4], ['mistData', m.mist.data, 4]]);
+      if (m.index.length) set.solid = solidGeometry(m);
+      if (m.lava.index.length) set.lava = toGeometry(m.lava, []);
+      if (m.mist.index.length) set.mist = toGeometry(m.mist, [['color', m.mist.color, 4], ['mistData', m.mist.data, 4]]);
       geometries.set(key, set);
     }
     return geometries.get(key)[kind || 'solid'] || null;
@@ -1102,6 +1138,7 @@
 
   Object.assign(Core, {
     material, geometry, uniforms,
+    coastMesh(points, nearest) { return new THREE.Mesh(solidGeometry(coastLand(points, nearest)), material('solid')); },
     setTime(seconds) { uniforms.sceneryTime.value = seconds % 3600; },
     setLight(sky, lit) { uniforms.scenerySky.value.setHex(sky); uniforms.sceneryLit.value = lit; }
   });

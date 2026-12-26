@@ -27,6 +27,7 @@
   const upAxis = new THREE.Vector3(0, 1, 0);
 
   let meshes = [];
+  let floating = [];
 
   const state = {
     themeId: null,
@@ -70,6 +71,7 @@
       if (typeof mesh.dispose === 'function') mesh.dispose();
     }
     meshes = [];
+    floating = [];
   }
 
   function setInstance(mesh, index, placement, baseY) {
@@ -108,8 +110,9 @@
       const placements = entry.placements;
       if (!placements.length) continue;
       props += placements.length;
-      const sink = Number.isFinite(entry.prop.sink) ? entry.prop.sink : 0.8;
-      const baseYs = placements.map(p => Number.isFinite(p.baseY) ? p.baseY : getWaveHeight(p.x, p.z, t) - sink);
+      const sink = entry.prop.sink || 0;
+      // Land stands at sea level; boats, ice and buoys ride the waves (see ride).
+      const baseYs = placements.map(p => Number.isFinite(p.baseY) ? p.baseY : (entry.prop.float ? getWaveHeight(p.x, p.z, t) : 0) - sink);
       for (const p of placements) if (!p.over) minClearance = Math.min(minClearance, p.courseDistance - p.radius);
 
       for (const partSpec of entry.prop.parts) {
@@ -128,6 +131,7 @@
         mesh.instanceMatrix.needsUpdate = true;
         group.add(mesh);
         meshes.push(mesh);
+        if (entry.prop.float) floating.push({ mesh, sink, spots: own.map(i => placements[i]) });
         instances += own.length;
       }
     }
@@ -140,6 +144,18 @@
     state.minCourseClearance = minClearance;
     group.visible = shouldShow() && meshes.length > 0;
     state.visible = group.visible;
+  }
+
+  // Only the height of each instance changes: one wave lookup (under a microsecond) per prop.
+  function ride() {
+    const t = typeof clock !== 'undefined' ? clock.elapsedTime : 0;
+    for (const { mesh, sink, spots } of floating) {
+      const array = mesh.instanceMatrix.array;
+      for (let i = 0; i < spots.length; i++) {
+        array[i * 16 + 13] = getWaveHeight(spots[i].x + group.position.x, spots[i].z + group.position.z, t) - sink;
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
   }
 
   root.addEventListener('jetski:race-ready', rebuild);
@@ -161,7 +177,10 @@
       lastVisibilityCheck = now;
     }
     // One uniform moves the lava, smoke, spray and lamps.
-    if (group.visible) Models.setTime(now / 1000);
+    if (group.visible) {
+      Models.setTime(now / 1000);
+      ride();
+    }
     root.requestAnimationFrame(tick);
   }
   root.requestAnimationFrame(tick);

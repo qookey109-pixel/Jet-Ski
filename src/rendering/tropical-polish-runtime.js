@@ -126,7 +126,7 @@
 
     for (let i = 0; i < rockSeeds.length; i++) {
       const s = rockSeeds[i];
-      const y = getWaveHeight(s.x, s.z, t) + 0.16;
+      const y = 0.4;
       compose(rocks, i, s.x, y, s.z, 1.6 * s.scale, 0.9 * s.scale, 1.25 * s.scale, 0.1, s.yaw, 0.08);
     }
     rocks.count = rockSeeds.length;
@@ -147,7 +147,7 @@
 
     for (let i = 0; i < distantSeeds.length; i++) {
       const s = distantSeeds[i];
-      const y = getWaveHeight(s.x, s.z, t) - 1.2;
+      const y = -0.5;
       compose(distant, i, s.x, y, s.z, s.scale, s.scale * (0.85 + (i % 3) * 0.2), s.scale, 0, s.yaw + i, 0);
     }
     distant.count = distantSeeds.length;
