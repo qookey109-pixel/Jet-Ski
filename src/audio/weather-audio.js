@@ -104,11 +104,11 @@
     const now = sound.context.currentTime, volume = level();
     state.rain = (target ? target.rain : 0) * volume;
     state.wind = (target ? target.wind : 0) * volume;
-    sound.hiss.gain.setTargetAtTime(state.rain * 0.05, now, 0.5);
-    sound.patter.gain.setTargetAtTime(state.rain * 0.09, now, 0.5);
+    sound.hiss.gain.setTargetAtTime(state.rain * 0.1, now, 0.5);
+    sound.patter.gain.setTargetAtTime(state.rain * 0.17, now, 0.5);
     // Slow uneven gusts.
     const swell = 0.7 + 0.3 * Math.sin(now * 0.55) * Math.sin(now * 0.23 + 1);
-    sound.wind.gain.setTargetAtTime(state.wind * swell * 0.24, now, 0.4);
+    sound.wind.gain.setTargetAtTime(state.wind * swell * 0.4, now, 0.4);
     sound.gust.frequency.setTargetAtTime(330 + 260 * state.wind * swell, now, 0.5);
   }, 250);
 

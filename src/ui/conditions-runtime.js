@@ -156,6 +156,17 @@
     openButtons.push(button);
   }
 
+  // Free Ride has no menu on screen, so the same panel opens from its row of sea buttons.
+  const seaRow = document.querySelector('.sea-controls');
+  if (seaRow) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = '🌦️ 天氣';
+    button.dataset.conditionsOpen = 'free';
+    button.addEventListener('click', open);
+    seaRow.appendChild(button);
+  }
+
   root.addEventListener('jetski:race-selected', () => { applyWaves(); render(); });
   const freeButtons = document.querySelectorAll('[data-jr-action="free"]');
   for (const button of freeButtons) button.addEventListener('click', applyWaves);
