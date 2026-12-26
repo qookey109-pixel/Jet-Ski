@@ -4,6 +4,9 @@
 (function (root) {
   'use strict';
 
+  const Race = root.JETSKI_RACE_COURSE ||
+    (typeof require === 'function' ? require('../game/race-course.js') : null);
+
   const VERSION = 'V0.11.1';
 
   // Deterministic driving personalities. The first three gains shape raw pace; the rest
@@ -35,7 +38,8 @@
     burstRechargeSeconds: 7,
     easeSpanM: 60,
     easeShiftM: 125,
-    goodPaceMps: 33
+    goodPaceMps: 33,
+    gateMarginM: 1.8
   });
 
   function styleFor(id) {
@@ -130,8 +134,8 @@
     return 1 - ease + push;
   }
 
-  // Where to aim: the gate itself, moved toward the following gate so the craft clips the
-  // inside. Always well within the checkpoint radius.
+  // Where to aim: between the feet of the arch, moved toward the inside of the bend. Always a
+  // craft's width or more clear of the feet.
   function aimPoint(agent, course) {
     const points = course.checkpoints;
     const n = points.length;
@@ -142,10 +146,10 @@
     const style = styleFor(agent.styleId) || PLAIN_STYLE;
     const span = distance2D(target, after);
     if (!style.cut || span < 1) return { x: target.x, z: target.z, turn: 0 };
-    const reach = Math.max(1, finite(course.checkpointRadiusM, 12)) * style.cut;
-    const x = target.x + (after.x - target.x) / span * reach;
-    const z = target.z + (after.z - target.z) / span * reach;
-    return { x, z, turn: Math.abs(normalizeAngle(targetYaw(target, after) - targetYaw(agent, target))) };
+    const turn = normalizeAngle(targetYaw(target, after) - targetYaw(agent, target));
+    const reach = (Race.gateHalfWidth(course) - RACECRAFT.gateMarginM) * style.cut * smooth01(Math.abs(turn) / 0.5) * Math.sign(turn);
+    const yaw = Race.gateYaw(course, agent.nextCheckpointIndex);
+    return { x: target.x + Math.cos(yaw) * reach, z: target.z - Math.sin(yaw) * reach, turn: Math.abs(turn) };
   }
 
   // Reads the other craft around this one and answers with a small heading change, a speed
@@ -226,6 +230,7 @@
       burstLeft: 0,
       burstWait: 5,
       contacts: 0,
+      gatesMissed: 0,
       x: finite(c.x, 0),
       z: finite(c.z, 0),
       yaw: finite(c.yaw, 0),
@@ -254,7 +259,7 @@
     const headingError = normalizeAngle(targetYaw(agent, aim) - agent.yaw);
 
     // Traffic bends the line, a little less right before a gate so the gate is never missed,
-    const room = clamp(distance / (finite(course.checkpointRadiusM, 12) * 1.5), 0.7, 1);
+    const room = clamp(distance / 24, 0.7, 1);
     // and never further out than the open water beside the course.
     const off = offLineM(agent, course);
     const outward = traffic.steer * off > 0 ? clamp((13 - Math.abs(off)) / 6, 0, 1) : 1;
@@ -322,14 +327,17 @@
     const safeDt = clamp(finite(dt, 0), 0, 1 / 20);
     const target = c.checkpoints[agent.nextCheckpointIndex] || c.checkpoints[0];
     drive(agent, safeDt, c, target, field);
+    const from = { x: agent.x, z: agent.z };
     const step = agent.currentSpeedMps * safeDt;
     agent.x += Math.sin(agent.yaw) * step;
     agent.z += Math.cos(agent.yaw) * step;
     agent.distanceTravelledM += step;
     giveRoom(agent, field, safeDt);
 
-    const radius = Math.max(1, finite(c.checkpointRadiusM, 12));
-    if (distance2D(agent, target) <= radius) {
+    // Rivals ride through the arches by the same rule as the player.
+    const crossing = Race.gateCrossing(c, agent.nextCheckpointIndex, from, agent);
+    if (crossing && !crossing.through) agent.gatesMissed += 1;
+    if (crossing && crossing.through) {
       if (agent.nextCheckpointIndex === finishIndex(c)) {
         if (agent.lap >= agent.totalLaps) {
           agent.finished = true;

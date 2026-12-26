@@ -4,6 +4,8 @@
 
   const VERSION = 'V0.11.6';
   const PROFILE_VERSION = 3;
+  const Race = root.JETSKI_RACE_COURSE ||
+    (typeof require === 'function' ? require('./race-course.js') : null);
 
   // To add a track, add one track({...}) entry before the finale:
   //   format 'loop'    laps around a closed route; the first point is start and finish
@@ -31,7 +33,6 @@
       worldMode: spec.worldMode || 'open-sea',
       seaState: spec.seaState || 'normal',
       laps: sprint ? 1 : Math.max(1, spec.laps | 0),
-      checkpointRadiusM: 16,
       laneHalfWidth: spec.laneHalfWidth || 11.5,
       relative: Boolean(spec.coastal),
       coastal: Boolean(spec.coastal),
@@ -43,9 +44,11 @@
   }
 
   // Fingerprint of what a lap time depends on. A personal best or ghost only counts for the
-  // route it was driven on, so changing a route retires its old record by itself.
+  // route it was driven on, so changing a route retires its old record by itself. The gate
+  // width is part of it: records from when a gate counted from 16 m away, on any side of it,
+  // rode shorter lines.
   function routeKey(event) {
-    const text = [event.format, event.laps, event.relative ? 'relative' : 'fixed']
+    const text = [event.format, event.laps, event.relative ? 'relative' : 'fixed', `arch${Race.gateHalfWidth(event)}`]
       .concat(event.points.map(p => event.relative
         ? `${finite(p.along, p.right)},${finite(p.offshore, p.forward)}` : `${p.x},${p.z}`)).join('|');
     let hash = 2166136261;
@@ -244,7 +247,6 @@
       worldMode: event.worldMode,
       seaState: event.seaState,
       laps: event.laps,
-      checkpointRadiusM: event.checkpointRadiusM,
       laneHalfWidth: event.laneHalfWidth,
       finale: event.finale,
       theme: event.theme,

@@ -4,6 +4,17 @@
 
   const VERSION = 'V0.11.0';
 
+  // Half the opening of a gate arch, measured to the middle of its feet: the arch spans the
+  // buoy lane of its track and stands just inside the buoys. The arch that is drawn, the rule
+  // that counts it and the rivals' line all use gateHalfWidth().
+  const GATE_HALF_WIDTH_M = 10;
+  const GATE_LANE_GAP_M = 1.5;
+
+  function gateHalfWidth(course) {
+    const lane = finite(course && course.laneHalfWidth, 0);
+    return lane > 0 ? Math.max(6, lane - GATE_LANE_GAP_M) : GATE_HALF_WIDTH_M;
+  }
+
   // Fallback course for calls without one, and a fixed test fixture. The playable routes live
   // in progression-core.js.
   const OPEN_SEA_CIRCUIT = Object.freeze({
@@ -12,7 +23,6 @@
     worldMode: 'open-sea',
     seaState: 'normal',
     laps: 2,
-    checkpointRadiusM: 16,
     checkpoints: Object.freeze([
       Object.freeze({ id: 'start', label: 'START / FINISH', x: 0, z: 115 }),
       Object.freeze({ id: 'cp1', label: 'GATE 1', x: 70, z: 94 }),
@@ -63,12 +73,41 @@
     return { a, b: cps[(index + 1) % Math.max(1, cps.length)] || a };
   }
 
-  // Travel direction through a gate. The last gate of a sprint has no next gate, so it
-  // keeps the direction of the segment that reaches it.
+  // Travel direction through a gate: halfway between the way in and the way out, so an arch
+  // in a bend is as open to the rider arriving as to the one leaving. The ends of a sprint
+  // have only one of the two.
   function gateYaw(course, index) {
-    const last = isSprint(course) && index >= finishIndex(course);
-    const { a, b } = segmentAt(course, last ? Math.max(0, index - 1) : index);
-    return Math.atan2(finite(b.x, 0) - finite(a.x, 0), finite(b.z, 0) - finite(a.z, 0));
+    const n = checkpointsOf(course).length;
+    const sprint = isSprint(course);
+    const heading = i => {
+      const { a, b } = segmentAt(course, i);
+      const dx = finite(b.x, 0) - finite(a.x, 0), dz = finite(b.z, 0) - finite(a.z, 0);
+      const length = Math.hypot(dx, dz) || 1;
+      return { x: dx / length, z: dz / length };
+    };
+    const out = heading(sprint && index >= n - 1 ? Math.max(0, n - 2) : index);
+    if (sprint && (index <= 0 || index >= n - 1)) return Math.atan2(out.x, out.z);
+    const into = heading((index - 1 + n) % Math.max(1, n));
+    return Math.atan2(into.x + out.x, into.z + out.z);
+  }
+
+  // One step of a craft against one gate. The path from the last position to this one is
+  // tested, not the position alone, so a fast craft or a slow device cannot skip a gate.
+  // Returns null when the line of the gate was not crossed, otherwise where it was crossed:
+  // side = metres right (+) or left (-) of the middle, forward = in race direction,
+  // through = between the feet of the arch.
+  function gateCrossing(course, index, from, to) {
+    const cp = checkpointsOf(course)[index];
+    if (!cp || !from || !to) return null;
+    const yaw = gateYaw(course, index);
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const ax = finite(from.x, 0) - finite(cp.x, 0), az = finite(from.z, 0) - finite(cp.z, 0);
+    const bx = finite(to.x, 0) - finite(cp.x, 0), bz = finite(to.z, 0) - finite(cp.z, 0);
+    const before = ax * fx + az * fz, after = bx * fx + bz * fz;
+    if ((before < 0) === (after < 0)) return null;
+    const t = before / (before - after);
+    const side = (ax + (bx - ax) * t) * fz - (az + (bz - az) * t) * fx;
+    return { side, forward: before < 0, through: Math.abs(side) <= gateHalfWidth(course) };
   }
 
   function routeLengthM(course) {
@@ -113,6 +152,8 @@
       finishMs: 0,
       checkpointsPassed: 0,
       wrongWayHits: 0,
+      gateMissed: false,
+      gatesMissed: 0,
       finished: false
     };
   }
@@ -131,6 +172,8 @@
     state.finishMs = 0;
     state.checkpointsPassed = 0;
     state.wrongWayHits = 0;
+    state.gateMissed = false;
+    state.gatesMissed = 0;
     state.finished = false;
     return state;
   }
@@ -163,6 +206,7 @@
       return { accepted: false, event: 'wrong-checkpoint' };
     }
     state.checkpointsPassed += 1;
+    state.gateMissed = false;
     if (checkpointIndex === finishIndex(c)) return { accepted: true, event: completeLap(state, nowMs) };
     state.nextCheckpointIndex = checkpointIndex + 1;
     if (state.nextCheckpointIndex >= c.checkpoints.length) state.nextCheckpointIndex = 0;
@@ -182,15 +226,36 @@
     return c.checkpoints[state.nextCheckpointIndex] || c.checkpoints[0];
   }
 
-  function isInsideTarget(state, position, course) {
+  // Where a rider who missed the next gate is put back: on the lane in front of it, facing it.
+  function gateApproach(course, index, distanceM) {
+    const cps = checkpointsOf(course), n = cps.length;
+    const cp = cps[index], before = cps[(index - 1 + n) % Math.max(1, n)];
+    if (!cp || !before) return null;
+    const dx = cp.x - before.x, dz = cp.z - before.z, length = Math.hypot(dx, dz) || 1;
+    const back = Math.min(finite(distanceM, 35), length * 0.5);
+    return { x: cp.x - dx / length * back, z: cp.z - dz / length * back, yaw: Math.atan2(dx, dz) };
+  }
+
+  // One step of the player against the next gate. Riding through the arch counts it. Riding
+  // past beside it does not: the gate stays next (gateMissed) and the clock runs on until the
+  // rider comes back and goes through. Either direction counts, so one turn is enough.
+  function rideGate(state, from, to, nowMs, course) {
     const c = course || OPEN_SEA_CIRCUIT;
-    const target = targetCheckpoint(state, c);
-    const radius = finite(c.checkpointRadiusM, 14);
-    return distanceSq2D(position, target) <= radius * radius;
+    if (state.phase !== 'racing') return { accepted: false, event: 'inactive' };
+    const index = state.nextCheckpointIndex;
+    const crossing = gateCrossing(c, index, from, to);
+    if (!crossing) return { accepted: false, event: 'none' };
+    if (crossing.through) return passCheckpoint(state, index, nowMs, c);
+    if (crossing.forward === state.gateMissed) return { accepted: false, event: 'none' };
+    state.gateMissed = crossing.forward;
+    if (!crossing.forward) return { accepted: false, event: 'back-in-front', side: crossing.side };
+    state.gatesMissed += 1;
+    return { accepted: false, event: 'missed', side: crossing.side };
   }
 
   const api = {
     VERSION,
+    GATE_HALF_WIDTH_M,
     OPEN_SEA_CIRCUIT,
     isSprint,
     hasVenue,
@@ -198,6 +263,8 @@
     segmentCount,
     segmentAt,
     gateYaw,
+    gateHalfWidth,
+    gateCrossing,
     routeLengthM,
     distanceSq2D,
     formatRaceTime,
@@ -206,7 +273,8 @@
     passCheckpoint,
     updateRaceClock,
     targetCheckpoint,
-    isInsideTarget
+    gateApproach,
+    rideGate
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

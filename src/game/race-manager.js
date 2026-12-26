@@ -13,6 +13,10 @@
   const VERSION = 'V0.11.5';
   const CONFIG_MUTATION_KEYS = new Set(['Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'KeyP']);
   const PREPARE_TIMEOUT_MS = 15000;
+  const RETURN_DISTANCE_M = 38;
+  const RETURN_SPEED_MPS = 12;
+  const RETURN_AFTER_M = 75;
+  const RETURN_AFTER_MS = 6000;
 
   let selectedEvent = Progression.EVENTS[0];
   let course = Progression.buildCourse(selectedEvent);
@@ -21,7 +25,10 @@
   let countdownLastValue = null;
   let goHideAtMs = 0;
   let pauseStartedMs = 0;
-  let wasInsideTarget = false;
+  // Where the craft was when the gates were last checked, in fixed world metres so a jump of
+  // the floating origin is not mistaken for riding.
+  let ridden = null;
+  let missedAtMs = 0;
   let activeGateIndex = -1;
   let preparingStartedMs = 0;
   let preparingTimer = null;
@@ -85,7 +92,8 @@
   courseGroup.name = 'V0115RaceCourse';
   scene.add(courseGroup);
 
-  const gateGeometry = new THREE.TorusGeometry(6.2, 0.34, 10, 34);
+  // Plain stand-in arches; the arcade visual layer draws the real ones and hides these.
+  const gateGeometry = new THREE.TorusGeometry(1, 0.035, 10, 34, Math.PI);
   const postGeometry = new THREE.CylinderGeometry(0.32, 0.46, 3.8, 10);
   const activeMaterial = new THREE.MeshStandardMaterial({ color: 0x77f4ff, emissive: 0x19bfff, emissiveIntensity: 2.2, roughness: 0.3, metalness: 0.15 });
   const inactiveMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x20445a, emissiveIntensity: 0.42, roughness: 0.52, metalness: 0.08, transparent: true, opacity: 0.48 });
@@ -108,9 +116,10 @@
     ringMesh.castShadow = false;
     leftPost.castShadow = false;
     rightPost.castShadow = false;
-    ringMesh.position.y = 6.25;
-    leftPost.position.set(-6.2, 1.9, 0);
-    rightPost.position.set(6.2, 1.9, 0);
+    const half = Race.gateHalfWidth(course);
+    ringMesh.scale.setScalar(half);
+    leftPost.position.set(-half, 0, 0);
+    rightPost.position.set(half, 0, 0);
     group.rotation.y = Race.gateYaw(course, index);
     group.position.set(cp.x, 0, cp.z);
     group.add(ringMesh, leftPost, rightPost);
@@ -241,17 +250,47 @@
     clearDrivingControls();
     const start = course.checkpoints[0];
     const next = course.checkpoints[1];
-    ski.position.x = start.x;
-    ski.position.z = start.z;
-    if (typeof yaw !== 'undefined') yaw = Math.atan2(next.x - start.x, next.z - start.z);
-    if (typeof speed !== 'undefined') speed = 0;
+    placeCraft({ x: start.x, z: start.z, yaw: Math.atan2(next.x - start.x, next.z - start.z) }, 0);
+  }
+
+  // Puts a rider who missed the next gate back on the lane in front of it. The clock keeps
+  // running and the craft starts slowly, so it always costs time.
+  function returnToGate() {
+    if (raceState.phase !== 'racing' || !raceState.gateMissed) return false;
+    const pose = Race.gateApproach(course, raceState.nextCheckpointIndex, RETURN_DISTANCE_M);
+    if (!pose) return false;
+    placeCraft(pose, RETURN_SPEED_MPS);
+    raceState.gateMissed = false;
+    ridden = null;
+    root.dispatchEvent(new CustomEvent('jetski:gate-return', { detail: { index: raceState.nextCheckpointIndex } }));
+    return true;
+  }
+
+  // A rider who rides on without noticing is taken back; one who is turning round is left alone.
+  function ridingAwayFromGate(nowMs) {
+    const gate = course.checkpoints[raceState.nextCheckpointIndex];
+    const dx = gate.x - ski.position.x, dz = gate.z - ski.position.z;
+    const distance = Math.hypot(dx, dz);
+    const away = dx * Math.sin(yaw) + dz * Math.cos(yaw) < 0;
+    return away && (distance > RETURN_AFTER_M || nowMs - missedAtMs > RETURN_AFTER_MS);
+  }
+
+  function placeCraft(pose, startSpeed) {
+    ski.position.x = pose.x;
+    ski.position.z = pose.z;
+    if (typeof yaw !== 'undefined') yaw = pose.yaw;
+    if (typeof speed !== 'undefined') speed = startSpeed;
     if (typeof lateralSlip !== 'undefined') lateralSlip = 0;
     if (typeof steeringValue !== 'undefined') steeringValue = 0;
     if (typeof throttleValue !== 'undefined') throttleValue = 0;
     if (typeof verticalVelocity !== 'undefined') verticalVelocity = 0;
     if (typeof airborne !== 'undefined') airborne = false;
+    // The planar layer keeps its own momentum and spin; without this a rider put back while
+    // turning would swerve off again.
+    const planar = root.V0992_PLANAR_3DOF && root.V0992_PLANAR_3DOF.state;
+    if (planar) Object.assign(planar, { u: startSpeed, v: 0, r: 0 });
     const t = typeof clock !== 'undefined' ? clock.elapsedTime : 0;
-    if (typeof physics !== 'undefined') ski.position.y = getWaveHeight(start.x, start.z, t) + physics.floatClearance;
+    if (typeof physics !== 'undefined') ski.position.y = getWaveHeight(pose.x, pose.z, t) + physics.floatClearance;
     ski.rotation.y = yaw;
     ski.rotation.x = 0;
     ski.rotation.z = 0;
@@ -284,7 +323,7 @@
     countdownLastValue = null;
     goHideAtMs = 0;
     pauseStartedMs = 0;
-    wasInsideTarget = false;
+    ridden = null;
     activeGateIndex = -1;
     ui.showRaceHud();
     ui.updateHud(raceState);
@@ -321,7 +360,7 @@
     countdownEndMs = 0;
     countdownLastValue = null;
     goHideAtMs = 0;
-    wasInsideTarget = false;
+    ridden = null;
     ui.showRaceHud();
     ui.updateHud(raceState);
     ui.setCountdown(selectedEvent.relative ? 'LOADING' : 'READY');
@@ -436,19 +475,28 @@
   function updateRaceProgress(nowMs) {
     if (raceState.phase !== 'racing') return;
     Race.updateRaceClock(raceState, nowMs);
-    const inside = Race.isInsideTarget(raceState, ski.position, course);
-    if (inside && !wasInsideTarget) {
-      const targetIndex = raceState.nextCheckpointIndex;
-      const result = Race.passCheckpoint(raceState, targetIndex, nowMs, course);
-      if (result.accepted) {
-        checkpointTone();
-        if (result.event === 'checkpoint') ui.toast(`GATE ${targetIndex} ✓`);
-        else if (result.event === 'lap') ui.toast(`LAP ${raceState.lap} / ${raceState.totalLaps}`);
-        else if (result.event === 'finish') finishRace();
-        updateActiveGate();
-      }
+    // The ocean may have moved the origin earlier in this frame: bring the course along first.
+    const sync = root.JETSKI_RACE_ORIGIN_SYNC;
+    if (sync && typeof sync.syncFromOceanOffset === 'function') sync.syncFromOceanOffset();
+    const offset = oceanOffset();
+    if (!ridden) ridden = { x: ski.position.x + offset.x, z: ski.position.z + offset.y };
+    const targetIndex = raceState.nextCheckpointIndex;
+    const result = Race.rideGate(raceState, { x: ridden.x - offset.x, z: ridden.z - offset.y }, ski.position, nowMs, course);
+    ridden.x = ski.position.x + offset.x;
+    ridden.z = ski.position.z + offset.y;
+    if (result.accepted) {
+      checkpointTone();
+      if (result.event === 'checkpoint') ui.toast(`GATE ${targetIndex} ✓`);
+      else if (result.event === 'lap') ui.toast(`LAP ${raceState.lap} / ${raceState.totalLaps}`);
+      else if (result.event === 'finish') finishRace();
+      updateActiveGate();
+    } else if (result.event === 'missed') {
+      missedAtMs = nowMs;
+      tone(300, 0.16, 0.05, 0);
+      tone(220, 0.24, 0.05, 0.12);
+      root.dispatchEvent(new CustomEvent('jetski:gate-missed', { detail: { index: targetIndex, side: result.side } }));
     }
-    wasInsideTarget = inside;
+    if (raceState.gateMissed && ridingAwayFromGate(nowMs)) returnToGate();
     ui.updateHud(raceState);
   }
 
@@ -505,6 +553,10 @@
   }, true);
 
   addEventListener('keydown', event => {
+    if (event.code === 'KeyR' && returnToGate()) {
+      event.preventDefault();
+      return;
+    }
     if (event.code !== 'Escape') return;
     if (raceState.phase === 'racing') {
       pauseRace();
@@ -536,6 +588,7 @@
     pauseRace,
     resumeRace,
     resetCraftToGrid,
+    returnToGate,
     baseOceanReplaced: false,
     hydrodynamicsRewritten: false,
     perFrameConfigAllocationAdded: false
