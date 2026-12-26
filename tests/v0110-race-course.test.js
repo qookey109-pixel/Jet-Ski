@@ -5,7 +5,7 @@ assert.equal(Race.VERSION, 'V0.11.0');
 const course = Race.OPEN_SEA_CIRCUIT;
 assert.equal(course.checkpoints.length, 8);
 assert.equal(course.laps, 2);
-assert.equal(course.checkpointRadiusM, 16);
+assert.equal(Race.gateHalfWidth(course), Race.GATE_HALF_WIDTH_M);
 assert.equal(Race.formatRaceTime(0), '0:00.000');
 assert.equal(Race.formatRaceTime(62543), '1:02.543');
 assert.equal(Race.distanceSq2D({ x: 0, z: 0 }, { x: 3, z: 4 }), 25);
@@ -53,8 +53,48 @@ assert.equal(state.wrongWayHits, 1);
 
 state = Race.createRaceState(course);
 Race.beginRace(state, 0);
-assert.equal(Race.isInsideTarget(state, { x: 70, z: 94 }, course), true);
-assert.equal(Race.isInsideTarget(state, { x: 0, z: 0 }, course), false);
+{
+  // An arch across the lane, ridden toward +Z. Only the path between its feet counts.
+  const lane = { format: 'sprint', laneHalfWidth: 11.5, checkpoints: [{ x: 0, z: -100 }, { x: 0, z: 0 }, { x: 0, z: 100 }] };
+  assert.equal(Race.gateHalfWidth(lane), 10);
+  const ride = (from, to, s) => {
+    const race = s || Race.beginRace(Race.createRaceState(lane), 0);
+    return Object.assign({ race }, Race.rideGate(race, from, to, 1000, lane));
+  };
+  assert.equal(ride({ x: 0, z: -9 }, { x: 0, z: -1 }).event, 'none', 'near the arch is not through it');
+  assert.equal(ride({ x: 0, z: -1 }, { x: 0, z: 1 }).event, 'checkpoint');
+  assert.equal(ride({ x: 9.8, z: -1 }, { x: 9.8, z: 1 }).accepted, true, 'inside the foot');
+  assert.equal(ride({ x: -10.4, z: -1 }, { x: -10.4, z: 1 }).event, 'missed', 'beside the foot, where the old 16 m circle still counted');
+  // A fast craft or a slow device can be far on both sides of the arch between two frames.
+  assert.equal(ride({ x: -4, z: -40 }, { x: 4, z: 40 }).accepted, true, 'the path is tested, not the position');
+  assert.equal(ride({ x: 0, z: -40 }, { x: 60, z: 40 }).accepted, false, 'a path that ends past the gate but went round it');
+  // Landing exactly on the line counts once, whichever frame it falls in.
+  const onLine = ride({ x: 0, z: -3 }, { x: 0, z: 0 });
+  assert.equal(onLine.accepted, true);
+  assert.equal(onLine.race.checkpointsPassed, 1);
+
+  // A miss keeps the gate open, is reported once, and the way back through counts.
+  const missed = ride({ x: 14, z: -5 }, { x: 14, z: 5 });
+  assert.equal(missed.event, 'missed');
+  assert(Math.abs(missed.side - 14) < 1e-9);
+  assert.equal(missed.race.gateMissed, true);
+  assert.equal(missed.race.gatesMissed, 1);
+  assert.equal(missed.race.nextCheckpointIndex, 1);
+  assert.equal(ride({ x: 14, z: 5 }, { x: 14, z: 30 }, missed.race).event, 'none');
+  assert.equal(ride({ x: 3, z: 5 }, { x: 3, z: -5 }, missed.race).event, 'checkpoint', 'from behind counts too');
+  assert.equal(missed.race.gateMissed, false);
+  assert.equal(missed.race.nextCheckpointIndex, 2);
+  // Or ride round it and come again.
+  const round = ride({ x: 14, z: -5 }, { x: 14, z: 5 }).race;
+  assert.equal(ride({ x: 20, z: 5 }, { x: 20, z: -5 }, round).event, 'back-in-front');
+  assert.equal(round.gateMissed, false);
+  assert.equal(ride({ x: 2, z: -5 }, { x: 2, z: 5 }, round).event, 'checkpoint');
+  assert.equal(round.gatesMissed, 1);
+
+  const pose = Race.gateApproach(lane, 1, 38);
+  assert(Math.abs(pose.x) < 1e-9 && Math.abs(pose.z + 38) < 1e-9 && Math.abs(pose.yaw) < 1e-9);
+  assert.equal(Race.gateCrossing(lane, 1, null, { x: 0, z: 0 }), null);
+}
 Race.updateRaceClock(state, 12345);
 assert.equal(state.elapsedMs, 12345);
 assert.equal(state.currentLapMs, 12345);

@@ -24,22 +24,14 @@ function geometryFrom(asset){
 }
 const buoyGeo=geometryFrom(Data.assets.buoy);
 const flagGeo=geometryFrom(Data.assets.buoyFlag);
-const finishGeo=geometryFrom(Data.assets.finishGate);
 
 const buoyMat=new THREE.MeshStandardMaterial({color:0xff4a3d,roughness:0.48,metalness:0.02});
 const flagMat=new THREE.MeshStandardMaterial({color:0xffd54a,roughness:0.5,metalness:0.02,side:THREE.DoubleSide});
-const finishMat=new THREE.MeshStandardMaterial({color:0xf7f3e8,roughness:0.42,metalness:0.03,side:THREE.DoubleSide});
 
 const buoyMesh=new THREE.InstancedMesh(buoyGeo,buoyMat,maxBuoys);
 buoyMesh.name='V01116T15KenneyBuoys';
 buoyMesh.castShadow=false; buoyMesh.receiveShadow=false; buoyMesh.count=0;
 group.add(buoyMesh);
-
-const finishGate=new THREE.Mesh(finishGeo,finishMat);
-finishGate.name='V01116T15KenneyFinishGate';
-finishGate.castShadow=false; finishGate.receiveShadow=false;
-finishGate.scale.set(Core.DEFAULTS.finishScaleX,Core.DEFAULTS.finishScaleY,Core.DEFAULTS.finishScaleZ);
-group.add(finishGate);
 
 const flags=[-1,1].map((side,i)=>{
   const mesh=new THREE.Mesh(flagGeo,flagMat.clone());
@@ -55,10 +47,10 @@ const position=new THREE.Vector3();
 const quaternion=new THREE.Quaternion();
 const scale=new THREE.Vector3(1,1,1);
 const euler=new THREE.Euler();
-let buoySeeds=[],flagSeeds=[],finishSeed=null;
+let buoySeeds=[],flagSeeds=[];
 
 const state={
-  visible:false,rebuilds:0,buoyCount:0,flagCount:2,finishGate:true,
+  visible:false,rebuilds:0,buoyCount:0,flagCount:2,
   geometrySource:'vendored-kenney-cc0-offline-bake',runtimeLoaderAdded:false,
   networkAssetFetches:0,visualOnly:true,collisionAdded:false,physicsWrites:false,
   gameplayWrites:false,raceRuleWrites:false,checkpointWrites:false,aiWrites:false,saveWrites:false
@@ -83,7 +75,6 @@ function composeBuoy(index,seed,y){
 function rebuild(){
   buoySeeds=Core.buoySeeds(Manager.course,{maxBuoys});
   flagSeeds=Core.flagSeeds(Manager.course);
-  finishSeed=Core.finishSeed(Manager.course);
   const t=typeof clock!=='undefined'?clock.elapsedTime:0;
   buoyMesh.count=Math.min(maxBuoys,buoySeeds.length);
   for(let i=0;i<buoyMesh.count;i++){
@@ -97,11 +88,6 @@ function rebuild(){
     if(!s)continue;
     flags[i].position.set(s.x,getWaveHeight(s.x,s.z,t)+0.30,s.z);
     flags[i].rotation.y=s.yaw+(s.side<0?Math.PI:0);
-  }
-  finishGate.visible=Boolean(finishSeed);
-  if(finishSeed){
-    finishGate.position.set(finishSeed.x,getWaveHeight(finishSeed.x,finishSeed.z,t)+0.02,finishSeed.z);
-    finishGate.rotation.y=finishSeed.yaw;
   }
   state.buoyCount=buoyMesh.count;
   state.rebuilds++;
@@ -122,7 +108,6 @@ function update(){
     const s=flagSeeds[i]; if(!s)continue;
     flags[i].position.y=getWaveHeight(s.x,s.z,t)+0.30;
   }
-  if(finishSeed)finishGate.position.y=getWaveHeight(finishSeed.x,finishSeed.z,t)+0.02;
 }
 
 root.addEventListener('jetski:race-ready',rebuild);
@@ -136,7 +121,7 @@ let frame=0;
 (function loop(){update();frame=root.requestAnimationFrame(loop);})();
 
 root.JETSKI_VENDOR_VENUE={
-  version:Core.VERSION,state,group,buoyMesh,finishGate,flags,rebuild,
+  version:Core.VERSION,state,group,buoyMesh,flags,rebuild,
   visualOnly:true,collisionAdded:false,physicsUntouched:true,gameplayUntouched:true,
   raceRulesUntouched:true,checkpointAuthorityUntouched:true,aiUntouched:true,saveUntouched:true,
   runtimeLoaderAdded:false,

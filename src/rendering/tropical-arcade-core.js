@@ -14,13 +14,10 @@
     laneHalfWidth: 11.5,
     buoySpacing: 16.5,
     buoyRadius: 0.58,
-    gateRadius: 7.2,
-    gateTube: 0.58,
-    gateCenterY: 6.25,
-    gateNearScale: 0.62,
-    gateNearDistance: 22,
-    gateFarDistance: 52,
-    gateActiveScale: 1.03,
+    gateTube: 0.62,
+    gateLegDepth: 3.5,
+    gateStripes: 9,
+    gateFloatRatio: 2.3,
     maxBuoysDesktop: 96,
     maxBuoysMobile: 64
   });
@@ -64,17 +61,60 @@
     };
   }
 
-  function gateVisualScale(distance, active, options) {
+  // An arch that stands in the water: half a ring with straight legs that reach below the
+  // surface and a float on each foot. Striped in two groups of triangles. The opening is
+  // 2 * half metres from the middle of one leg to the middle of the other, the same number
+  // the race rule uses. Plain arrays, so it can be tested without a renderer.
+  function archGeometry(half, options) {
     const cfg = Object.assign({}, DEFAULTS, options || {});
-    const d = Math.max(0, finite(distance, 0));
-    const nearScale = Math.max(0.45, Math.min(1, finite(cfg.gateNearScale, DEFAULTS.gateNearScale)));
-    const nearDistance = Math.max(1, finite(cfg.gateNearDistance, DEFAULTS.gateNearDistance));
-    const farDistance = Math.max(nearDistance + 1, finite(cfg.gateFarDistance, DEFAULTS.gateFarDistance));
-    const activeScale = active ? Math.max(1, finite(cfg.gateActiveScale, DEFAULTS.gateActiveScale)) : 1;
-    if (d <= nearDistance) return nearScale * activeScale;
-    if (d >= farDistance) return activeScale;
-    const t = clamp01((d - nearDistance) / (farDistance - nearDistance));
-    return (nearScale + (1 - nearScale) * t) * activeScale;
+    const radius = Math.max(1, finite(half, 10));
+    const tube = Math.max(0.05, finite(cfg.gateTube, DEFAULTS.gateTube));
+    const legs = Math.max(0, finite(cfg.gateLegDepth, DEFAULTS.gateLegDepth));
+    const around = 10, stripes = Math.max(3, Math.floor(finite(cfg.gateStripes, DEFAULTS.gateStripes)) | 1), steps = stripes * 4;
+    const positions = [], normals = [], groups = [[], []];
+    const ring = (cx, cy, nx, ny) => {
+      // One circle of the tube; (nx, ny) points away from the middle of the arch.
+      for (let k = 0; k <= around; k++) {
+        const a = k / around * Math.PI * 2, out = Math.cos(a), side = Math.sin(a);
+        positions.push(cx + nx * out * tube, cy + ny * out * tube, side * tube);
+        normals.push(nx * out, ny * out, side);
+      }
+    };
+    const stitch = (from, group) => {
+      for (let k = 0; k < around; k++) {
+        const a = from + k, b = a + around + 1;
+        groups[group].push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    };
+    ring(radius, -legs, 1, 0);
+    for (let i = 0; i <= steps; i++) {
+      const a = i / steps * Math.PI;
+      ring(Math.cos(a) * radius, Math.sin(a) * radius, Math.cos(a), Math.sin(a));
+    }
+    ring(-radius, -legs, -1, 0);
+    const row = around + 1;
+    stitch(0, 0);
+    for (let i = 0; i < steps; i++) stitch((i + 1) * row, Math.floor(i / 4) % 2);
+    stitch((steps + 1) * row, 0);
+
+    // Floats: short drums around each foot.
+    const sides = 12, wide = tube * cfg.gateFloatRatio, top = tube * 0.9, low = -tube * 0.9;
+    for (const foot of [-radius, radius]) {
+      const base = positions.length / 3;
+      for (let k = 0; k <= sides; k++) {
+        const a = k / sides * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
+        positions.push(foot + x * wide, low, z * wide, foot + x * wide, top, z * wide, foot + x * wide, top, z * wide);
+        normals.push(x, 0, z, x, 0, z, 0, 1, 0);
+      }
+      const centre = positions.length / 3;
+      positions.push(foot, top, 0);
+      normals.push(0, 1, 0);
+      for (let k = 0; k < sides; k++) {
+        const a = base + k * 3, b = a + 3;
+        groups[1].push(a, a + 1, b, b, a + 1, b + 1, centre, b + 2, a + 2);
+      }
+    }
+    return { positions, normals, groups, half: radius };
   }
 
   function gatePose(course, index) {
@@ -146,7 +186,7 @@
     clamp01,
     isDrivingPhase,
     cameraOffsets,
-    gateVisualScale,
+    archGeometry,
     gatePose,
     laneHalfWidthOf,
     sampleLaneMarkers,

@@ -114,11 +114,18 @@ function raceAgainst(event, pace) {
     const now = i * dt * 1000;
     if (!player.finished) {
       const target = c.checkpoints[player.nextCheckpointIndex];
-      player.speedMps = Math.min(pace, player.speedMps + 6 * dt);
-      player.yaw = AI.targetYaw(player, target);
+      // It cannot turn on the spot: it steers like a craft, slows for a turn it cannot make at
+      // speed, and goes through the arches by the players' own rule.
+      const error = AI.normalizeAngle(AI.targetYaw(player, target) - player.yaw);
+      const limit = Math.max(6, 0.9 * 1.5 * AI.distance2D(player, target) / (2 * Math.max(0.05, Math.abs(Math.sin(Math.max(-1.57, Math.min(1.57, error)))))));
+      const wanted = Math.min(pace, limit);
+      player.speedMps += Math.max(-13 * dt, Math.min(6 * dt, wanted - player.speedMps));
+      player.yaw += Math.max(-1.5 * dt, Math.min(1.5 * dt, error));
+      const from = { x: player.x, z: player.z };
       player.x += Math.sin(player.yaw) * player.speedMps * dt;
       player.z += Math.cos(player.yaw) * player.speedMps * dt;
-      if (AI.distance2D(player, target) < 5) {
+      const crossing = Race.gateCrossing(c, player.nextCheckpointIndex, from, player);
+      if (crossing && crossing.through) {
         if (player.nextCheckpointIndex === Race.finishIndex(c)) {
           if (player.lap >= c.laps) { player.finished = true; player.finishMs = now; } else { player.lap += 1; player.nextCheckpointIndex = 1; }
         } else player.nextCheckpointIndex = (player.nextCheckpointIndex + 1) % c.checkpoints.length;
