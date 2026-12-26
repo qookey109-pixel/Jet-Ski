@@ -92,3 +92,11 @@ If the license or commercial-use right is unclear, the asset remains reference-o
 - Data: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); [source attribution and licensing](https://www.openstreetmap.org/copyright).
 - Source: OpenStreetMap API v0.6 map export, bbox `-157.837,21.270,-157.819,21.286`, retrieved 2026-12-08. Only two `natural=coastline` ways (992044784, 1353886240) and their ordered coordinates are included. No point was fabricated. The extracted data is distributed under ODbL, separately from application code.
 - Distributed snapshot and provenance: `assets/coast/waikiki-osm-v1.js`.
+
+### Qixingtan coastline snapshot
+- Data: 內政部國土測繪中心 2020 [村里界圖(TWD97經緯度)](https://data.gov.tw/dataset/7438) (Village boundary map, National Land Surveying and Mapping Center, Ministry of the Interior, Taiwan).
+- License: [政府資料開放授權條款－第1版 / Open Government Data License, version 1.0](https://data.gov.tw/license) (SPDX `OGDL-Taiwan-1.0`, compatible with CC BY 4.0). Commercial use and changes are allowed; attribution is required and is shown in the corner during the race.
+- Obtained through: npm [`taiwan-atlas`](https://www.npmjs.com/package/taiwan-atlas) release `0.0.1` (published 2020-12-04, tarball SHA-1 `4fcedbab0982a76408b746332a04c6166b54c6a2`), file `villages-mercator-10t.json`. Package by Daniel Kao, MIT; notice in `THIRD_PARTY_NOTICES.md`. Checked and retrieved 2026-12-25.
+- Changes: only the shoreline side of the boundaries between 24.0015 and 24.0927 N; Hualien Port left out; projection undone; 304 points thinned to 99 within 4 m. No point was invented. Rebuild with `scripts/extract-qixingtan-coast.js`.
+- Accuracy: it is an administrative boundary that follows the shore, not a tide-line survey. Six independent OpenStreetMap-derived shoreline points along the same stretch lie 4-49 m from it. A beach moves with waves and seasons. For the game only, not for navigation.
+- Distributed snapshot and provenance: `assets/coast/qixingtan-moi-v1.js`.

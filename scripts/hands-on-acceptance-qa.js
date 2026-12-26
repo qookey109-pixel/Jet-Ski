@@ -79,7 +79,6 @@ async function run() {
     assert(normal.available === false, 'normal URL must keep hands-on helper inactive');
     assert(normal.panelPresent === false, 'normal URL must not create hands-on panel');
     receipt.normalUrlInactive = true;
-    // This script uses the existing deterministic Overpass QA fixture, not live OSM.
     const coasts = await normalPage.evaluate(async () => {
       const runtimes = [window.V096_TAIWAN_COAST, window.V097_HAWAII_COAST];
       const initialIdle = runtimes.every(api => !api.state.loading && !api.state.loaded && !api.state.requested);
@@ -99,8 +98,8 @@ async function run() {
     assert(coasts.initialIdle, 'Open Sea boot must not load Taiwan/Hawaii coast data');
     const [taiwan, hawaii] = coasts.sites;
     assert(taiwan.loaded && !taiwan.active && taiwan.ways > 0 &&
-      taiwan.geometry > 0 && taiwan.hasCache && taiwan.endpoint !== 'bundled-osm',
-      'Taiwan Overpass fixture must load and cache: ' + JSON.stringify(taiwan));
+      taiwan.geometry > 0 && taiwan.endpoint === 'bundled-moi',
+      'Qixingtan must load its bundled official coastline: ' + JSON.stringify(taiwan));
     assert(hawaii.loaded && !hawaii.active && hawaii.ways === 2 &&
       hawaii.geometry > 0 && !hawaii.hasCache && hawaii.endpoint === 'bundled-osm',
       'Waikiki must load its bundled coastline without an Overpass cache: ' + JSON.stringify(hawaii));
