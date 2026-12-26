@@ -63,11 +63,11 @@ for (const theme of Object.values(Themed.THEMES)) for (const prop of theme.props
   assert(top >= 12, `${prop.id} height ${top.toFixed(1)} m`);
 }
 
-// Fixed scenery reaches well below the mean sea level: waves are several metres high.
+// Fixed scenery reaches below the troughs of the storm waves (about 12 m under the mean level).
 for (const theme of Object.values(Themed.THEMES)) for (const prop of theme.props) {
   if (prop.float || prop.placement === 'shore') continue;
   const y = Models.build(prop.parts[0].model).position.filter((_, i) => i % 3 === 1);
-  assert(Math.min(...y) - (prop.sink || 0) * 1 <= -5, `${prop.id} would float above a wave trough`);
+  assert(Math.min(...y) - (prop.sink || 0) * 1 <= -12, `${prop.id} would float above a wave trough`);
 }
 
 // Land behind a narrow cape stops half way instead of folding over the far shore.

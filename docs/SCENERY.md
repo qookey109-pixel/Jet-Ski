@@ -7,7 +7,7 @@
 - **Models.** `MODELS` maps a name to a function that draws into a `Mesh` builder (`grid`, `box`, `rod`, `lathe`, `blob`, `puff`, `flow`). The first half of the file is pure maths and runs in Node.
 - **Three shared materials.** `solid` (Lambert, vertex colours, grain, building windows, lamps), `lava` (moving crust) and `mist` (camera-facing smoke, spray, cloud and glow). One time uniform moves all of them.
 - **Placement.** `themed-track-core.js` says which models stand where. Each model, kind and variant is one instanced draw call, however many copies there are. The Open Sea islands use the same models through `tropical-island-runtime.js` and `tropical-polish-runtime.js`.
-- **Water.** Props with `float: true` follow the waves. Everything else stands at the mean sea level and must reach at least 5 m below it, because waves are several metres high.
+- **Water.** Props with `float: true` follow the waves. Everything else stands at the mean sea level and must reach at least 12 m below it, the depth of the troughs in the 狂浪 setting.
 - **Coast land.** `coastLand` builds the ground behind a real shoreline and stops where the other shore of a cape or pier is nearer, so it never folds over the water.
 
 ## Adding or changing a model

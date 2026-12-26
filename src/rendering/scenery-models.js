@@ -281,7 +281,7 @@
       for (const [px, pz, pr, ph] of peaks) base = Math.max(base, ph * Math.pow(Math.max(0, 1 - Math.hypot(x - px * r, z - pz * r) / (pr * r)), sharp));
       const warp = (noise(x * f * 0.7 + seed, 3, z * f * 0.7) - 0.5) * 0.9;
       const crest = ridge(x * f + warp + seed, seed * 0.37, z * f - warp, 4);
-      return h * base * (0.34 + 0.86 * crest) + h * 0.05 * (1 - d) - (spec.skirt == null ? 10 : spec.skirt) * step(0.8, 1, d);
+      return h * base * (0.34 + 0.86 * crest) + h * 0.05 * (1 - d) - (spec.skirt == null ? 14 : spec.skirt) * step(0.8, 1, d);
     };
     m.grid(m.segs(spec.cols || 36, 14), m.segs(spec.rows || 12, 7), (u, v) => {
       const a = u * TAU, d = r * Math.pow(1 - v, 0.85), x = Math.sin(a) * d * (spec.sx || 1), z = Math.cos(a) * d * (spec.sz || 1);
@@ -293,7 +293,7 @@
   // Tall rock with near vertical, layered walls and its own top: cliffs, sea stacks, icebergs.
   function stack(m, spec) {
     const { seed, h } = spec, rx = spec.rx, rz = spec.rz || rx, n = spec.box || 2, taper = spec.taper == null ? 0.2 : spec.taper;
-    const ledge = spec.ledge == null ? 0.12 : spec.ledge, rough = spec.rough == null ? 0.22 : spec.rough, low = spec.low == null ? -10 : spec.low;
+    const ledge = spec.ledge == null ? 0.12 : spec.ledge, rough = spec.rough == null ? 0.22 : spec.rough, low = spec.low == null ? -14 : spec.low;
     const wall = spec.wall || 0.76, lean = spec.lean || 0;
     m.grid(m.segs(spec.cols || 18, 9), m.segs(spec.rows || 10, 6), (u, v) => {
       const a = u * TAU, sx = Math.sin(a), sz = Math.cos(a);
@@ -320,6 +320,11 @@
     };
   }
 
+  // Rock under a small islet, so a deep wave trough shows a reef and not the underside.
+  function reef(m, r, color) {
+    m.lathe(0, 0, [[r * 1.15, -14], [r * 1.05, -5], [r * 0.9, -1]], color || 0x57524a, { cols: m.segs(11, 7), detail: 0.8 });
+  }
+
   // Rock bridge over the lane. The opening keeps the full inner radius: rough rock only grows outwards.
   function rockArch(m, spec) {
     const { rx, ry, rz, seed } = spec, tube = 0.28;
@@ -338,7 +343,7 @@
     const o = options || {}, tube = o.tube || 0.17, bands = o.bands || 16;
     m.grid(m.segs(12, 8), 40, (u, v) => {
       const along = v * Math.PI, a = u * TAU, radius = 1 + tube * (0.35 + Math.cos(a));
-      return [-Math.cos(along) * radius * rx, Math.sin(along) * radius * ry - (v < 0.01 || v > 0.99 ? 12 : 0), Math.sin(a) * tube * rz];
+      return [-Math.cos(along) * radius * rx, Math.sin(along) * radius * ry - (v < 0.01 || v > 0.99 ? 15 : 0), Math.sin(a) * tube * rz];
     }, (p, n, v) => hex(colors[Math.floor(v * bands * 0.999) % colors.length]), { wrap: true, detail: 0 });
   }
 
@@ -421,6 +426,7 @@
     }
   }
   function lighthouse(m, h, stripe, seed) {
+    reef(m, 7);
     m.blob(0, -3.4, 0, 7.4, 6.4, 7, layered(hex(0x57534c), hex(0x8a847a), null, { seed }), { seed, amp: 0.5, freq: 2 });
     const r = y => lerp(2.3, 1.45, y / h);
     m.grid(m.segs(14, 10), 9, (u, v) => {
@@ -465,7 +471,7 @@
     if (d < crater) return h * (0.8 + 0.2 * Math.pow(d / crater, 3)) + rim * Math.pow(d / crater, 2) - 3;
     const gully = ridge(ux * 2.6 + seed, d * 0.018, uz * 2.6 + seed, 3) - 0.5;
     const lumps = fbm(x * 0.09 + seed, 4, z * 0.09, 3) - 0.5;
-    return h * (0.86 * Math.pow(1 - t, 1.7) + 0.14 * (1 - t)) + rim + (gully * 0.2 + lumps * 0.12) * h * Math.sin(Math.min(1, t * 1.05) * Math.PI) - 3 - 8 * step(0.95, 1, t);
+    return h * (0.86 * Math.pow(1 - t, 1.7) + 0.14 * (1 - t)) + rim + (gully * 0.2 + lumps * 0.12) * h * Math.sin(Math.min(1, t * 1.05) * Math.PI) - 3 - 12 * step(0.95, 1, t);
   }
   function volcano(m, spec, streams, options) {
     const o = options || {}, cols = m.segs(o.cols || 72, 28), rows = m.segs(o.rows || 22, 12);
@@ -574,10 +580,11 @@
     },
     'basalt-stack'(m) {
       // A cluster of six-sided columns with lava breaking out at the waterline.
+      reef(m, 7.2, 0x3a322f);
       for (let i = 0; i < 13; i++) {
         const a = i * 2.4, d = Math.sqrt(i) * 1.75, h = 11.5 - d * 1.35 + hash(i, 2, 8) * 3.4;
         const x = Math.sin(a) * d, z = Math.cos(a) * d, c = mix(BASALT, BASALT_LIGHT, 0.25 + hash(i, 4, 4) * 0.7);
-        m.lathe(x, z, [[1.3, -10], [1.2, h], [0, h + 0.25]], c, { cols: 6, flat: true, detail: 0.9 });
+        m.lathe(x, z, [[1.3, -14], [1.2, h], [0, h + 0.25]], c, { cols: 6, flat: true, detail: 0.9 });
       }
       for (let i = 0; i < 5; i++) { const a = i * 1.35 + 0.5; m.blob(Math.sin(a) * 6.2, 0, Math.cos(a) * 6.2, 1.8, 1.5, 1.6, (p, n) => mix(BASALT, BASALT_LIGHT, n[1] * 0.5 + 0.2), { seed: i, cols: 7, rows: 5, flat: true }); }
       for (const a of [0.9, 3.1, 5.2]) m.flow(7, 3, (t, x) => {
@@ -611,6 +618,7 @@
       }
     },
     'jungle-tree'(m) {
+      reef(m, 6.8, 0x5c4a36);
       m.blob(0, -3.6, 0, 7.2, 5.4, 6.8, layered(hex(0x5c4a36), hex(0x8a7454), hex(0x3d8038), { seed: 2 }), { seed: 2, amp: 0.4, freq: 2 });
       broadleaf(m, 0, 1, 0, 1, 1); broadleaf(m, 3.4, 0.6, -2.2, 0.62, 5);
       palm(m, -3.2, 0.9, 2, 0.72, 3);
@@ -653,6 +661,7 @@
       for (let i = 0; i < 7; i++) m.blob((i - 3) * 5.2, 32.5 - Math.abs(i - 3) * 1.6, Math.sin(i * 2) * 2.4, 2.8, 1.6, 2.6, leaves(0x39491f, 0x8a9a44), { seed: i, amp: 0.55, cols: 6, rows: 4 });
     },
     'palm-islet'(m) {
+      reef(m, 6.6, 0x9a8262);
       m.grid(m.segs(16, 10), 5, (u, v) => {
         const a = u * TAU, d = 8 * (1 - v) * (1 + (noise(Math.sin(a) * 1.5 + 3, 1, Math.cos(a) * 1.5) - 0.5) * 0.4);
         return [Math.sin(a) * d, -8 + 9.4 * Math.sin(v * Math.PI / 2), Math.cos(a) * d];
@@ -663,7 +672,7 @@
     },
     'beach-house'(m) {
       m.box(0, -0.2, 0, 17, 1.6, 14, 0xb59472, { detail: 0.6, roof: 0xcaa67c });
-      for (const x of [-7.4, -2.5, 2.5, 7.4]) { m.rod([x, -9, 6.6], [x, 1.2, 6.6], 0.3, 0.3, 0x6e543c, { cols: 5 }); m.rod([x, -9, -6.6], [x, 1.2, -6.6], 0.3, 0.3, 0x6e543c, { cols: 5 }); }
+      for (const x of [-7.4, -2.5, 2.5, 7.4]) { m.rod([x, -14, 6.6], [x, 1.2, 6.6], 0.3, 0.3, 0x6e543c, { cols: 5 }); m.rod([x, -14, -6.6], [x, 1.2, -6.6], 0.3, 0.3, 0x6e543c, { cols: 5 }); }
       m.box(-1, 1.4, -1, 10, 3.6, 8, 0xf6ece0, { roof: 0xf6ece0 });
       m.box(4.6, 1.4, 0.6, 5, 3.2, 6, 0xeed9c2);
       const roof = (x, y, z, w, h, d, c) => {
@@ -715,7 +724,7 @@
 
     // --- harbour city ---
     breakwater(m) {
-      m.box(0, -9, 0, 36, 11.6, 4.6, 0xa9aeb0, { detail: 0.7, taper: 0.97, roof: 0xc3c7c6 });
+      m.box(0, -14, 0, 36, 16.6, 4.6, 0xa9aeb0, { detail: 0.7, taper: 0.97, roof: 0xc3c7c6 });
       m.box(0, 2.6, -1.9, 35, 1.3, 0.6, 0xc3c7c6, { detail: 0.4 });
       const stone = (p, n) => shade(mix(hex(0x5c6266), hex(0xa3a7a6), clamp01(n[1] * 0.5 + 0.4)), 0.55 + 0.5 * step(-0.6, 1.2, p[1]));
       for (let i = 0; i < 18; i++) {
@@ -727,8 +736,8 @@
       for (const x of [-12, -4, 4, 12]) { m.rod([x, 2.6, 1.4], [x, 7.4, 1.4], 0.12, 0.09, 0x59636a, { cols: 4 }); m.box(x, 7.3, 1.1, 0.4, 0.25, 1.2, 0xfff0c0, { kind: -2, detail: 1.2 }); }
     },
     'container-pier'(m) {
-      m.box(0, -9, 0, 24, 10.6, 15, 0x8b9194, { detail: 0.7, roof: 0x9ea4a5 });
-      for (const x of [-10, -5, 0, 5, 10]) for (const z of [-7.3, 7.3]) m.rod([x, -9, z], [x, 1.2, z], 0.6, 0.6, 0x39424a, { cols: 6 });
+      m.box(0, -14, 0, 24, 15.6, 15, 0x8b9194, { detail: 0.7, roof: 0x9ea4a5 });
+      for (const x of [-10, -5, 0, 5, 10]) for (const z of [-7.3, 7.3]) m.rod([x, -14, z], [x, 1.2, z], 0.6, 0.6, 0x39424a, { cols: 6 });
       const paint = [0xc9402a, 0x2a65b8, 0xe0a52a, 0x2f8a62, 0xd8dcdc, 0x7d4a9a, 0xd96a2a];
       const crate = (x, y, z, i) => {
         const c = hex(paint[Math.floor(hash(i, 5, 5) * paint.length)]);
@@ -740,7 +749,7 @@
     },
     crane(m) {
       const y = 0xf0a21c, d = 0x37424a;
-      m.box(0, -9, 0, 15, 10.4, 13, 0x8b9194, { detail: 0.7, roof: 0x9ea4a5 });
+      m.box(0, -14, 0, 15, 15.4, 13, 0x8b9194, { detail: 0.7, roof: 0x9ea4a5 });
       for (const x of [-5, 5]) for (const z of [-4.4, 4.4]) { m.box(x, 1.4, z, 1.2, 23, 1.2, y); m.box(x, 1.4, z, 2.4, 1.2, 1.8, d); }
       for (const z of [-4.4, 4.4]) { m.box(0, 9, z, 10, 1, 0.9, y); m.rod([-5, 10, z], [5, 23, z], 0.3, 0.3, y, { cols: 4 }); m.rod([5, 10, z], [-5, 23, z], 0.3, 0.3, y, { cols: 4 }); }
       for (const z of [-2.2, 2.2]) m.box(9, 24, z, 48, 1.5, 0.7, y);
@@ -757,7 +766,7 @@
     'city-block'(m, seed) {
       const w = 46;
       // Quay wall with fenders, promenade, trees and a mixed skyline. +z faces the water.
-      m.box(0, -10, 0, w, 12.6, 42, 0x9aa1a3, { detail: 0.6, roof: 0xb9bcb8 });
+      m.box(0, -14, 0, w, 16.6, 42, 0x9aa1a3, { detail: 0.6, roof: 0xb9bcb8 });
       for (let i = 0; i < 9; i++) m.box(-20 + i * 5, -1, 21.1, 0.7, 2.6, 0.5, 0x2e363b);
       for (let i = 0; i < 6; i++) if (i % 3 !== seed % 3) m.blob(-19 + i * 7.6, 5.2, 17.5, 1.9, 2, 1.9, leaves(0x2a6a38, 0x79b554), { seed: i, cols: 6, rows: 4, amp: 0.4 });
       for (let i = 0; i < 4; i++) { const x = -17 + i * 11.4; m.rod([x, 2.6, 19.6], [x, 7.6, 19.6], 0.12, 0.1, 0x4a545a, { cols: 4 }); m.box(x, 7.5, 19.6, 0.7, 0.35, 0.7, 0xffe7a8, { kind: -2, detail: 1.4 }); }
@@ -765,7 +774,7 @@
       lots.forEach(([x, z, lw, ld, h], i) => tower(m, x, 2.6, z, lw, ld, h * (0.72 + hash(seed, i, 2) * 0.75), seed * 17 + i));
     },
     'harbor-hills'(m) {
-      mountain(m, { seed: 83, r: 92, h: 74, sharp: 1.05, sx: 1.25, sz: 0.8, cols: 34, rows: 11, peaks: [[0.45, 0, 0.45, 0.6], [-0.5, 0.1, 0.4, 0.5]], skirt: 8, color: greenLand({ seed: 83, top: 90, rock: hex(0x8a8f80), dark: hex(0x2f6040), light: hex(0x6a9a5a) }) });
+      mountain(m, { seed: 83, r: 92, h: 74, sharp: 1.05, sx: 1.25, sz: 0.8, cols: 34, rows: 11, peaks: [[0.45, 0, 0.45, 0.6], [-0.5, 0.1, 0.4, 0.5]], skirt: 16, color: greenLand({ seed: 83, top: 90, rock: hex(0x8a8f80), dark: hex(0x2f6040), light: hex(0x6a9a5a) }) });
       for (let i = 0; i < 7; i++) m.box(-60 + i * 20, 4, 48 + (i % 2) * 8, 7, 12 + hash(i, 3, 3) * 10, 7, WALLS[i % WALLS.length], { style: 0 });
     },
 
