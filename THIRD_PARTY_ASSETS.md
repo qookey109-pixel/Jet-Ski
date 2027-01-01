@@ -12,7 +12,7 @@ Most rider detail, supporting craft parts, ocean geometry, particles, distant dr
 
 ### Music and sound effects
 
-`assets/audio/music.mp3` and `assets/audio/sfx.mp3` hold short instrument and effect recordings, all CC0 1.0 or Unlicense (public domain): commercial use, changes and redistribution allowed, no attribution required. Checked 2026-12-25. Source, author, commit, licence and modifications of each one are in `docs/AUDIO_ASSETS.md`; file hashes are in `assets/audio/SOURCES-SHA256.txt`. The melodies and arrangements are original to this project; no third-party music track is bundled. The older synthesised sounds remain as a fallback.
+The nine race instrumentals in `assets/audio/tour/` and the new engine, sea, weather, turbine and cue sounds in `assets/audio/sfx.mp3` are original OpenAI Sound generations edited for this game. Menu, grid, results and retained effects use the project's earlier arrangements and CC0 or Unlicense samples. The original sample sources, authors and licences are listed in `docs/AUDIO_ASSETS.md`. The sample licences apply only to those inputs.
 
 ### OpenStreetMap data
 

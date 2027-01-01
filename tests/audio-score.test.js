@@ -45,6 +45,27 @@ for (const id of events) {
   used.add(song);
 }
 assert.equal(used.size, events.length, 'every track has its own song');
+// Each live song has a complete, distinct recording matching its cache key.
+assert.deepEqual(Object.keys(Bank.tracks).sort(), Object.keys(Score.SONGS).sort());
+const versions = new Set();
+for (const [id, meta] of Object.entries(Bank.tracks)) {
+  const data = fs.readFileSync(path.join(root, 'assets/audio/tour', id + '.mp3'));
+  assert.equal(data.length, meta.bytes);
+  assert.equal(crypto.createHash('sha256').update(data).digest('hex').slice(0, 10), meta.version);
+  assert(!versions.has(meta.version), id + ' duplicates another recording');
+  versions.add(meta.version);
+  assert.equal(meta.loop, !['win', 'done'].includes(id));
+  if (used.has(id)) assert(meta.seconds >= 24 && data.length < 250000);
+}
+for (const id of ['rain', 'wind', 'sea', 'jet', 'rush', 'engineLow', 'engineHigh']) {
+  assert(Bank.sfx.sounds[id][3], id + ' must loop');
+}
+for (const id of ['gate', 'finish', 'thunder', 'boost']) assert(Bank.sfx.sounds[id][1] > 0);
+const crown = Score.compile(Score.songFor('racing', 'pacific-crown-final'));
+const volcano = Score.compile(Score.songFor('racing', 'volcano-isle-loop'));
+const phrases = piece => Object.values(piece.song.sections).map(s => s.mel).filter(Boolean);
+assert(phrases(crown).length && phrases(crown).every(mel => !phrases(volcano).includes(mel)),
+  'the championship final needs a melody distinct from the volcano course');
 assert.equal(Score.songFor('menu', 'open-sea-circuit'), 'menu');
 assert.equal(Score.songFor('countdown', 'glacier-drift'), 'grid');
 assert.equal(Score.songFor('paused', 'glacier-drift'), 'glacier');

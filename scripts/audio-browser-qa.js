@@ -31,7 +31,12 @@ async function open(browser, url, receipt) {
   const page = await context.newPage();
   page.on('pageerror', error => receipt.errors.push(String(error)));
   const requests = [];
+  receipt.tracks = [];
   page.on('request', request => { if (request.url().endsWith('.mp3') || request.url().includes('.mp3?')) requests.push(Date.now()); });
+  page.on('response', response => {
+    const match = response.url().match(/\/audio\/tour\/(\w+)\.mp3/);
+    if (match && response.ok()) receipt.tracks.push(match[1]);
+  });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.JETSKI_AUDIO && document.querySelector('[data-jr-screen="menu"].show'), null, { timeout: 60000 });
   receipt.audioRequestsBeforeMenu = requests.length;
@@ -75,13 +80,56 @@ async function fullRace(browser, url, receipt) {
   if (now.context !== 'running') { receipt.mode = 'recorded, no audio device'; return; }
 
   await song(page, 'menu');
+  assert.deepStrictEqual(receipt.tracks, ['menu'], 'only load menu music on entry');
+  const finalTheme = await page.evaluate(() => {
+    const score = window.JETSKI_SCORE;
+    return score.SONGS[score.songFor('racing', 'pacific-crown-final')].title;
+  });
+  assert.equal(finalTheme, 'Beyond the Breakers', 'loaded an outdated score');
   await page.waitForTimeout(2500);
   now = await step('menu');
   assert(now.rms > -45, `menu is silent (${now.rms})`);
 
+  const tutorial = page.locator('[data-onboarding-close]');
+  if (await tutorial.isVisible()) await tutorial.click();
+  await page.locator('[data-jr-screen="menu"] [data-quality-open]').click();
+  const visible = await page.evaluate(() => Array.from(document.querySelectorAll('[data-audio-controls] input'), slider => {
+    const box = slider.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === slider && box.width >= 90 && box.height >= 28 && box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+  }));
+  await page.screenshot({ path: path.join(OUT, receipt.engine + '-sound.png') });
+  assert.equal(visible.length, 6);
+  assert(visible.every(Boolean), 'audio controls must fit the landscape viewport');
+  await page.locator('[data-quality-close]').click();
+
   await page.evaluate(() => window.__slide(1, 0));
   await song(page, '');
-  await page.evaluate(() => window.__slide(0, 0));
+  // Only weather is audible. A queued thunder roll must also respect a later mute.
+  await page.evaluate(() => {
+    window.__slide(2, 0);
+    window.__slide(3, 0);
+    window.__slide(4, 0);
+    window.__slide(5, 1);
+    window.JETSKI_CONDITIONS.set({ weather: 'thunder' });
+  });
+  await page.waitForFunction(() => window.JETSKI_WEATHER_AUDIO.state.rain > 0);
+  await page.waitForTimeout(1600);
+  assert(await page.evaluate(() => window.JETSKI_WEATHER_AUDIO.state.recorded));
+  assert((await step('weather only')).rms > -60);
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('jetski:lightning', { detail: { distanceM: 400, thunderDelayS: 0.5 } }));
+    window.__slide(5, 0);
+  });
+  await page.waitForTimeout(1600);
+  assert((await step('muted storm')).rms < -65);
+  await page.evaluate(() => {
+    window.JETSKI_CONDITIONS.set({ weather: 'clear' });
+    window.__slide(2, 0.65);
+    window.__slide(3, 0.85);
+    window.__slide(4, 0.75);
+    window.__slide(5, 0.55);
+    window.__slide(0, 0);
+  });
   await page.waitForTimeout(1800);
   now = await step('everything off');
   assert(now.rms < -65, `still audible with the main volume at zero (${now.rms})`);
@@ -97,6 +145,8 @@ async function fullRace(browser, url, receipt) {
   now = await step('racing');
   assert(now.rms > -40 && now.peak < 0.99, `race level out of range (${now.rms}, ${now.peak})`);
   // A slow machine can skip a countdown number between two frames, never the start itself.
+  assert.deepStrictEqual([...new Set(receipt.tracks)], ['menu', 'grid', 'surf']);
+  assert.equal(now.musicError, '');
   assert.equal(now.cues.go, 1, `start cue missing: ${JSON.stringify(now.cues)}`);
 
   // Another app comes to the front: silence, and the same song afterwards.
@@ -143,6 +193,11 @@ async function fullRace(browser, url, receipt) {
   assert.equal(now.lastCue, 'finish');
   await song(page, 'menu');
   await step('after the finish');
+  await page.evaluate(() => { window.__slide(4, 0.37); window.__slide(5, 0); });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.JETSKI_AUDIO);
+  const saved = await page.evaluate(() => window.JETSKI_AUDIO.preferences);
+  assert.deepStrictEqual(saved, { master: 0.8, music: 0.5, ambience: 0.65, effects: 0.85, engine: 0.37, weather: 0 });
 }
 
 async function main() {

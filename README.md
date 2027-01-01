@@ -52,7 +52,7 @@ Coast routes are fitted to the loaded OpenStreetMap coastline. Scenery is visual
 
 - **V0.11.0 Race Game Loop** — Start, countdown, ordered gates, laps, finish, results, restart and Free Ride.
 - **V0.11.1 AI Opponents** — CORAL / TIDE / MANGO reduced-order rivals and live player ranking. Since T18 they race the player for position; see `docs/V01116_RIVAL_RACECRAFT.md`.
-- **V0.11.2 Boost / Nitro** — bounded surge assist, energy/recharge, procedural jet VFX/audio and camera feedback.
+- **V0.11.2 Boost / Nitro** — bounded surge assist, energy/recharge, jet VFX and recorded Boost audio and camera feedback.
 - **V0.11.3 Controls / Camera** — mouse/touch orbit, gamepad movement/camera and dynamic follow camera.
 - **V0.11.4 Graphics / Auto Quality** — Auto/Low/Medium/High/Ultra, resolution scale, shadows and UI motion.
 - **V0.11.5 Progression / Multi-Race** — Coast Tour, stars, PBs, unlock chain and persistent local profile.
@@ -377,7 +377,7 @@ Playwright WebKit is a Safari-engine compatibility signal only; it is not a subs
 
 ## Asset / License Policy
 
-Most environment dressing, VFX, riders and supporting craft detail remain procedural Three.js geometry/code. The Open Sea venue and PWC outer shells also use a reviewed Kenney Watercraft Kit CC0 subset that is offline-baked into repository geometry; no runtime GLTF loader is required. Audio is generated with Web Audio; no third-party music track is bundled.
+Most environment dressing, VFX, riders and supporting craft detail remain procedural Three.js geometry/code. The Open Sea venue and PWC outer shells also use a reviewed Kenney Watercraft Kit CC0 subset that is offline-baked into repository geometry; no runtime GLTF loader is required. Web Audio mixes recorded tracks and effects with six independent volume controls. See [audio assets](docs/AUDIO_ASSETS.md).
 
 See:
 
