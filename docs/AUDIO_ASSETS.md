@@ -1,6 +1,6 @@
 # Music and sound effects
 
-The menu, every race and the finish have original music played by recorded instruments, and the main moments have recorded effects. `src/audio/audio-runtime.js` decides what plays; nothing in `src/audio/` writes physics, race rules, AI or saves.
+The nine races use individually mastered instrumental tracks. The menu, grid and two result pieces use offline renders of the original score. All thirteen play as MP3 recordings. `src/audio/audio-runtime.js` decides what plays; nothing in `src/audio/` writes physics, race rules, AI or saves.
 
 ## What plays where
 
@@ -16,25 +16,33 @@ The menu, every race and the finish have original music played by recorded instr
 | Jungle Canyon | Green Canyon (hand drums, marimba) | |
 | Qixingtan | Seven Star Water (pentatonic surf) | |
 | Volcano | Magma Line (distorted guitar) | |
-| Pacific Crown Final | Magma Line, faster, a minor third higher, starting on the chorus | |
-| Final lap, or the last quarter of a start-to-finish route | same song, 5% faster with tambourine | rising horn figure when a last lap starts |
+| Pacific Crown Final | Beyond the Breakers (championship brass) | |
+| Final lap, or the last quarter of a start-to-finish route | same recording, playback rate eased to 1.05 | rising horn figure when a last lap starts |
 | Finish in first place / other places | First Across / Back at the Dock, once | cheer |
 
-While driving: two engine loops cross-fade with speed, throttle and Boost, and rev freely in the air; water rush and wind follow speed; Boost has a launch hit and a jet loop; landings splash by how hard they are; hard turns throw spray; the two nearest rivals are heard to the left or right, with a whoosh when they pass close; gaining or losing a place has its own short cue. Gate cues climb a little and follow the key of the running song.
+While driving: two engine loops cross-fade with speed, throttle and Boost, and rev freely in the air; water rush and wind follow speed; Boost has a launch hit and a jet loop; landings splash by how hard they are; hard turns throw spray; the two nearest rivals are heard to the left or right, with a whoosh when they pass close; gaining or losing a place has its own short cue. Gate chimes rise in steps. The music and continuous sounds dip briefly to leave space for race cues.
 
-Settings: 音效 in the menu and the pause screen, four sliders as before (`swimRing.audio.v0117`). Music at 0 stops the sequencer completely.
+## Playback and mix
 
-## Loading
+The two controls are 音效 (effects, 85%) and 背景音樂 (background music, 50%). Effects groups the engine, jet, race cues, splashes, sea, wind, rain and thunder. Internal trims preserve their balance. Music controls all thirteen recordings, including menu and results. Use device volume to adjust both together.
 
-Nothing about sound is requested before the menu is up. About 1.5 s after the page has loaded, or at the first tap, the browser fetches three small scripts and two files: `sfx.mp3` (202 KB) and `music.mp3` (234 KB). With data saver on it waits for the first tap. If a file is missing or cannot be decoded, and when the page runs from `file://`, the synthesised sounds from V0.11.7 to T13 play instead.
+The menu and pause screen share `swimRing.audio.v0117`. On load the old master scales both visible levels with a fixed internal master of 80%. An old sea mute persists until the next effects adjustment. An effects mute now silences all non-musical sounds.
 
-The songs are note data (`score-core.js`), not recordings, so nine tracks and the menu share 234 KB. Decoded, the two banks take about 12 MB of memory.
+The effects bank loads after the menu appears or on the first tap. Data saver defers loading until interaction. A leading marker locates all the effects after MP3 decoding. Rain and wind use continuous loops. A separate thunder sample follows the lightning delay and distance. The effects volume also controls sounds that are already queued.
 
-Browsers only allow sound after a tap, and iOS can stop it during a call; every tap therefore checks that sound is running. Leaving the page suspends all sound, and it continues at the same bar on return.
+The player loads one soundtrack at a time from `assets/audio/tour/` and preloads the selected race during the countdown. Each race recording has 120 ms of circular padding on either side of the loop. A track download failure leaves the effects active and allows another attempt after 15 seconds. Missing core audio assets or an unsupported decoder trigger the old offline fallback. A hidden page suspends the audio context. A tap resumes it if the browser requires another gesture.
+
+The nine race masters measure −17.1 to −17.0 LUFS integrated after MP3 encoding. This is the level of each file before in-game volume controls. A master compressor and output trim leave headroom when cues, weather and Boost coincide.
+
+## Production assets
+
+The tour stems for surf, harbor, sunset, lagoon, glacier, jungle, bluewater, volcano and crown were created for this project with OpenAI Sound. The same tool supplied the marine engine, water, weather, Boost and chime source recordings. These are generated sounds. The editing pass isolated the low and high engine ranges, separated splashes from the sea bed, trimmed cue tails and crossfaded loop boundaries. The mixed effects bank also retains legacy recordings listed below. The generated parts are separate from the third-party licences in the table.
+
+The four other recordings (menu, grid, win and done) use the project score and the instrument sources below. The source repository retains the instrument bank and note player for offline authoring. The production build omits them and uses the checked-in final masters. The content hashes in `src/audio/audio-bank.js` identify the exact recordings used for playback.
 
 ## Sources and licences
 
-Checked 2026-12-25 in the licence file of each repository. All are free for commercial use, changes and redistribution, and none requires attribution. `assets/audio/SOURCES-SHA256.txt` lists every source file with its hash.
+Checked 2026-12-25 in the licence file of each repository. All are free for commercial use, changes and redistribution, and none requires attribution. `assets/audio/SOURCES-SHA256.txt` lists each legacy source file with its hash.
 
 | Used for | Source, author | Commit | Licence |
 | --- | --- | --- | --- |
@@ -46,21 +54,17 @@ Checked 2026-12-25 in the licence file of each repository. All are free for comm
 | Steel pan, race cues | [jSteelDrum](https://github.com/sfzinstruments/jlearman.SteelDrum), Jeff Learman | `dc15a36ad69a` | Unlicense (public domain) |
 | Congas, shaker, claves, claps, tambourine | [World Percussion](https://github.com/freepats/world-percussion), FreePats | `e54eb2912a0d` | CC0 1.0 |
 | Splashes, spray, water | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx), rubberduck | mirror `538d3bddc49a` | CC0 1.0 |
-| Part of the engine | [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops), domasx2 | mirror `a9b33a0416af` | CC0 1.0 |
+| Legacy engine reference | [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops), domasx2 | mirror `a9b33a0416af` | CC0 1.0 |
 | Gulls | [Solo Seagull Sound Effects](https://opengameart.org/content/solo-seagull-sound-effects), Rango Mango | mirror `538d3bddc49a` | CC0 1.0 |
 | Cheer | [Cheers](https://opengameart.org/content/cheers-0), Nocturnal_Vanguard | mirror `f6a6985c6e6a` | CC0 1.0 |
 
 The four OpenGameArt packs were taken from the [zuujis-cc0](https://github.com/zuujis-cc0) copies, which name author, source page and licence for each pack; the original pages could not be opened from the build machine.
 
-Made for this game in `scripts/audio/build_bank.py`: all melodies and arrangements, bells, marimba, pads, most of the engine, the jet, the Boost hit, the passing whoosh and the noise under sea and spray.
+## Verification
 
-## Rebuilding and checking
+- Run `npm run test:audio` to check asset hashes, effect offsets, song mappings and mixing helpers.
+- Run `npm run build && npm run test:audio-browser` to exercise mobile landscape controls, effects and music mutes, app switching, racing, a finish, persisted preferences and missing audio.
+- Measure the shipped MP3 files with `ffmpeg -i file.mp3 -af ebur128=peak=true -f null -`.
+- Use `node scripts/audio/render-preview.js <out folder> menu grid win done` to audition the original arrangements. The legacy `build_bank.py` generates the pre-tour sample tables only. Run it in a disposable checkout to avoid overwriting the mixed effects and track manifest.
 
-- `python3 scripts/audio/build_bank.py <folder with the clones>` writes both MP3 files and `src/audio/audio-bank.js` (needs numpy, scipy, ffmpeg).
-- `node scripts/audio/render-preview.js <out folder> [song ...]` renders songs to WAV with the game's own player.
-- `npm run test:audio` checks the bank, every note of every song and the mixing helpers.
-- `npm run build && npm run test:audio-browser` plays a race in Chromium and WebKit and measures the output: silence with the volume at 0, level range, app switching, finish piece, and the fallback without audio files.
-
-Songs are trimmed to about -16 LUFS each. With default settings a race measures about -20 LUFS for music alone and about -23 for effects alone, with peaks below -2.9 dBFS.
-
-**Not verified:** nobody has listened to this mix yet, and it has not run on a real phone.
+Real-device listening on iPhone speakers and headphones remains a separate acceptance step.

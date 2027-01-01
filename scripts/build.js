@@ -26,8 +26,18 @@ function walk(dir) {
 }
 walk(path.join(dist, 'src'));
 
-// dist/src keeps the readable files for reference and on-demand loading; players download dist/bundle.
+// Keep on-demand scripts and the standalone subsystem entry points used by release QA.
 require('./bundle.js').bundle(root, dist).then(manifest => {
+  // Top-level physics scripts are already included in the start bundles.
+  for (const chunk of manifest.bundles) {
+    for (const source of chunk.sources) {
+      if (path.dirname(source) === 'src') fs.unlinkSync(path.join(dist, source));
+    }
+  }
+  // The instrument bank and sequencer are offline authoring inputs.
+  for (const source of ['assets/audio/music.mp3', 'src/audio/score-player.js']) {
+    fs.unlinkSync(path.join(dist, source));
+  }
   console.log(`Production build ready: dist/ (${jsFiles.length} JS runtime files in ${manifest.bundles.length} bundles)`);
 
   // Enforce Award Edition size budget against the actual production output.

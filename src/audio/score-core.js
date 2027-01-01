@@ -54,6 +54,7 @@
 
   // ------------------------------------------------------------------ grooves (one bar each, two when 32 long)
   const DRUMS = {
+    crown: { kick: 'X..x..x.X...x.x.', snare: '....X.......X...', ride: 'x.o.x.o.x.o.x.o.', tomlo: 'x.....o.........', open: '..........x...x.' },
     beach: { kick: 'x.....x.x.......', stick: '....x.......x...', shaker: 'x-o-x-o-x-o-x-o-', conga: '..o...x...o..xo.', tumba: '.......x........' },
     surf: { kick: 'X.......X.x.....', snare: '....X.x.....X...', ride: 'x.o.x.o.x.o.x.o.', tamb: '....o.......o...' },
     surfBig: { kick: 'X.......X.x.....', snare: '....X.x.....X...', open: '..x...x...x...x.', hat: 'x.......x.......', tamb: '-.o.-.o.-.o.-.o.' },
@@ -208,6 +209,24 @@
           mel: 'E5:8 A5:8 | C6:8 A5:8 | G5:4 E5:4 G5:8 | D5:12 r:4 | A5:4 C6:4 E6:8 | D6:8 C6:8 | D6:4 G5:4 B5:8 | r:16' }
       }
     },
+    // A four-note call in D, answered by guitar and steel pan. Leave the downbeat for GO.
+    crown: {
+      title: 'Beyond the Breakers', major: 2, level: 0.515, bpm: 160, loop: 0, form: ['A', 'B', 'C', 'D', 'B2', 'A2'],
+      sections: {
+        A: { chords: 'D A Bm7 G D F#m7 G A7', drums: 'crown', bass: 'drive', comp: ['chank', 'pop', 60, 3], lead: 'horn',
+          mel: 'r:4 A4:2 D5:3 F#5:3 E5:4 | C#5:6 B4:2 A4:4 r:4 | r:2 A4:2 D5:3 F#5:3 B5:6 | A5:2 G5:4 D5:6 r:4 | r:4 A4:2 D5:3 F#5:3 A5:4 | F#5:2 A5:4 E5:2 C#5:6 r:2 | B4:2 D5:2 G5:4 F#5:2 E5:2 D5:4 | E5:8 r:4 A4:2 C#5:2' },
+        B: { chords: 'Bm7 G D A Bm7 G Em7 A7', drums: 'iceBig', bass: 'drive', arp: ['wood', 'tide', 65], lead: 'lead',
+          mel: 'B5:3 D6:3 F#6:4 E6:2 D6:4 | B5:4 G5:4 r:2 A5:2 B5:4 | A5:3 D6:3 F#6:4 A6:2 F#6:4 | E6:8 C#6:4 r:4 | B5:2 D6:2 F#6:4 E6:2 F#6:2 D6:4 | G6:6 F#6:2 D6:6 r:2 | E6:4 B5:4 G5:4 A5:2 B5:2 | C#6:6 B5:2 A5:4 r:4' },
+        C: { chords: 'G A F#m7 Bm7 G A D D7', drums: 'soca', bass: 'soca', comp: ['chank', 'offbeat', 60, 3], lead: 'pan',
+          mel: 'B5:3 D6:3 G6:4 F#6:2 D6:4 | E6:6 C#6:2 A5:4 r:4 | A5:3 C#6:3 E6:4 C#6:2 A5:4 | F#5:4 B5:4 D6:6 r:2 | B5:3 D6:3 G6:4 A6:2 G6:4 | E6:2 C#6:2 A5:4 C#6:4 E6:4 | F#6:6 E6:2 D6:8 | C6:4 A5:4 r:8' },
+        D: { chords: 'Gmaj7 D Em7 Bm7 Gmaj7 D Esus A7', drums: 'pulse', bass: 'hold', pad: 57, arp: ['bell', 'tide', 72], lead: 'horn',
+          mel: 'B4:8 r:8 | A4:6 D5:2 F#5:8 | E5:12 r:4 | D5:8 B4:4 r:4 | B4:4 D5:4 G5:8 | F#5:8 D5:8 | E5:4 B4:4 E5:4 A5:4 | G5:4 E5:4 r:8' },
+        B2: { chords: 'Bm7 G D A Bm7 G Em7 A7', drums: 'crown', bass: 'drive', hits: 'horn', lead: 'lead',
+          mel: 'B5:3 D6:3 F#6:4 E6:2 D6:4 | B5:4 G5:4 A5:2 B5:2 D6:4 | A5:3 D6:3 F#6:4 A6:2 F#6:4 | E6:6 C#6:2 A5:4 r:4 | F#6:4 D6:4 B5:4 A5:4 | B5:2 D6:2 G6:6 F#6:2 D6:4 | E6:6 D6:2 B5:4 G5:4 | A5:4 C#6:4 E6:6 r:2' },
+        A2: { chords: 'D A Bm7 G D A G A7', drums: 'surfBig', bass: 'drive', lead: 'horn', double: 'pan',
+          mel: 'D5:4 A4:2 D5:3 F#5:3 E5:4 | C#5:6 B4:2 A4:4 r:4 | r:2 A4:2 D5:3 F#5:3 B5:6 | A5:2 G5:4 D5:6 r:4 | A4:2 D5:2 F#5:4 A5:8 | E5:4 C#5:4 A4:4 C#5:4 | D5:4 B4:4 G4:4 B4:4 | A4:8 r:8' }
+      }
+    },
     grid: {
       title: 'On the Grid', major: 0, level: 0.72, bpm: 120, loop: 0, form: ['A'],
       sections: { A: { chords: 'Am Am F G', drums: 'pulse', bass: 'rock', pad: 57, plain: true } }
@@ -223,9 +242,6 @@
         mel: 'A5:3 C6:3 F6:2 E6:4 C6:4 | B5:3 D6:3 G5:2 A5:4 B5:4 | C6:14 r:2 | r:16' } }
     }
   };
-  // The final uses the volcano band, faster, higher and starting on the chorus.
-  SONGS.crown = Object.assign({}, SONGS.volcano, { title: 'Pacific Crown', level: 0.47, major: 10, bpm: 168, transpose: 3, form: ['B2', 'A2', 'B', 'C', 'A', 'B2'] });
-
   const EVENT_SONG = {
     'open-sea-circuit': 'surf', 'harbor-city-sprint': 'harbor', 'sunset-coast-cruise': 'sunset', 'waikiki-offshore': 'lagoon',
     'glacier-drift': 'glacier', 'jungle-canyon-run': 'jungle', 'qixingtan-bluewater': 'bluewater', 'volcano-isle-loop': 'volcano',
@@ -299,7 +315,7 @@
     }
     if (section.pad) voicing(chord, section.pad, 3).forEach(midi => add(0, 'pad', 0.8, midi, STEPS));
     if (section.riff) {
-      // Low strings only, also after the final's transposition.
+      // Low strings only, including transposed parts.
       const base = 40 + ((chord.pc + piece.transpose - 4) % 12 + 12) % 12;
       const riffRoot = (base > 48 ? base - 12 : base) - piece.transpose;
       const text = RIFF[section.riff];

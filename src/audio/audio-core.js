@@ -4,10 +4,10 @@
 
   const VERSION = 'V0.11.16-T13';
   const DEFAULT_PREFS = Object.freeze({
-    master: 0.78,
+    master: 0.80,
     music: 0.50,
-    ambience: 0.68,
-    effects: 0.82
+    ambience: 0.65,
+    effects: 0.85
   });
 
   function clamp01(value) { return Math.max(0, Math.min(1, Number(value) || 0)); }
@@ -20,6 +20,24 @@
       ambience: clamp01(src.ambience == null ? DEFAULT_PREFS.ambience : src.ambience),
       effects: clamp01(src.effects == null ? DEFAULT_PREFS.effects : src.effects)
     };
+  }
+
+  // Fold the previous master into the two visible controls once. A saved
+  // zero must always be reversible from the new panel.
+  function playerPreferences(input) {
+    const old = sanitizePreferences(input);
+    const gain = old.master / DEFAULT_PREFS.master;
+    const effects = clamp01(old.effects * gain);
+    return {
+      master: DEFAULT_PREFS.master,
+      music: clamp01(old.music * gain),
+      effects,
+      ambience: old.ambience === 0 ? 0 : ambienceForEffects(effects)
+    };
+  }
+
+  function ambienceForEffects(effects) {
+    return clamp01(effects) * (DEFAULT_PREFS.ambience / DEFAULT_PREFS.effects);
   }
 
   function atmosphereProfile(worldMode, eventId) {
@@ -107,6 +125,31 @@
     return CUES[type] || CUES.checkpoint;
   }
 
+  // Slow, non-synchronous swells move both the level and the colour of the surf.
+  function surfProfile(sea, time) {
+    const size = sea === 'storm' ? 1 : sea === 'rough' ? 0.75 : sea === 'gentle' ? 0 : sea === 'calm' ? 0.18 : 0.45;
+    const t = Number.isFinite(time) ? time : 0;
+    const crest = 0.5 + 0.34 * Math.sin(t * 1.04) + 0.16 * Math.sin(t * 1.71 + 1);
+    return {
+      level: (0.68 + 0.62 * size) * (0.77 + 0.46 * crest),
+      cutoff: 1550 + 1600 * size + 1450 * crest,
+      rate: 0.88 + size * 0.16 + crest * 0.06
+    };
+  }
+
+  // Music and the continuous sounds move out of the way of short race cues.
+  const DUCK = {
+    countdown: [0.72, 0.82, 0.15], go: [0.65, 0.70, 0.32],
+    checkpoint: [0.76, 0.78, 0.18], missed: [0.60, 0.64, 0.32],
+    lap: [0.66, 0.72, 0.35], 'final-lap': [0.62, 0.68, 0.46],
+    finish: [0.76, 0.48, 0.38]
+  };
+
+  function cueDuck(type) {
+    const profile = Object.prototype.hasOwnProperty.call(DUCK, type) && DUCK[type];
+    return profile ? { music: profile[0], background: profile[1], hold: profile[2] } : null;
+  }
+
   function computeMix(input) {
     const i = input || {};
     const prefs = sanitizePreferences(i.preferences);
@@ -114,15 +157,30 @@
     const phase = phaseProfile(i.phase);
     const speedRatio = clamp01(i.speedRatio);
     const boost = Boolean(i.boostActive);
-    const musicDuck = boost ? 0.82 : 1;
+    const musicDuck = boost && prefs.effects ? 0.82 : 1;
+    const surf = surfProfile(i.sea, i.time);
+    // Keep the mastered proportions throughout the slider range, including mute.
+    const motorLevel = prefs.effects * (0.75 / 0.85);
+    const weatherLevel = prefs.ambience * (0.55 / 0.65);
+    const weatherWind = clamp01(i.weatherWind);
+    // Pre-fader levels drive nodes. Report the scaled levels for observers as before.
+    const windLevel = phase.ambience * atmosphere.wind * (0.55 + speedRatio * 0.49) * (1 - weatherWind * weatherLevel * 0.48);
+    const oceanLevel = phase.ambience * atmosphere.ocean * surf.level;
+    const engineLevel = phase.driving * (0.43 + speedRatio * 0.57);
+    const waterLevel = phase.driving * (0.06 + speedRatio * 0.94);
     return {
       master: prefs.master,
-      wind: prefs.ambience * phase.ambience * atmosphere.wind * (0.55 + speedRatio * 0.55 + (boost ? 0.18 : 0)),
-      ocean: prefs.ambience * phase.ambience * atmosphere.ocean,
+      windLevel, oceanLevel, engineLevel, waterLevel, effectLevel: phase.effects,
+      wind: prefs.ambience * windLevel,
+      ocean: prefs.ambience * oceanLevel,
+      surf,
+      weather: weatherLevel * phase.ambience,
+      motorLevel,
+      motor: motorLevel * phase.effects,
       music: prefs.music * phase.music * musicDuck,
       effects: prefs.effects * phase.effects,
-      engine: prefs.effects * phase.driving * (0.34 + speedRatio * 0.66),
-      waterRush: prefs.effects * phase.driving * (0.06 + speedRatio * 0.94),
+      engine: motorLevel * engineLevel,
+      waterRush: prefs.effects * waterLevel,
       sfx: prefs.effects * phase.effects,
       warmth: atmosphere.warmth,
       tension: Math.max(atmosphere.tension, phase.intensity * 0.48),
@@ -137,6 +195,8 @@
     CUES,
     clamp01,
     sanitizePreferences,
+    playerPreferences,
+    ambienceForEffects,
     atmosphereProfile,
     phaseProfile,
     engineProfile,
@@ -144,6 +204,8 @@
     rivalVoice,
     cueShift,
     cueProfile,
+    surfProfile,
+    cueDuck,
     computeMix
   };
 

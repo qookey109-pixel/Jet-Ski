@@ -163,6 +163,11 @@
     .jr-settings-slider{display:block;margin:12px 0;font-size:14px;font-weight:800}
     .jr-settings-slider>span{display:flex;justify-content:space-between;margin-bottom:4px}
     .jr-settings-slider input{width:100%;height:28px;margin:0;accent-color:#35c6ff}
+    @media(min-width:621px){
+      [data-audio-controls]{display:grid;gap:14px}
+      [data-audio-controls] .jr-settings-slider{margin:0;min-width:0}
+      [data-audio-controls] input{display:block;min-width:0;height:36px}
+    }
     .jr-settings-foot{display:flex;align-items:center;gap:12px;margin-top:16px}
     .jr-settings-version{margin-left:auto;font-size:12px;opacity:.6}
     .jr-settings-card :is(button,input):focus-visible{outline:3px solid #8ff3ff;outline-offset:2px}
