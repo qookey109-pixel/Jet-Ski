@@ -24,9 +24,9 @@ While driving: two engine loops cross-fade with speed, throttle and Boost, and r
 
 ## Playback and mix
 
-The six volume controls are master (80%), music (50%), sea and wind (65%), race cues and water (85%), engine and turbine (75%) and weather (55%). The menu and pause screen share the same preferences in `swimRing.audio.v0117`. Existing four-control saves inherit the original effects and ambience levels for engine and weather, including mutes.
+The four volume controls are master (80%), music (50%), environment (65%) and engine and effects (85%). Environment groups sea, wind, rain and thunder. Effects groups the engine, jet, race cues and splashes. Internal trims keep weather and engine in proportion at all volume settings. The menu and pause screen share the four original preference keys in `swimRing.audio.v0117`. Existing volume levels and mutes are preserved.
 
-The effects bank loads after the menu appears or on the first tap. Data saver defers loading until interaction. A leading marker locates all the effects after MP3 decoding. Rain and wind use continuous loops. A separate thunder sample follows the lightning delay and distance. The weather volume also controls sounds that are already queued.
+The effects bank loads after the menu appears or on the first tap. Data saver defers loading until interaction. A leading marker locates all the effects after MP3 decoding. Rain and wind use continuous loops. A separate thunder sample follows the lightning delay and distance. The environment volume also controls sounds that are already queued.
 
 The player loads one soundtrack at a time from `assets/audio/tour/` and preloads the selected race during the countdown. Each race recording has 120 ms of circular padding on either side of the loop. A track download failure leaves the effects active and allows another attempt after 15 seconds. Missing core audio assets or an unsupported decoder trigger the old offline fallback. A hidden page suspends the audio context. A tap resumes it if the browser requires another gesture.
 

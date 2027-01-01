@@ -215,7 +215,7 @@
       const weatherBus = gainNode(context, 0, background);
       const musicBus = gainNode(context, 0, musicDuck);
       const effectsBus = gainNode(context, preferences.effects, background);
-      const motorBus = gainNode(context, preferences.engine, background);
+      const motorBus = gainNode(context, 0, background);
       const sfxBus = gainNode(context, preferences.effects, master);
       const musicFilter = filterNode(context, 'lowpass', 18000, 0.35, musicBus);
 
@@ -375,7 +375,7 @@
     glide(a.master.gain, mix.master, mix.master ? 0.08 : 0.012);
     glide(a.sfxBus.gain, preferences.effects, 0.018);
     glide(a.effectsBus.gain, preferences.effects, 0.018);
-    glide(a.motorBus.gain, preferences.engine, 0.018);
+    glide(a.motorBus.gain, mix.motorLevel, 0.018);
     glide(a.ambienceBus.gain, preferences.ambience, 0.018);
     glide(a.weatherBus.gain, mix.weather, mix.weather ? 0.16 : 0.018);
     glide(a.windGain.gain, mix.windLevel * (recorded ? 0.34 : 0.13) * (0.75 + info.speedRatio * 0.68), mix.wind ? 0.16 : 0.018);
@@ -429,7 +429,7 @@
     }
 
     state.lastEngineHz = hz;
-    state.lastEngineGain = engineGain * preferences.engine;
+    state.lastEngineGain = engineGain * mix.motorLevel;
     state.lastWaterGain = waterGain * preferences.effects;
   }
 
@@ -816,10 +816,8 @@
 
   addSlider('master', '總音量');
   addSlider('music', '音樂');
-  addSlider('ambience', '海浪和風聲');
-  addSlider('effects', '比賽提示和水花');
-  addSlider('engine', '引擎和噴射');
-  addSlider('weather', '雨雪和雷聲');
+  addSlider('ambience', '環境音');
+  addSlider('effects', '引擎和音效');
 
   function openPanel() {
     ensureAudio();

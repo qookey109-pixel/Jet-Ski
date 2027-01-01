@@ -7,21 +7,14 @@
     master: 0.80,
     music: 0.50,
     ambience: 0.65,
-    effects: 0.85,
-    engine: 0.75,
-    weather: 0.55
+    effects: 0.85
   });
 
   function clamp01(value) { return Math.max(0, Math.min(1, Number(value) || 0)); }
 
   function sanitizePreferences(input) {
     const src = input && typeof input === 'object' ? input : {};
-    // Old saves grouped motors with effects and weather with sea. Respect old mutes.
-    const engine = src.engine == null ? src.effects : src.engine;
-    const weather = src.weather == null ? src.ambience : src.weather;
     return {
-      engine: clamp01(engine == null ? DEFAULT_PREFS.engine : engine),
-      weather: clamp01(weather == null ? DEFAULT_PREFS.weather : weather),
       master: clamp01(src.master == null ? DEFAULT_PREFS.master : src.master),
       music: clamp01(src.music == null ? DEFAULT_PREFS.music : src.music),
       ambience: clamp01(src.ambience == null ? DEFAULT_PREFS.ambience : src.ambience),
@@ -148,9 +141,12 @@
     const boost = Boolean(i.boostActive);
     const musicDuck = boost ? 0.82 : 1;
     const surf = surfProfile(i.sea, i.time);
+    // Keep the mastered proportions throughout the slider range, including mute.
+    const motorLevel = prefs.effects * (0.75 / 0.85);
+    const weatherLevel = prefs.ambience * (0.55 / 0.65);
     const weatherWind = clamp01(i.weatherWind);
     // Pre-fader levels drive nodes. Report the scaled levels for observers as before.
-    const windLevel = phase.ambience * atmosphere.wind * (0.55 + speedRatio * 0.49) * (1 - weatherWind * prefs.weather * 0.48);
+    const windLevel = phase.ambience * atmosphere.wind * (0.55 + speedRatio * 0.49) * (1 - weatherWind * weatherLevel * 0.48);
     const oceanLevel = phase.ambience * atmosphere.ocean * surf.level;
     const engineLevel = phase.driving * (0.43 + speedRatio * 0.57);
     const waterLevel = phase.driving * (0.06 + speedRatio * 0.94);
@@ -160,11 +156,12 @@
       wind: prefs.ambience * windLevel,
       ocean: prefs.ambience * oceanLevel,
       surf,
-      weather: prefs.weather * phase.ambience,
-      motor: prefs.engine * phase.effects,
+      weather: weatherLevel * phase.ambience,
+      motorLevel,
+      motor: motorLevel * phase.effects,
       music: prefs.music * phase.music * musicDuck,
       effects: prefs.effects * phase.effects,
-      engine: prefs.engine * engineLevel,
+      engine: motorLevel * engineLevel,
       waterRush: prefs.effects * waterLevel,
       sfx: prefs.effects * phase.effects,
       warmth: atmosphere.warmth,

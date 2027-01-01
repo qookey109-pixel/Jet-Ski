@@ -97,7 +97,7 @@
   }
 
   function thunder(detail) {
-    if (!weather().lightning || !ensure() || !root.JETSKI_AUDIO.preferences.weather) return;
+    if (!weather().lightning || !ensure() || !root.JETSKI_AUDIO.preferences.ambience) return;
     const { context, out, buffer } = sound;
     const near = 1 - Math.min(1, Math.max(0, (detail.distanceM - 380) / 480));
     const start = context.currentTime + Math.max(0, detail.thunderDelayS);

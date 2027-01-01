@@ -98,27 +98,35 @@ async function fullRace(browser, url, receipt) {
     return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === slider && box.width >= 90 && box.height >= 28 && box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
   }));
   await page.screenshot({ path: path.join(OUT, receipt.engine + '-sound.png') });
-  assert.equal(visible.length, 6);
+  assert.equal(visible.length, 4);
   assert(visible.every(Boolean), 'audio controls must fit the landscape viewport');
   await page.locator('[data-quality-close]').click();
 
   await page.evaluate(() => window.__slide(1, 0));
   await song(page, '');
-  // Only weather is audible. A queued thunder roll must also respect a later mute.
+  // Meter the weather bus separately while the environment slider controls both sea and weather.
   await page.evaluate(() => {
-    window.__slide(2, 0);
+    window.__slide(2, 1);
     window.__slide(3, 0);
-    window.__slide(4, 0);
-    window.__slide(5, 1);
+    const graph = window.JETSKI_AUDIO.ensureAudio();
+    const meter = graph.context.createAnalyser();
+    meter.fftSize = 8192;
+    graph.weatherBus.connect(meter);
+    window.__weatherLevel = () => {
+      const x = new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(x);
+      return 10 * Math.log10(x.reduce((sum, v) => sum + v * v, 0) / x.length + 1e-12);
+    };
     window.JETSKI_CONDITIONS.set({ weather: 'thunder' });
   });
   await page.waitForFunction(() => window.JETSKI_WEATHER_AUDIO.state.rain > 0);
   await page.waitForTimeout(1600);
   assert(await page.evaluate(() => window.JETSKI_WEATHER_AUDIO.state.recorded));
-  assert((await step('weather only')).rms > -60);
+  assert(await page.evaluate(() => window.__weatherLevel() > -60));
+  assert((await step('environment only')).rms > -60);
   await page.evaluate(() => {
     window.dispatchEvent(new CustomEvent('jetski:lightning', { detail: { distanceM: 400, thunderDelayS: 0.5 } }));
-    window.__slide(5, 0);
+    window.__slide(2, 0);
   });
   await page.waitForTimeout(1600);
   assert((await step('muted storm')).rms < -65);
@@ -126,8 +134,6 @@ async function fullRace(browser, url, receipt) {
     window.JETSKI_CONDITIONS.set({ weather: 'clear' });
     window.__slide(2, 0.65);
     window.__slide(3, 0.85);
-    window.__slide(4, 0.75);
-    window.__slide(5, 0.55);
     window.__slide(0, 0);
   });
   await page.waitForTimeout(1800);
@@ -147,6 +153,14 @@ async function fullRace(browser, url, receipt) {
   // A slow machine can skip a countdown number between two frames, never the start itself.
   assert.deepStrictEqual([...new Set(receipt.tracks)], ['menu', 'grid', 'surf']);
   assert.equal(now.musicError, '');
+  await page.evaluate(() => window.__slide(3, 0));
+  await page.waitForTimeout(500);
+  assert(await page.evaluate(() => {
+    const g = window.JETSKI_AUDIO.ensureAudio();
+    return [g.motorBus, g.effectsBus, g.sfxBus].every(bus => bus.gain.value < 0.0001) &&
+      g.ambienceBus.gain.value > 0.5 && g.musicBus.gain.value > 0.1;
+  }), 'effects mute must silence the engine, water and race cues together');
+  await page.evaluate(() => window.__slide(3, 0.85));
   assert.equal(now.cues.go, 1, `start cue missing: ${JSON.stringify(now.cues)}`);
 
   // Another app comes to the front: silence, and the same song afterwards.
@@ -193,11 +207,11 @@ async function fullRace(browser, url, receipt) {
   assert.equal(now.lastCue, 'finish');
   await song(page, 'menu');
   await step('after the finish');
-  await page.evaluate(() => { window.__slide(4, 0.37); window.__slide(5, 0); });
+  await page.evaluate(() => { window.__slide(3, 0.37); window.__slide(2, 0); });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.JETSKI_AUDIO);
   const saved = await page.evaluate(() => window.JETSKI_AUDIO.preferences);
-  assert.deepStrictEqual(saved, { master: 0.8, music: 0.5, ambience: 0.65, effects: 0.85, engine: 0.37, weather: 0 });
+  assert.deepStrictEqual(saved, { master: 0.8, music: 0.5, ambience: 0, effects: 0.37 });
 }
 
 async function main() {

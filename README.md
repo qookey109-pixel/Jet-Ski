@@ -377,7 +377,7 @@ Playwright WebKit is a Safari-engine compatibility signal only; it is not a subs
 
 ## Asset / License Policy
 
-Most environment dressing, VFX, riders and supporting craft detail remain procedural Three.js geometry/code. The Open Sea venue and PWC outer shells also use a reviewed Kenney Watercraft Kit CC0 subset that is offline-baked into repository geometry; no runtime GLTF loader is required. Web Audio mixes recorded tracks and effects with six independent volume controls. See [audio assets](docs/AUDIO_ASSETS.md).
+Most environment dressing, VFX, riders and supporting craft detail remain procedural Three.js geometry/code. The Open Sea venue and PWC outer shells also use a reviewed Kenney Watercraft Kit CC0 subset that is offline-baked into repository geometry; no runtime GLTF loader is required. Web Audio mixes recorded tracks and effects with four volume controls. See [audio assets](docs/AUDIO_ASSETS.md).
 
 See:
 
