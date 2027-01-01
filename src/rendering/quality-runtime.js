@@ -164,7 +164,7 @@
     .jr-settings-slider>span{display:flex;justify-content:space-between;margin-bottom:4px}
     .jr-settings-slider input{width:100%;height:28px;margin:0;accent-color:#35c6ff}
     @media(min-width:621px){
-      [data-audio-controls]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+      [data-audio-controls]{display:grid;gap:14px}
       [data-audio-controls] .jr-settings-slider{margin:0;min-width:0}
       [data-audio-controls] input{display:block;min-width:0;height:36px}
     }

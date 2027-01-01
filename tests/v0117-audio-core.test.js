@@ -10,6 +10,19 @@ assert.equal(Audio.sanitizePreferences({}).effects, Audio.DEFAULT_PREFS.effects)
 
 assert.deepStrictEqual(Audio.sanitizePreferences({}), Audio.DEFAULT_PREFS);
 const solo = prefs => Audio.computeMix({ phase: 'racing', speedRatio: 1, preferences: prefs });
+const panel = Audio.playerPreferences;
+assert.equal(panel({ master: 0, music: 1, effects: 1 }).music, 0);
+assert.equal(panel({ master: 0, music: 1, effects: 1 }).effects, 0);
+assert.equal(panel({ master: 0.4, music: 0.9, effects: 0.6 }).effects, 0.3);
+assert.equal(panel({ ambience: 0, effects: 1 }).ambience, 0);
+assert.deepStrictEqual(panel(panel({ effects: 0.39 })), panel({ effects: 0.39 }));
+assert.deepStrictEqual(panel(null), Audio.DEFAULT_PREFS);
+const musicOnly = solo(panel({ effects: 0, music: 1, ambience: 1 }));
+for (const key of ['sfx','waterRush','motor','engine','wind','ocean','weather']) assert.equal(musicOnly[key], 0, key);
+assert(musicOnly.music > 0);
+const effectsOnly = solo(panel({ effects: 1, music: 0 }));
+assert.equal(effectsOnly.music, 0);
+assert(effectsOnly.engine && effectsOnly.weather && effectsOnly.ocean && effectsOnly.sfx);
 const silentMotor = solo({ effects: 0, ambience: 1, engine: 1 });
 assert(!silentMotor.motor && !silentMotor.engine && !silentMotor.sfx && !silentMotor.waterRush);
 assert(silentMotor.ocean && silentMotor.wind && silentMotor.weather);

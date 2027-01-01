@@ -11,8 +11,8 @@
 
   const VERSION = 'V0.11.16-T13';
   const STORAGE = 'swimRing.audio.v0117';
-  let preferences = Core.sanitizePreferences(null);
-  try { preferences = Core.sanitizePreferences(JSON.parse(localStorage.getItem(STORAGE) || 'null')); } catch (_) {}
+  let preferences = Core.playerPreferences(null);
+  try { preferences = Core.playerPreferences(JSON.parse(localStorage.getItem(STORAGE) || 'null')); } catch (_) {}
 
   // Loaded after the menu, so the first screen never waits for sound.
   const SCRIPTS = ['audio-bank', 'score-core'];
@@ -806,6 +806,7 @@
     const value = row.querySelector('[data-audio-value]');
     input.addEventListener('input', () => {
       preferences[key] = Core.clamp01(input.value);
+      if (key === 'effects') preferences.ambience = Core.ambienceForEffects(preferences.effects);
       value.textContent = Math.round(preferences[key] * 100) + '%';
       persist();
       ensureAudio();
@@ -814,10 +815,8 @@
     controls.appendChild(row);
   }
 
-  addSlider('master', '總音量');
-  addSlider('music', '音樂');
-  addSlider('ambience', '環境音');
-  addSlider('effects', '引擎和音效');
+  addSlider('effects', '音效');
+  addSlider('music', '背景音樂');
 
   function openPanel() {
     ensureAudio();

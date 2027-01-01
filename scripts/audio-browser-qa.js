@@ -98,16 +98,16 @@ async function fullRace(browser, url, receipt) {
     return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === slider && box.width >= 90 && box.height >= 28 && box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
   }));
   await page.screenshot({ path: path.join(OUT, receipt.engine + '-sound.png') });
-  assert.equal(visible.length, 4);
+  assert.equal(visible.length, 2);
+  assert.deepStrictEqual(await page.locator('[data-audio-controls] label > span > span:first-child').allTextContents(), ['音效', '背景音樂']);
   assert(visible.every(Boolean), 'audio controls must fit the landscape viewport');
   await page.locator('[data-quality-close]').click();
 
   await page.evaluate(() => window.__slide(1, 0));
   await song(page, '');
-  // Meter the weather bus separately while the environment slider controls both sea and weather.
+  // Meter the weather bus separately while the effects slider controls all non-musical audio.
   await page.evaluate(() => {
-    window.__slide(2, 1);
-    window.__slide(3, 0);
+    window.__slide(0, 1);
     const graph = window.JETSKI_AUDIO.ensureAudio();
     const meter = graph.context.createAnalyser();
     meter.fftSize = 8192;
@@ -123,24 +123,21 @@ async function fullRace(browser, url, receipt) {
   await page.waitForTimeout(1600);
   assert(await page.evaluate(() => window.JETSKI_WEATHER_AUDIO.state.recorded));
   assert(await page.evaluate(() => window.__weatherLevel() > -60));
-  assert((await step('environment only')).rms > -60);
+  assert((await step('effects only')).rms > -60);
   await page.evaluate(() => {
     window.dispatchEvent(new CustomEvent('jetski:lightning', { detail: { distanceM: 400, thunderDelayS: 0.5 } }));
-    window.__slide(2, 0);
+    window.__slide(0, 0);
   });
   await page.waitForTimeout(1600);
   assert((await step('muted storm')).rms < -65);
   await page.evaluate(() => {
     window.JETSKI_CONDITIONS.set({ weather: 'clear' });
-    window.__slide(2, 0.65);
-    window.__slide(3, 0.85);
-    window.__slide(0, 0);
+    window.__slide(1, 0.5);
   });
-  await page.waitForTimeout(1800);
-  now = await step('everything off');
-  assert(now.rms < -65, `still audible with the main volume at zero (${now.rms})`);
-  await page.evaluate(() => { window.__slide(0, 0.8); window.__slide(1, 0.5); });
   await song(page, 'menu');
+  await page.waitForTimeout(1600);
+  assert((await step('music only')).rms > -45);
+  await page.evaluate(() => window.__slide(0, 0.85));
 
   await page.evaluate(() => window.JETSKI_RACE_MANAGER.startRace('open-sea-circuit'));
   await song(page, 'grid');
@@ -153,14 +150,15 @@ async function fullRace(browser, url, receipt) {
   // A slow machine can skip a countdown number between two frames, never the start itself.
   assert.deepStrictEqual([...new Set(receipt.tracks)], ['menu', 'grid', 'surf']);
   assert.equal(now.musicError, '');
-  await page.evaluate(() => window.__slide(3, 0));
-  await page.waitForTimeout(500);
-  assert(await page.evaluate(() => {
-    const g = window.JETSKI_AUDIO.ensureAudio();
-    return [g.motorBus, g.effectsBus, g.sfxBus].every(bus => bus.gain.value < 0.0001) &&
-      g.ambienceBus.gain.value > 0.5 && g.musicBus.gain.value > 0.1;
-  }), 'effects mute must silence the engine, water and race cues together');
-  await page.evaluate(() => window.__slide(3, 0.85));
+  // WebKit's AudioParam.value can differ from a scheduled gain. Meter the
+  // actual output while moving, including the engine and water channels.
+  await page.evaluate(() => { window.__slide(0, 0); window.__slide(1, 0); });
+  await song(page, '');
+  await page.waitForTimeout(1700);
+  const muted = await step('race muted');
+  assert(muted.rms < -65, `race audio leaked at zero (${muted.rms} dB)`);
+  await page.evaluate(() => { window.__slide(0, 0.85); window.__slide(1, 0.5); });
+  await song(page, 'surf');
   assert.equal(now.cues.go, 1, `start cue missing: ${JSON.stringify(now.cues)}`);
 
   // Another app comes to the front: silence, and the same song afterwards.
@@ -207,11 +205,14 @@ async function fullRace(browser, url, receipt) {
   assert.equal(now.lastCue, 'finish');
   await song(page, 'menu');
   await step('after the finish');
-  await page.evaluate(() => { window.__slide(3, 0.37); window.__slide(2, 0); });
+  await page.evaluate(() => { window.__slide(0, 0.37); window.__slide(1, 0); });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.JETSKI_AUDIO);
   const saved = await page.evaluate(() => window.JETSKI_AUDIO.preferences);
-  assert.deepStrictEqual(saved, { master: 0.8, music: 0.5, ambience: 0, effects: 0.37 });
+  assert.equal(saved.effects, 0.37);
+  assert.equal(saved.music, 0);
+  assert(Math.abs(saved.ambience - 0.37 * 0.65 / 0.85) < 1e-6);
+  assert.deepStrictEqual(await page.locator('[data-audio-controls] input').evaluateAll(inputs => inputs.map(x => +x.value)), [0.37, 0]);
 }
 
 async function main() {

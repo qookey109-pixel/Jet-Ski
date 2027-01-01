@@ -22,6 +22,24 @@
     };
   }
 
+  // Fold the previous master into the two visible controls once. A saved
+  // zero must always be reversible from the new panel.
+  function playerPreferences(input) {
+    const old = sanitizePreferences(input);
+    const gain = old.master / DEFAULT_PREFS.master;
+    const effects = clamp01(old.effects * gain);
+    return {
+      master: DEFAULT_PREFS.master,
+      music: clamp01(old.music * gain),
+      effects,
+      ambience: old.ambience === 0 ? 0 : ambienceForEffects(effects)
+    };
+  }
+
+  function ambienceForEffects(effects) {
+    return clamp01(effects) * (DEFAULT_PREFS.ambience / DEFAULT_PREFS.effects);
+  }
+
   function atmosphereProfile(worldMode, eventId) {
     if (eventId === 'pacific-crown-final') return { wind: 0.90, ocean: 0.95, warmth: 0.18, tension: 1.0 };
     // V0.11.16 T17 themed-track ambience.
@@ -139,7 +157,7 @@
     const phase = phaseProfile(i.phase);
     const speedRatio = clamp01(i.speedRatio);
     const boost = Boolean(i.boostActive);
-    const musicDuck = boost ? 0.82 : 1;
+    const musicDuck = boost && prefs.effects ? 0.82 : 1;
     const surf = surfProfile(i.sea, i.time);
     // Keep the mastered proportions throughout the slider range, including mute.
     const motorLevel = prefs.effects * (0.75 / 0.85);
@@ -177,6 +195,8 @@
     CUES,
     clamp01,
     sanitizePreferences,
+    playerPreferences,
+    ambienceForEffects,
     atmosphereProfile,
     phaseProfile,
     engineProfile,

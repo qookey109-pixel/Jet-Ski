@@ -24,9 +24,11 @@ While driving: two engine loops cross-fade with speed, throttle and Boost, and r
 
 ## Playback and mix
 
-The four volume controls are master (80%), music (50%), environment (65%) and engine and effects (85%). Environment groups sea, wind, rain and thunder. Effects groups the engine, jet, race cues and splashes. Internal trims keep weather and engine in proportion at all volume settings. The menu and pause screen share the four original preference keys in `swimRing.audio.v0117`. Existing volume levels and mutes are preserved.
+The two controls are 音效 (effects, 85%) and 背景音樂 (background music, 50%). Effects groups the engine, jet, race cues, splashes, sea, wind, rain and thunder. Internal trims preserve their balance. Music controls all thirteen recordings, including menu and results. Use device volume to adjust both together.
 
-The effects bank loads after the menu appears or on the first tap. Data saver defers loading until interaction. A leading marker locates all the effects after MP3 decoding. Rain and wind use continuous loops. A separate thunder sample follows the lightning delay and distance. The environment volume also controls sounds that are already queued.
+The menu and pause screen share `swimRing.audio.v0117`. On load the old master scales both visible levels with a fixed internal master of 80%. An old sea mute persists until the next effects adjustment. An effects mute now silences all non-musical sounds.
+
+The effects bank loads after the menu appears or on the first tap. Data saver defers loading until interaction. A leading marker locates all the effects after MP3 decoding. Rain and wind use continuous loops. A separate thunder sample follows the lightning delay and distance. The effects volume also controls sounds that are already queued.
 
 The player loads one soundtrack at a time from `assets/audio/tour/` and preloads the selected race during the countdown. Each race recording has 120 ms of circular padding on either side of the loop. A track download failure leaves the effects active and allows another attempt after 15 seconds. Missing core audio assets or an unsupported decoder trigger the old offline fallback. A hidden page suspends the audio context. A tap resumes it if the browser requires another gesture.
 
@@ -61,7 +63,7 @@ The four OpenGameArt packs were taken from the [zuujis-cc0](https://github.com/z
 ## Verification
 
 - Run `npm run test:audio` to check asset hashes, effect offsets, song mappings and mixing helpers.
-- Run `npm run build && npm run test:audio-browser` to exercise mobile landscape controls, weather and master mutes, app switching, racing, a finish, persisted preferences and missing audio.
+- Run `npm run build && npm run test:audio-browser` to exercise mobile landscape controls, effects and music mutes, app switching, racing, a finish, persisted preferences and missing audio.
 - Measure the shipped MP3 files with `ffmpeg -i file.mp3 -af ebur128=peak=true -f null -`.
 - Use `node scripts/audio/render-preview.js <out folder> menu grid win done` to audition the original arrangements. The legacy `build_bank.py` generates the pre-tour sample tables only. Run it in a disposable checkout to avoid overwriting the mixed effects and track manifest.
 
