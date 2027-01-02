@@ -1,11 +1,19 @@
 # AGENTS.md
 
 ## Project direction
-Swim Ring Racing（Repository: Jet-Ski）是獨立 3D Web 水上競速遊戲，手機橫向優先；方向為「盡可能真實，但仍能在瀏覽器 / 手機即時運行」。海面視覺目前以 VirtOcean / XORXOR `2050` 類型的大片、厚重、低角度 reflective sea 為主要美術目標。
+Jet Ski Racing（水上摩托競速）is a standalone mobile-landscape-first 3D Web racing game. Preserve the established Tropical Arcade / Pacific championship identity and lightweight reflective ocean.
 
-## Current baseline
-- Version: V0.9.2
-- 玩家載具為可駕駛的程序化 3D 游泳圈，不使用外部模型。
+## Current authority (2026-12-01)
+- Read latest main, PROJECT_STATUS.md, README.md, docs/AWARD_LIGHTWEIGHT_BUDGET.md, docs/AWARD_RELEASE_HANDOFF.md and release gate #108 before changing the game. These are authoritative over historical baseline notes below.
+- Current product V0.11.16; accepted physics V0.10.4; V0.12.0 is provisional until mandatory release acceptance.
+- A1–A6 integrated; do not reopen verified physics, race rules, save keys, AI movement authority or previously completed art/features without scoped evidence.
+- Preserve original procedural rendering, reviewed Kenney CC0 PWC hulls/venue, pinned local Three.js MIT, four-event championship and mobile landscape controls.
+- Package target 3 MB; hard limits 5 MB full raw dist and 1 MB summed gzip code. Low hardware 30 FPS/p95 <=40ms; typical 60 FPS/p95 <=22ms remain physical-device targets, not CI receipts.
+- No new paid dependencies; experimental Sway/disaster and optional Google 3D stay separate.
+- Require current exact-head regression/browser checks, deployed-content evidence and physical Safari/phone acceptance before promotion. Do not treat synthetic QA as actual performance.
+
+## Historical implementation context (V0.9.2; not the current product baseline)
+- Historical V0.9.2 craft was a procedural swim ring; current V0.11.16 has reviewed Kenney CC0 PWC visuals.
 - V0.4.1 classic-script Safari `file://` 啟動修正必須保留。
 - V0.5 水花 / 尾浪 / 落水 Splash FX 位於 `src/fx.js`。
 - V0.6 海面物理為方向性 JONSWAP-like spectrum，含 current / Stokes drift / orbital velocity。
