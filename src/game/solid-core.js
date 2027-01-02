@@ -116,7 +116,7 @@
     return col >= 0 && row >= 0 && col < shape.nx && row < shape.nz && shape.data[row * shape.nx + col] === 1;
   }
 
-  // hit(x, z, yaw) answers what the craft would touch there: { soft } or null.
+  // hit(x, z, yaw) answers what the craft would touch there, or null.
   function normalAt(hit, x, z, yaw) {
     for (const r of [0.6, 1.2, 2.4, 4.5]) {
       let sx = 0, sz = 0;
@@ -151,7 +151,7 @@
       // Turned into it, or it drifted onto the craft.
       const free = pushOut(hit, ax, az, yaw);
       const dx = free.x - ax, dz = free.z - az, l = Math.hypot(dx, dz) || 1;
-      contact = { x: dx / l, z: dz / l, soft: stuck.soft };
+      contact = { x: dx / l, z: dz / l };
       const into = Math.min(0, (bx - ax) * contact.x + (bz - az) * contact.z);
       bx += free.x - ax - into * contact.x; bz += free.z - az - into * contact.z;
       ax = free.x; az = free.z;
@@ -166,7 +166,7 @@
       const rx = bx - lx, rz = bz - lz, into = Math.min(0, rx * n.x + rz * n.z);
       const sx = lx + rx - into * n.x, sz = lz + rz - into * n.z;
       if (!hit(sx, sz, yaw)) { lx = sx; lz = sz; }
-      contact = { x: n.x, z: n.z, soft: met.soft };
+      contact = { x: n.x, z: n.z };
       break;
     }
     return { x: lx, z: lz, contact };
@@ -176,11 +176,10 @@
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   // What a knock does to the craft. fresh: it was not touching just before; steer: -1..1.
-  // A light thing (buoy, marker) only takes a little speed. Something solid takes speed in
-  // proportion to how squarely it was hit, and turns the nose along it so nobody stays stuck.
+  // A knock takes speed in proportion to how squarely the thing was hit, and turns the nose
+  // along it so nobody stays stuck.
   function respond(craft, contact, fresh, steer, dt) {
     let { speed, lateral, yaw } = craft;
-    if (contact.soft) return { speed: fresh ? speed * 0.85 : speed, lateral, yaw, impact: 0 };
     const hx = Math.sin(yaw), hz = Math.cos(yaw);
     const impact = clamp(-(hx * contact.x + hz * contact.z), 0, 1);
     if (fresh) speed *= 1 - 0.85 * impact * impact;
@@ -197,7 +196,55 @@
     return { speed, lateral, yaw, impact };
   }
 
-  const api = { VERSION, HULL, footprint, contains, normalAt, pushOut, resolve, respond };
+  // --- craft against craft ------------------------------------------------------
+  // A craft on the water is a rounded bar, as long and wide as the drawn hulls.
+  const CRAFT = Object.freeze({ half: 1.2, radius: 0.75 });
+
+  // The nearest point of segment p0-p1 to q.
+  function nearest(q, p0, p1) {
+    const dx = p1.x - p0.x, dz = p1.z - p0.z;
+    const t = clamp(((q.x - p0.x) * dx + (q.z - p0.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    return { x: p0.x + dx * t, z: p0.z + dz * t };
+  }
+  const ends = c => {
+    const dx = Math.sin(c.yaw) * CRAFT.half, dz = Math.cos(c.yaw) * CRAFT.half;
+    return [{ x: c.x - dx, z: c.z - dz }, { x: c.x + dx, z: c.z + dz }];
+  };
+  const side = (a, b, p) => (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x);
+
+  // a and b are { x, z, yaw }. Answers how far they are inside each other and the direction
+  // (from b to a) that parts them, or null when they do not touch.
+  function craftContact(a, b) {
+    const reach = 2 * (CRAFT.half + CRAFT.radius);
+    if (Math.abs(a.x - b.x) > reach || Math.abs(a.z - b.z) > reach) return null;
+    const [a0, a1] = ends(a), [b0, b1] = ends(b);
+    let best = Infinity, from = null, to = null;
+    for (const [p, q] of [[a0, nearest(a0, b0, b1)], [a1, nearest(a1, b0, b1)], [nearest(b0, a0, a1), b0], [nearest(b1, a0, a1), b1]]) {
+      const d = Math.hypot(p.x - q.x, p.z - q.z);
+      if (d < best) { best = d; from = q; to = p; }
+    }
+    const crossed = side(a0, a1, b0) * side(a0, a1, b1) < 0 && side(b0, b1, a0) * side(b0, b1, a1) < 0;
+    const depth = 2 * CRAFT.radius - (crossed ? 0 : best);
+    if (depth <= 0) return null;
+    let nx = to.x - from.x, nz = to.z - from.z;
+    // Right through each other: the middles say which side each one came from.
+    if (crossed || best < 0.05) { nx = a.x - b.x; nz = a.z - b.z; }
+    const l = Math.hypot(nx, nz);
+    return l > 1e-6 ? { x: nx / l, z: nz / l, depth } : { x: Math.cos(a.yaw), z: -Math.sin(a.yaw), depth };
+  }
+
+  // Two equal craft knocking together. va and vb are { x, z } velocities, changed in place;
+  // answers the closing speed of the knock (0 when they were already parting).
+  function exchange(va, vb, contact) {
+    const closing = -((va.x - vb.x) * contact.x + (va.z - vb.z) * contact.z);
+    if (closing <= 0) return 0;
+    const push = closing * 0.625; // a dull bounce
+    va.x += contact.x * push; va.z += contact.z * push;
+    vb.x -= contact.x * push; vb.z -= contact.z * push;
+    return closing;
+  }
+
+  const api = { VERSION, HULL, CRAFT, footprint, contains, normalAt, pushOut, resolve, respond, craftContact, exchange };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.JETSKI_SOLID_CORE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

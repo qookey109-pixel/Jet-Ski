@@ -334,7 +334,14 @@
     agent.distanceTravelledM += step;
     giveRoom(agent, field, safeDt);
 
-    // Rivals ride through the arches by the same rule as the player.
+    passGate(agent, c, from, nowMs);
+    return agent;
+  }
+
+  // Rivals ride through the arches by the same rule as the player. from is where the craft
+  // was before it moved, however it was moved.
+  function passGate(agent, c, from, nowMs) {
+    if (agent.finished) return;
     const crossing = Race.gateCrossing(c, agent.nextCheckpointIndex, from, agent);
     if (crossing && !crossing.through) agent.gatesMissed += 1;
     if (crossing && crossing.through) {
@@ -351,7 +358,6 @@
         if (agent.nextCheckpointIndex >= c.checkpoints.length) agent.nextCheckpointIndex = 0;
       }
     }
-    return agent;
   }
 
   function progressScore(racer, course) {
@@ -379,7 +385,7 @@
     });
   }
 
-  const api = { VERSION, STYLES, RACECRAFT, styleFor, paceFactor, coursePace, paceAssist, courseDistanceM, readTraffic, normalizeAngle, distance2D, targetYaw, createAgent, resetAgent, advanceAgent, progressScore, rankRacers };
+  const api = { VERSION, STYLES, RACECRAFT, styleFor, paceFactor, coursePace, paceAssist, courseDistanceM, readTraffic, normalizeAngle, distance2D, targetYaw, createAgent, resetAgent, advanceAgent, passGate, progressScore, rankRacers };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.JETSKI_RACE_AI_CORE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

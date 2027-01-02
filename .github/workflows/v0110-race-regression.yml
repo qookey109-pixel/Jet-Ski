@@ -113,6 +113,7 @@ jobs:
           node --check src/rendering/themed-track-runtime.js
           node --check src/game/solid-core.js
           node --check src/game/solid-runtime.js
+          node --check src/game/craft-contact-runtime.js
           node --check src/audio/audio-core.js
           node --check src/audio/audio-runtime.js
           node --check src/audio/audio-bank.js

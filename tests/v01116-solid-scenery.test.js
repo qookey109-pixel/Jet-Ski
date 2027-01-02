@@ -40,7 +40,7 @@ for (const name of Models.MODELS) {
 assert.strictEqual(shapeOf(volcano.position, volcano.index, 1, 200), null, 'nothing to hit above the summit');
 
 // --- stopping and sliding ---------------------------------------------------
-const box = shape => (x, z) => Solid.contains(shape, x, z) ? { soft: false } : null;
+const box = shape => (x, z) => Solid.contains(shape, x, z) ? {} : null;
 const rock = box(cone);
 // Straight at the volcano at top speed with a slow frame: 36 m/s * 1/20 s.
 let at = { x: 0, z: 90 };
@@ -50,7 +50,7 @@ for (let i = 0; i < 120; i++) {
   assert(Math.hypot(at.x, at.z) > 45, 'never inside the volcano, z=' + at.z.toFixed(1));
 }
 // A thin post is not skipped over, even by a long step (but not a teleport).
-const post = (x, z) => Math.hypot(x, z) < 0.6 ? { soft: false } : null;
+const post = (x, z) => Math.hypot(x, z) < 0.6 ? {} : null;
 const stopped = Solid.resolve(post, { x: 0, z: 3 }, { x: 0, z: -2.5 }, Math.PI);
 assert(stopped.contact && stopped.z > 0.5, 'stops before a thin post');
 const put = Solid.resolve(post, { x: 0, z: 90 }, { x: 0, z: -40 }, Math.PI);
@@ -59,19 +59,50 @@ assert(!put.contact && put.z === -40, 'a craft put somewhere else is not dragged
 const freed = Solid.resolve(rock, { x: 5, z: 5 }, { x: 5, z: 5 }, 0);
 assert(freed.contact && !rock(freed.x, freed.z), 'pushed out of the volcano');
 // A glancing run slides along instead of stopping.
-const wall = (x) => x > 10 ? { soft: false } : null;
+const wall = (x) => x > 10 ? {} : null;
 const slid = Solid.resolve(wall, { x: 9.9, z: 0 }, { x: 10.5, z: 1.5 }, 0.4);
 assert(slid.contact && slid.x <= 10 && slid.z > 1, 'slides along a wall');
 
-const north = { x: 0, z: -1, soft: false }; // obstacle to the south, we head into it
+const north = { x: 0, z: -1 }; // obstacle to the south, we head into it
 const head = Solid.respond({ speed: 30, lateral: 0, yaw: 0 }, north, true, 0, 1 / 60);
 assert(head.speed < 6, 'head-on knock takes nearly all speed');
 const glance = Solid.respond({ speed: 30, lateral: 0, yaw: 1.3 }, north, true, 0, 1 / 60);
 assert(glance.speed > 27, 'a scrape takes little');
 const held = Solid.respond({ speed: 8, lateral: 0, yaw: 0 }, north, false, 1, 1 / 60);
 assert(held.speed > 0.7 && held.yaw > 0, 'pushing against it, the rider can still steer away');
-const buoy = Solid.respond({ speed: 30, lateral: 1, yaw: 0 }, { x: 0, z: -1, soft: true }, true, 0, 1 / 60);
-assert(buoy.speed > 24 && buoy.yaw === 0, 'a buoy gives way');
+
+// --- craft against craft ----------------------------------------------------
+const at2 = (x, z, yaw) => ({ x, z, yaw: yaw || 0 });
+assert.strictEqual(Solid.craftContact(at2(0, 0), at2(1.6, 0)), null, 'side by side with water between');
+assert.strictEqual(Solid.craftContact(at2(0, 0), at2(0, 4)), null, 'nose to stern with water between');
+const beside = Solid.craftContact(at2(0, 0), at2(1.2, 0));
+assert(beside && beside.x < -0.99 && Math.abs(beside.depth - 0.3) < 1e-9, 'parted sideways');
+const astern = Solid.craftContact(at2(0, 0), at2(0, 3.5));
+assert(astern && astern.z < -0.99, 'the craft behind is parted backwards');
+const across = Solid.craftContact(at2(0, 0), at2(0.4, 0.3, Math.PI / 2));
+assert(across && across.depth >= 1.5 - 1e-9 && across.x < 0, 'crossed hulls part by their middles');
+// Running into a slower craft at top speed, with the longest frame the game allows: never through.
+const back = { x: 0, z: 0, v: 36 }, front = { x: 0, z: 12, v: 5 };
+for (let i = 0; i < 90; i++) {
+  back.z += back.v * 0.033; front.z += front.v * 0.033;
+  const knock = Solid.craftContact(at2(back.x, back.z), at2(front.x, front.z));
+  if (knock) {
+    back.z += knock.z * knock.depth / 2; front.z -= knock.z * knock.depth / 2;
+    const a = { x: 0, z: back.v }, b = { x: 0, z: front.v };
+    Solid.exchange(a, b, knock);
+    assert(Math.abs(a.z + b.z - back.v - front.v) < 1e-9, 'what one loses the other gets');
+    back.v = a.z; front.v = b.z;
+  }
+  assert(back.z < front.z, 'never through the craft in front');
+}
+assert(back.v < front.v, 'the knock leaves them parting');
+
+// --- buoys are ridden through ----------------------------------------------
+for (const event of Progression.EVENTS) {
+  for (const entry of Themed.derivePlacements(event, Progression.buildCourse(event), { mobile: false })) {
+    if (/buoy/.test(entry.prop.id)) assert(entry.prop.passThrough, `${event.id}: ${entry.prop.id} is ridden through`);
+  }
+}
 
 // --- nothing solid in the way of a route ------------------------------------
 // A 7 m half corridor round the route is what the rider and the rivals use.
@@ -91,6 +122,7 @@ for (const event of Progression.EVENTS) {
     for (const entry of Themed.derivePlacements(event, course, { mobile, budgetScale })) {
       entry.placements.forEach((p, i) => {
         if (Number.isFinite(p.baseY)) return; // on land behind a coast, which already stops the craft
+        if (entry.prop.passThrough) return; // ridden through
         const part = entry.prop.parts.find(q => q.kind === 'solid' && q.variant === i % entry.prop.variants);
         const built = model(part.model, { variant: part.variant, quality: (mobile ? 0.7 : 1) * (entry.prop.lod || 1) });
         const water = entry.prop.float ? entry.prop.sink || 0 : entry.prop.sink || 0;
