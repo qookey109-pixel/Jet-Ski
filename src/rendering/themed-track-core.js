@@ -20,7 +20,7 @@
   // (parts per theme) however many copies stand along the route.
   // Prop fields: radius (m, footprint for clearance), sink (m below
   // the mean sea level, or below the moving water for float props), lod (triangle factor for props
-  // with many copies) and placement:
+  // with many copies), passThrough (drawn solid but ridden through, like a buoy) and placement:
   //   'side'    beside the lane; landSide keeps them on one side, seaSide on the open-water side
   //   'bank'    both sides of the lane in turn, close together; range = part of the route used
   //   'over'    straddles the lane, at = route fractions; clearHalf is the free half width
@@ -97,7 +97,7 @@
     crown: theme('crown', 'Pacific Crown', 0xb8c8e8, 0.7, [
       prop('crown-monument', 'crown-monument', 'solid mist', { placement: 'center', desktop: 1, mobile: 1, radius: 30, scale: [0.7, 1.7] }),
       prop('grandstand', 'grandstand', 'solid', { placement: 'side', desktop: 8, mobile: 5, radius: 15, offset: [43, 60], scale: [0.9, 1.1], facesCourse: true, sink: 0.3, lod: 0.8, float: true }),
-      prop('torch-buoy', 'torch-buoy', 'solid mist', { placement: 'side', desktop: 12, mobile: 8, radius: 2.4, offset: [28, 36], scale: [0.9, 1.2], float: true }),
+      prop('torch-buoy', 'torch-buoy', 'solid mist', { placement: 'side', desktop: 12, mobile: 8, radius: 2.4, offset: [28, 36], scale: [0.9, 1.2], float: true, passThrough: true }),
       prop('yacht', 'yacht', 'solid', { placement: 'side', desktop: 5, mobile: 3, radius: 12, offset: [58, 92], scale: [0.9, 1.3], sink: 0.2, float: true }),
       prop('storm-stack', 'storm-stack', 'solid mist', { placement: 'far', desktop: 11, mobile: 6, radius: 26, farOffset: [70, 130], scale: [0.8, 1.7] })
     ])

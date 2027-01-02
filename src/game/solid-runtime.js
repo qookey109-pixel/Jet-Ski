@@ -1,7 +1,8 @@
 // Solid scenery: the craft can no longer ride through what is drawn on the water. Mountains,
-// rocks, islands, quays, boats, ice and arch feet stop it; buoys and course markers give way
-// with a small loss of speed. It reads the visible meshes, so whatever is on screen counts,
-// in races and in Free Ride. Coast land and the lake shore already have their own collision.
+// rocks, islands, quays, boats, ice and arch feet stop it. Buoys, flags and course markers are
+// not in the list: the craft rides straight through them. It reads the visible meshes, so
+// whatever is on screen counts, in races and in Free Ride. Coast land and the lake shore
+// already have their own collision.
 (function (root) {
   'use strict';
 
@@ -20,18 +21,14 @@
     { name: 'V01116ThemedTrackScenery', water: (world, mesh) => mesh.userData.floatSink != null ? mesh.userData.floatSink : -world.elements[13], only: mesh => mesh.userData.solid },
     { name: 'V01116TropicalIslands', water: fixed },
     { name: 'V01116TropicalPolish', water: fixed, only: mesh => /Rocks|DistantIslands/.test(mesh.name) },
-    { name: 'V01116TropicalArcadeGates', water: ride(0) },
-    { name: 'V01116TropicalArcade', water: ride(-0.28), only: mesh => /Buoys/.test(mesh.name), soft: true },
-    { name: 'V01116VendoredVenueT15', water: ride(-0.29), soft: true },
-    { name: 'V01116RaceVenueT10', water: ride(0), only: mesh => !mesh.isInstancedMesh, soft: true },
-    { name: 'V01116LandmarkLayerT14', water: ride(0), soft: true }
+    { name: 'V01116TropicalArcadeGates', water: ride(0) }
   ];
 
   const shapes = new Map();   // footprints, built the first time the craft comes near
   const radii = new WeakMap();
   const near = [];
   const world = new THREE.Matrix4();
-  const state = { obstacles: 0, shapes: 0, hits: 0, softHits: 0, touching: false, lastImpact: 0 };
+  const state = { obstacles: 0, shapes: 0, hits: 0, touching: false, lastImpact: 0 };
 
   function radiusOf(geometry) {
     let r = radii.get(geometry);
@@ -69,7 +66,7 @@
     if (Math.abs(e[12] - x) > reach || Math.abs(e[14] - z) > reach) return;
     const shape = shapeFor(mesh.geometry, scale, group.water(matrix, mesh));
     if (!shape) return;
-    near.push({ x: e[12], z: e[14], ia: d / det, ib: -b / det, ic: -c / det, id: a / det, shape, soft: Boolean(group.soft), name: mesh.name });
+    near.push({ x: e[12], z: e[14], ia: d / det, ib: -b / det, ic: -c / det, id: a / det, shape, name: mesh.name });
   }
 
   function walk(group, object, x, z, range) {
@@ -83,8 +80,7 @@
         }
       } else consider(group, object, object.matrixWorld, x, z, range);
     }
-    // The gates have their own entry; do not take them twice through their parent.
-    for (const child of object.children) if (child.name !== 'V01116TropicalArcadeGates') walk(group, child, x, z, range);
+    for (const child of object.children) walk(group, child, x, z, range);
   }
 
   function gather(x, z, range) {
@@ -100,17 +96,13 @@
 
   function hit(x, z, yaw) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    let soft = null;
     for (const item of near) {
       for (const along of HULL.probes) {
         const dx = x + fx * along - item.x, dz = z + fz * along - item.z;
-        if (!Core.contains(item.shape, item.ia * dx + item.ib * dz, item.ic * dx + item.id * dz)) continue;
-        if (!item.soft) return item;
-        soft = item;
-        break;
+        if (Core.contains(item.shape, item.ia * dx + item.ib * dz, item.ic * dx + item.id * dz)) return item;
       }
     }
-    return soft;
+    return null;
   }
 
   function offset() {
@@ -145,14 +137,14 @@
     ski.rotation.y = yaw;
     // The planar layer keeps its own momentum; without this the craft would keep pushing in.
     const planar = root.V0992_PLANAR_3DOF && root.V0992_PLANAR_3DOF.state;
-    if (planar) { planar.u = speed; planar.v = lateralSlip; if (!result.contact.soft && fresh) planar.r = 0; }
+    if (planar) { planar.u = speed; planar.v = lateralSlip; if (fresh) planar.r = 0; }
     if (typeof speedEl !== 'undefined' && speedEl) speedEl.textContent = Math.round(speed * 3.6);
 
     state.touching = true;
     state.lastImpact = next.impact;
     if (fresh) {
-      if (result.contact.soft) state.softHits += 1; else state.hits += 1;
-      root.dispatchEvent(new CustomEvent('jetski:scenery-hit', { detail: { soft: result.contact.soft, impact: next.impact } }));
+      state.hits += 1;
+      root.dispatchEvent(new CustomEvent('jetski:scenery-hit', { detail: { impact: next.impact } }));
     }
   }
 
@@ -167,5 +159,11 @@
     if (phase === 'racing' || phase === 'free-ride') settle(dt, from);
   };
 
-  root.JETSKI_SOLID = { version: Core.VERSION, state, gather, hit, get near() { return near.slice(); } };
+  // A spot moved out of anything solid, for the other riders. Only what is near the player
+  // is known here, which is where the player can see them.
+  function freeSpot(x, z, yaw) {
+    return hit(x, z, yaw) ? Core.pushOut(hit, x, z, yaw) : null;
+  }
+
+  root.JETSKI_SOLID = { version: Core.VERSION, state, gather, hit, clear: freeSpot, get near() { return near.slice(); } };
 })(typeof window !== 'undefined' ? window : globalThis);

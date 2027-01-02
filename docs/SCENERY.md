@@ -22,6 +22,7 @@
 
 - The runtime reads the meshes on screen, so a new model is solid without any extra list. The footprint is cut from the model's own triangles between 0.3 m below and 2.2 m above the water, and anything enclosed by that outline is solid too: a volcano all round, an arch only at its feet.
 - Solid: mountains, cliffs, rocks, ice, islands, quays, buildings, boats, trees and the feet of the gate arches. The craft stops or slides along; squarely head-on it loses nearly all its speed, a scrape takes little.
-- Give way: buoys, flags, start pylons and route markers, which only take a little speed.
-- Not solid: smoke, spray, foam and the other riders. Coast land and the lake shore keep their own collision.
+- Ridden through, with no loss of speed: buoys (the floating torches too), flags, start pylons and route markers. A scenery prop opts out of being solid with `passThrough: true`.
+- The riders are solid too (`src/game/craft-contact-runtime.js`): the player and the rivals knock each other along and trade speed, and a rival knocked through an arch still counts it.
+- Not solid: smoke, spray and foam. Coast land and the lake shore keep their own collision.
 - `npm run test:solid` also checks that no solid thing stands within 7 m of any route.
