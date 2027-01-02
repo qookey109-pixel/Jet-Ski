@@ -127,6 +127,9 @@
         mesh.receiveShadow = false;
         mesh.frustumCulled = false;
         if (partSpec.kind === 'mist') mesh.renderOrder = 4;
+        // For solid-runtime.js: lava and smoke lie on the rock; floating props carry the water with them.
+        mesh.userData.solid = partSpec.kind === 'solid';
+        mesh.userData.floatSink = entry.prop.float ? sink : null;
         own.forEach((i, k) => setInstance(mesh, k, placements[i], baseYs[i]));
         mesh.instanceMatrix.needsUpdate = true;
         group.add(mesh);

@@ -111,6 +111,8 @@ jobs:
           node --check src/rendering/scenery-models.js
           node --check src/rendering/themed-track-core.js
           node --check src/rendering/themed-track-runtime.js
+          node --check src/game/solid-core.js
+          node --check src/game/solid-runtime.js
           node --check src/audio/audio-core.js
           node --check src/audio/audio-runtime.js
           node --check src/audio/audio-bank.js

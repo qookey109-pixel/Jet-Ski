@@ -1,7 +1,7 @@
 // Procedural scenery models: mountains, volcano, cliffs, ice, buildings, trees and boats.
 // Everything is generated in code (no download, no texture files). The first half is pure maths
 // that also runs in Node; the second half turns it into Three.js geometry and three shared
-// materials. Visual only: no collision, physics, checkpoint, AI or race-rule authority.
+// materials. It only draws: collision is cut from these shapes by src/game/solid-runtime.js.
 (function (root) {
   'use strict';
 
@@ -446,12 +446,16 @@
     const o = options || {}, stripe = o.stripe ? hex(o.stripe) : null, c = hex(color), cols = 8, rows = 10;
     // Closed ring per station: keel, bilge, gunwale on both sides.
     const ring = [[0, 0], [0.62, 0.12], [0.93, 0.5], [1, 1], [0, 0.94], [-1, 1], [-0.93, 0.5], [-0.62, 0.12]];
+    const keelAt = t => height * 0.55 * Math.pow(t, 4), sheerAt = t => height * (1 + 0.34 * t * t);
+    // How far up the side a face is, keel 0 to gunwale 1: the hull rises to the bow, so a level
+    // cut would paint the stripe as a saw edge.
+    const up = p => { const t = clamp01(p[2] / length + 0.5); return (p[1] - (o.y || 0) - keelAt(t)) / (sheerAt(t) - keelAt(t)); };
     m.grid(cols, rows, (u, v) => {
       const [x, y] = ring[Math.round(u * cols) % cols], t = v;
       const beam = half * Math.pow(Math.max(0, 1 - Math.pow(t, 3.2)), 0.75) * (0.86 + 0.14 * Math.min(1, t * 4));
-      const sheer = height * (1 + 0.34 * t * t), keel = height * 0.55 * Math.pow(t, 4);
+      const sheer = sheerAt(t), keel = keelAt(t);
       return [x * beam, (o.y || 0) + keel + y * (sheer - keel), (t - 0.5) * length + y * t * height * 0.35];
-    }, (p, n) => n[1] > 0.8 ? hex(o.deck || 0xd8c39a) : stripe && p[1] > (o.y || 0) + height * 0.55 ? stripe : c, { wrap: true, flat: true, detail: 0 });
+    }, (p, n) => n[1] > 0.8 ? hex(o.deck || 0xd8c39a) : stripe && up(p) > 0.55 ? stripe : c, { wrap: true, flat: true, detail: 0 });
     // Transom.
     const b = half * 0.86, z = -length / 2, y0 = o.y || 0;
     m.quad([-b, y0 + height, z], [b, y0 + height, z], [b * 0.62, y0 + height * 0.12, z], [-b * 0.62, y0 + height * 0.12, z], c);
@@ -774,8 +778,15 @@
       lots.forEach(([x, z, lw, ld, h], i) => tower(m, x, 2.6, z, lw, ld, h * (0.72 + hash(seed, i, 2) * 0.75), seed * 17 + i));
     },
     'harbor-hills'(m) {
-      mountain(m, { seed: 83, r: 92, h: 74, sharp: 1.05, sx: 1.25, sz: 0.8, cols: 34, rows: 11, peaks: [[0.45, 0, 0.45, 0.6], [-0.5, 0.1, 0.4, 0.5]], skirt: 16, color: greenLand({ seed: 83, top: 90, rock: hex(0x8a8f80), dark: hex(0x2f6040), light: hex(0x6a9a5a) }) });
-      for (let i = 0; i < 7; i++) m.box(-60 + i * 20, 4, 48 + (i % 2) * 8, 7, 12 + hash(i, 3, 3) * 10, 7, WALLS[i % WALLS.length], { style: 0 });
+      const ground = mountain(m, { seed: 83, r: 92, h: 74, sharp: 1.05, sx: 1.25, sz: 0.8, cols: 34, rows: 11, peaks: [[0.45, 0, 0.45, 0.6], [-0.5, 0.1, 0.4, 0.5]], skirt: 16, color: greenLand({ seed: 83, top: 90, rock: hex(0x8a8f80), dark: hex(0x2f6040), light: hex(0x6a9a5a) }) });
+      for (let i = 0; i < 7; i++) {
+        // Each house stands on the shore in front of the hill: walk in from the water to the first dry ground.
+        const x = -60 + i * 20;
+        let z = 80;
+        while (z > 0 && ground(x, z - 3.5) < 2.5) z -= 1;
+        z += (i % 2) * 3;
+        m.box(x, -3, z, 7, 15 + hash(i, 3, 3) * 10, 7, WALLS[i % WALLS.length], { style: 0 });
+      }
     },
 
     // --- Waikiki ---
