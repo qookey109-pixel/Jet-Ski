@@ -1,6 +1,6 @@
 # Scenery
 
-`src/rendering/scenery-models.js` generates every mountain, building, tree, boat and rock of the nine tracks in code. No model or texture file is downloaded. It is visual only: no collision, physics, checkpoint, AI or race-rule authority.
+`src/rendering/scenery-models.js` generates every mountain, building, tree, boat and rock of the nine tracks in code. No model or texture file is downloaded. The models themselves only draw; what the craft runs into is decided from them by the solid layer below.
 
 ## Parts
 
@@ -15,3 +15,13 @@
 1. Add a function to `MODELS`; use `m.segs(n)` for round shapes so phones get fewer triangles.
 2. Name it in a `prop(...)` line with its kinds (`'solid'`, `'solid mist'`, ...).
 3. Run `npm run test:themed-tracks`. `tests/scenery-models.test.js` checks geometry, budgets per track (46,000 triangles on desktop, 24,000 on phones, 14 draw calls), the arch openings, the depth below water and that lava can be seen from every side of the ring route.
+
+## Solid scenery
+
+`src/game/solid-core.js` (maths) and `src/game/solid-runtime.js` make the drawn things solid, in races and in Free Ride.
+
+- The runtime reads the meshes on screen, so a new model is solid without any extra list. The footprint is cut from the model's own triangles between 0.3 m below and 2.2 m above the water, and anything enclosed by that outline is solid too: a volcano all round, an arch only at its feet.
+- Solid: mountains, cliffs, rocks, ice, islands, quays, buildings, boats, trees and the feet of the gate arches. The craft stops or slides along; squarely head-on it loses nearly all its speed, a scrape takes little.
+- Give way: buoys, flags, start pylons and route markers, which only take a little speed.
+- Not solid: smoke, spray, foam and the other riders. Coast land and the lake shore keep their own collision.
+- `npm run test:solid` also checks that no solid thing stands within 7 m of any route.
