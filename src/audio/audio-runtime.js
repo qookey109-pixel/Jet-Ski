@@ -30,6 +30,7 @@
   let loadFailed = false;
   let playing = null;
   let nextTrack = null;
+  let gridTrack = null;  // One small reusable countdown, independent of the race download.
   let musicTimer = 0;
   let oneShot = '';                         // song that plays once after the finish
 
@@ -671,16 +672,22 @@
     return root.JETSKI_SCORE.songFor(info.phase, info.eventId);
   }
 
-  // Keep one active track and one pending download, plus a short fade. Never
-  // start playback from an async callback: a mute or a restart may have intervened.
+  // One active track, one pending full song, and the small countdown cache.
+  // Async callbacks only decode; playback is decided by the current phase.
   function queueTrack(id) {
-    if (!id || (playing && playing.id === id) || (nextTrack && nextTrack.id === id)) return;
+    if (!id || (playing && playing.id === id)) return;
+    const isGrid = id === 'grid';
+    const existing = isGrid ? gridTrack : nextTrack;
+    if (existing && existing.id === id &&
+        !(existing.retryAt <= audio.context.currentTime)) return;
     const meta = root.JETSKI_AUDIO_BANK.tracks[id];
     if (!meta) return;
-    if (nextTrack) nextTrack.abort.abort();
+    if (existing) existing.abort.abort();
     const item = { id, meta, abort: new AbortController() };
+    if (isGrid) gridTrack = item;
+    else nextTrack = item;
+    const current = () => (isGrid ? gridTrack : nextTrack) === item;
     const timeout = root.setTimeout(() => item.abort.abort(), 12000);
-    nextTrack = item;
     root.fetch('./assets/audio/tour/' + id + '.mp3?v=' + meta.version, { signal: item.abort.signal })
       .then(response => {
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -692,14 +699,24 @@
       }))
       .then(buffer => {
         if (buffer.duration < meta.seconds - 0.05) throw new Error('Incomplete recording');
-        item.buffer = buffer;
+        if (current()) item.buffer = buffer;
       })
       .catch(() => {
-        if (nextTrack !== item) return;
+        if (!current()) return;
         state.musicError = id;
         item.retryAt = audio.context.currentTime + 15;
         if (oneShot === id) oneShot = '';
       }).finally(() => root.clearTimeout(timeout));
+  }
+
+  function cancelPendingMusic() {
+    if (nextTrack) nextTrack.abort.abort();
+    nextTrack = null;
+    // Keep a decoded countdown, but stop in-flight downloads while muted.
+    if (gridTrack && !gridTrack.buffer) {
+      gridTrack.abort.abort();
+      gridTrack = null;
+    }
   }
 
   function fadeTrack() {
@@ -737,10 +754,10 @@
       }
     };
     source.start(0, source.loopStart);
-    playing = { id, gain, source };
+    playing = { id, gain, source, started: ctx.currentTime };
     state.song = id;
     state.musicError = '';
-    nextTrack = null;
+    if (nextTrack === item) nextTrack = null;
   }
 
   function updateMusic() {
@@ -750,18 +767,29 @@
     const wanted = wantedSong(info, Core.computeMix(info));
     if (playing && playing.id !== wanted) fadeTrack();
     if (!wanted) {
-      if (nextTrack) nextTrack.abort.abort();
-      nextTrack = null;
+      cancelPendingMusic();
       state.finalLap = false;
       if (oneShot) oneShot = '';
       return;
     }
-    if (nextTrack && nextTrack.retryAt <= audio.context.currentTime) nextTrack = null;
-    if (!playing) {
-      queueTrack(wanted);
-      if (nextTrack && nextTrack.id === wanted && nextTrack.buffer) startTrack(nextTrack);
+    if (wanted === 'grid') {
+      queueTrack('grid');
+      // Do not wait for the countdown file before fetching the race.
+      queueTrack(root.JETSKI_SCORE.songFor('racing', info.eventId));
+      if (!playing && gridTrack && gridTrack.buffer) startTrack(gridTrack);
+    } else {
+      if (!playing) {
+        queueTrack(wanted);
+        if (nextTrack && nextTrack.id === wanted && nextTrack.buffer) startTrack(nextTrack);
+      }
+      // Warm the 66 KB countdown after menu playback, never before the menu.
+      // Respect data saver, and never delay race state for a download.
+      if (playing && wanted === 'menu' && info.phase === 'menu' &&
+          audio.context.currentTime - playing.started >= 0.5 &&
+          !(navigator.connection && navigator.connection.saveData)) {
+        queueTrack('grid');
+      }
     }
-    if (playing && wanted === 'grid') queueTrack(root.JETSKI_SCORE.songFor('racing', info.eventId));
     const gates = Manager.course && Manager.course.checkpoints ? Manager.course.checkpoints.length : 0;
     const last = info.phase === 'racing' && ((race.totalLaps || 1) > 1
       ? race.lap >= race.totalLaps

@@ -16,18 +16,27 @@ const playwright = (() => {
   throw new Error('Install playwright first.');
 })();
 
-function serve(blockAudio) {
+function serve(blockAudio, gridDelay = 3300) {
   const server = http.createServer((req, res) => {
     const file = safePath(DIST, req.url);
     if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile() || (blockAudio && file.endsWith('.mp3'))) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'content-type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
+    const send = () => {
+      if (res.destroyed) return;
+      res.writeHead(200, { 'content-type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+      fs.createReadStream(file).pipe(res);
+    };
+    // The countdown must still play if this file takes longer than the countdown itself.
+    if (file.endsWith('grid.mp3')) setTimeout(send, gridDelay);
+    else send();
   });
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}/` })));
 }
 
-async function open(browser, url, receipt) {
+async function open(browser, url, receipt, saveData = false) {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, locale: 'zh-TW' });
+  if (saveData) await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
+  });
   const page = await context.newPage();
   page.on('pageerror', error => receipt.errors.push(String(error)));
   const requests = [];
@@ -75,9 +84,9 @@ async function fullRace(browser, url, receipt) {
   const step = async name => { const s = await snapshot(page); receipt.steps.push(Object.assign({ name }, s)); return s; };
   let now = await step('unlocked');
   assert.equal(receipt.audioRequestsBeforeMenu, 0, 'music was requested before the menu was up');
-  if (now.assets === 'fallback') { receipt.mode = 'fallback'; return; }
+  if (now.assets === 'fallback') { receipt.mode = 'fallback'; await page.context().close(); return; }
   receipt.mode = 'recorded';
-  if (now.context !== 'running') { receipt.mode = 'recorded, no audio device'; return; }
+  if (now.context !== 'running') { receipt.mode = 'recorded, no audio device'; await page.context().close(); return; }
 
   await song(page, 'menu');
   assert.deepStrictEqual(receipt.tracks, ['menu'], 'only load menu music on entry');
@@ -86,8 +95,11 @@ async function fullRace(browser, url, receipt) {
     return score.SONGS[score.songFor('racing', 'pacific-crown-final')].title;
   });
   assert.equal(finalTheme, 'Beyond the Breakers', 'loaded an outdated score');
-  await page.waitForTimeout(2500);
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(r => r.name.includes('/tour/grid.mp3')), null, { timeout: 12000 });
+  await page.waitForTimeout(500);
+  assert.deepStrictEqual(receipt.tracks, ['menu', 'grid'], 'warm just the short countdown during the menu');
   now = await step('menu');
+  assert.equal(now.song, 'menu', 'prefetch must not interrupt the menu');
   assert(now.rms > -45, `menu is silent (${now.rms})`);
 
   const tutorial = page.locator('[data-onboarding-close]');
@@ -141,6 +153,8 @@ async function fullRace(browser, url, receipt) {
 
   await page.evaluate(() => window.JETSKI_RACE_MANAGER.startRace('open-sea-circuit'));
   await song(page, 'grid');
+  assert(['preparing', 'countdown'].includes(await page.evaluate(() => window.JETSKI_RACE_MANAGER.state.phase)));
+  assert.equal(receipt.tracks.filter(id => id === 'grid').length, 1, 'reuse countdown after mute and resume');
   await phase(page, 'racing');
   await song(page, 'surf');
   await page.keyboard.down('ArrowUp');
@@ -213,6 +227,37 @@ async function fullRace(browser, url, receipt) {
   assert.equal(saved.music, 0);
   assert(Math.abs(saved.ambience - 0.37 * 0.65 / 0.85) < 1e-6);
   assert.deepStrictEqual(await page.locator('[data-audio-controls] input').evaluateAll(inputs => inputs.map(x => +x.value)), [0.37, 0]);
+  await page.context().close();
+}
+
+// Cold start on data saver: the intentionally late countdown may be skipped,
+// but the race music must be requested before GO and must never revert to grid.
+async function coldRace(browser, url, receipt) {
+  const page = await open(browser, url, receipt, true);
+  if (await page.evaluate(() => window.JETSKI_AUDIO.state.assets !== 'ready' ||
+      window.JETSKI_AUDIO.ensureAudio().context.state !== 'running')) {
+    receipt.mode = 'fallback or no audio device';
+    await page.context().close();
+    return;
+  }
+  receipt.mode = 'recorded';
+  await song(page, 'menu');
+  await page.waitForTimeout(1000);
+  assert.deepStrictEqual(receipt.tracks, ['menu'], 'data saver must not warm the grid');
+  const raceRequest = page.waitForRequest(req => req.url().includes('/tour/surf.mp3'));
+  await page.evaluate(() => window.JETSKI_RACE_MANAGER.startRace('open-sea-circuit'));
+  await raceRequest;
+  assert(['preparing', 'countdown'].includes(await page.evaluate(() => window.JETSKI_RACE_MANAGER.state.phase)),
+    'race music must fetch independently of grid decoding');
+  await phase(page, 'racing');
+  await song(page, 'surf');
+  await page.waitForTimeout(7500);
+  const s = await snapshot(page);
+  receipt.steps.push(Object.assign({ name: 'late grid during race' }, s));
+  assert.equal(s.song, 'surf', 'late grid must never interrupt the race');
+  assert(s.rms > -45 && s.peak < 0.99);
+  assert.equal(s.cues.go, 1);
+  await page.context().close();
 }
 
 async function main() {
@@ -239,6 +284,7 @@ async function main() {
           const level = await page.evaluate(() => window.__level());
           receipt.steps.push(Object.assign({ name: 'fallback menu' }, level));
           assert(level.rms > -70, 'the fallback is silent');
+          await page.context().close();
         } else await fullRace(browser, url, receipt);
         assert.deepEqual(receipt.errors, []);
         if (engine === 'chromium' && !blocked) assert.equal(receipt.mode, 'recorded', 'Chromium must play the recorded sound');
@@ -250,10 +296,24 @@ async function main() {
       }
       server.close();
     }
+    const cold = { engine, scenario: 'cold-data-saver', steps: [], errors: [] };
+    receipts.push(cold);
+    const { server, url } = await serve(false, 7000);
+    try {
+      await coldRace(browser, url, cold);
+      assert.deepEqual(cold.errors, []);
+      if (engine === 'chromium') assert.equal(cold.mode, 'recorded');
+      cold.passed = true;
+    } catch (error) {
+      failed = true;
+      cold.passed = false;
+      cold.failure = String(error && error.stack || error);
+    }
+    server.close();
     await browser.close();
   }
   fs.writeFileSync(path.join(OUT, 'receipt.json'), JSON.stringify(receipts, null, 2) + '\n');
-  for (const r of receipts) console.log(`${r.passed ? 'PASS' : 'FAIL'} ${r.engine}${r.blocked ? ' without audio files' : ''}: ${r.mode || ''} ${r.steps.map(s => `${s.name} ${s.rms.toFixed(0)} dB`).join(', ')}${r.failure ? '\n' + r.failure : ''}`);
+  for (const r of receipts) console.log(`${r.passed ? 'PASS' : 'FAIL'} ${r.engine}${r.blocked ? ' without audio files' : r.scenario ? ' ' + r.scenario : ''}: ${r.mode || ''} ${r.steps.map(s => `${s.name} ${s.rms.toFixed(0)} dB`).join(', ')}${r.failure ? '\n' + r.failure : ''}`);
   process.exit(failed ? 1 : 0);
 }
 

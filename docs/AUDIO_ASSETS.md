@@ -30,7 +30,7 @@ The menu and pause screen share `swimRing.audio.v0117`. On load the old master s
 
 The effects bank loads after the menu appears or on the first tap. Data saver defers loading until interaction. A leading marker locates all the effects after MP3 decoding. Rain and wind use continuous loops. A separate thunder sample follows the lightning delay and distance. The effects volume also controls sounds that are already queued.
 
-The player loads one soundtrack at a time from `assets/audio/tour/` and preloads the selected race during the countdown. Each race recording has 120 ms of circular padding on either side of the loop. A track download failure leaves the effects active and allows another attempt after 15 seconds. Missing core audio assets or an unsupported decoder trigger the old offline fallback. A hidden page suspends the audio context. A tap resumes it if the browser requires another gesture.
+The player loads recordings from `assets/audio/tour/`. Once menu music is playing, it preloads the short countdown unless data saver is active. A decoded countdown is reused for subsequent races. The selected race loads during the countdown independently of the countdown recording. If that short file arrives too late, it is cached for the next countdown, never played over the race. Data saver skips menu prefetch. No race waits for a download. Each race recording has 120 ms of circular padding on either side of the loop. A track download failure leaves the effects active and allows another attempt after 15 seconds. Missing core audio assets or an unsupported decoder trigger the old offline fallback. A hidden page suspends the audio context. A tap resumes it if the browser requires another gesture.
 
 The nine race masters measure −17.1 to −17.0 LUFS integrated after MP3 encoding. This is the level of each file before in-game volume controls. A master compressor and output trim leave headroom when cues, weather and Boost coincide.
 
@@ -63,7 +63,7 @@ The four OpenGameArt packs were taken from the [zuujis-cc0](https://github.com/z
 ## Verification
 
 - Run `npm run test:audio` to check asset hashes, effect offsets, song mappings and mixing helpers.
-- Run `npm run build && npm run test:audio-browser` to exercise mobile landscape controls, effects and music mutes, app switching, racing, a finish, persisted preferences and missing audio.
+- Run `npm run build && npm run test:audio-browser` to exercise mobile landscape controls, effects and music mutes, app switching, racing, a finish, persisted preferences and missing audio. The server delays countdown requests by 3.3 seconds; a separate cold data-saver race delays the file by 7 seconds and checks that race music is requested during countdown and never interrupted by the late file.
 - Measure the shipped MP3 files with `ffmpeg -i file.mp3 -af ebur128=peak=true -f null -`.
 - Use `node scripts/audio/render-preview.js <out folder> menu grid win done` to audition the original arrangements. The legacy `build_bank.py` generates the pre-tour sample tables only. Run it in a disposable checkout to avoid overwriting the mixed effects and track manifest.
 
